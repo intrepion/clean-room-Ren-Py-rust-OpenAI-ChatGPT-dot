@@ -5,7 +5,11 @@ use std::{
     collections::BTreeSet,
     io::{Cursor, Read},
     path::Path,
+    sync::Arc,
 };
+
+mod media;
+pub use media::{BUNDLE_LIMIT, MediaBundle, MediaCheckpoint};
 
 pub use storyloom_core::MAX_SOURCE as SOURCE_LIMIT;
 pub const PROJECT_FILE_COUNT: usize = 128;
@@ -20,7 +24,7 @@ pub struct Asset {
     pub kind: String,
     pub id: String,
     pub pose: String,
-    bytes: Vec<u8>,
+    bytes: Arc<[u8]>,
 }
 impl Asset {
     pub fn key(&self) -> String {
@@ -248,7 +252,7 @@ fn assets(value: Option<&Value>) -> Result<Vec<Asset>> {
             kind: kind.into(),
             id: id.into(),
             pose: pose.into(),
-            bytes,
+            bytes: bytes.into(),
         };
         if !keys.insert(a.key()) {
             return Err("duplicate asset mapping".into());
@@ -321,6 +325,19 @@ impl Project {
         })
     }
 }
+fn valid_save(save: &str) -> bool {
+    let fields: Vec<_> = save.split(':').collect();
+    save.len() <= storyloom_core::MAX_SAVE
+        && fields.len() == 3
+        && fields[0] == "SL1"
+        && fields[1].len() == 16
+        && fields[1]
+            .bytes()
+            .all(|b| b.is_ascii_digit() || (b'a'..=b'f').contains(&b))
+        && fields[2]
+            .bytes()
+            .all(|b| b == b'a' || (b'A'..=b'P').contains(&b))
+}
 impl Checkpoint {
     pub fn parse(text: &str) -> Result<Self> {
         let data = parse(text)?;
@@ -329,19 +346,7 @@ impl Checkpoint {
         }
         let source = string(&data, "source")?;
         let save = string(&data, "save")?;
-        let fields: Vec<_> = save.split(':').collect();
-        if source.len() > SOURCE_LIMIT
-            || save.len() > storyloom_core::MAX_SAVE
-            || fields.len() != 3
-            || fields[0] != "SL1"
-            || fields[1].len() != 16
-            || !fields[1]
-                .bytes()
-                .all(|b| b.is_ascii_digit() || (b'a'..=b'f').contains(&b))
-            || !fields[2]
-                .bytes()
-                .all(|b| b == b'a' || (b'A'..=b'P').contains(&b))
-        {
+        if source.len() > SOURCE_LIMIT || !valid_save(save) {
             return Err("invalid checkpoint format".into());
         }
         Ok(Self {

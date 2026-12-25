@@ -288,3 +288,45 @@ fn authored_top_panel_moves_hit_targets_not_global_controls() {
         Some(Command::Choose(0))
     );
 }
+
+#[test]
+fn bundle_saves_reference_revision_and_restore_transactionally() {
+    fn library(title: &str, source: &str) -> storyloom_project::MediaBundle {
+        // Test sources contain only ASCII and newlines.
+        let m = format!(
+            r#"{{"format":"storyloom-media-v1","project":{{"format":"storyloom-project-v2","title":"{title}","activeFile":"s.loom","files":[{{"name":"s.loom","source":"{}"}}]}},"blobs":[],"assets":[]}}"#,
+            source.replace('\n', "\\n")
+        );
+        let mut b = b"SLB1".to_vec();
+        b.extend((m.len() as u32).to_be_bytes());
+        b.extend(m.as_bytes());
+        storyloom_project::MediaBundle::parse(&b).unwrap()
+    }
+    let source = "scene start|room\nsay A|hello\nsay B|world\nend";
+    let save = path();
+    let mut h = Host::from_bundle(library("first", source)).unwrap();
+    h.dispatch(Command::Advance, &save).unwrap();
+    let expected = h.engine().save();
+    h.dispatch(Command::Save, &save).unwrap();
+    assert!(
+        fs::read_to_string(&save)
+            .unwrap()
+            .contains("storyloom-media-checkpoint-v1")
+    );
+    h.dispatch(Command::Restart, &save).unwrap();
+    h.dispatch(Command::Load, &save).unwrap();
+    assert_eq!(h.engine().save(), expected);
+    let mut changed = Host::from_bundle(library("changed", source)).unwrap();
+    let before = changed.engine().save();
+    assert!(changed.dispatch(Command::Load, &save).is_err());
+    assert_eq!(changed.engine().save(), before);
+    let b = library("first", source);
+    let wrong = storyloom_project::MediaCheckpoint::new(&b, "SL1:0123456789abcdef:").unwrap();
+    fs::write(&save, wrong.json()).unwrap();
+    assert!(h.dispatch(Command::Load, &save).is_err());
+    assert_eq!(h.engine().save(), expected);
+    fs::write(&save, &expected).unwrap();
+    assert!(h.dispatch(Command::Load, &save).is_err());
+    assert!(Host::from_bundle(library("invalid", "scene start|room\ngo start")).is_err());
+    fs::remove_file(save).unwrap();
+}

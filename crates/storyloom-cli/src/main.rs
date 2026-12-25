@@ -13,6 +13,11 @@ fn run(args: &[String]) -> Result<(), Box<dyn std::error::Error>> {
             Engine::new(Story::parse(&project.source)?)?;
             println!("Project valid");
         }
+        [command, file] if command == "validate-bundle" => {
+            let bundle = storyloom_project::MediaBundle::open(std::path::Path::new(file))?;
+            Engine::new(Story::parse(&bundle.project().source)?)?;
+            println!("Bundle valid {}",bundle.revision());
+        }
         [command, file, actions @ ..] if command == "replay" => {
             let story = Story::parse(&fs::read_to_string(file)?)?;
             let mut engine = Engine::new(story)?;
@@ -40,7 +45,7 @@ fn run(args: &[String]) -> Result<(), Box<dyn std::error::Error>> {
             println!("Save: {}", engine.save());
         }
         _ => return Err(
-            "usage: storyloom validate FILE | storyloom validate-project FILE | storyloom replay FILE [next|back|CHOICE_INDEX]..."
+            "usage: storyloom validate FILE | storyloom validate-project FILE | storyloom validate-bundle FILE | storyloom replay FILE [next|back|CHOICE_INDEX]..."
                 .into(),
         ),
     }
