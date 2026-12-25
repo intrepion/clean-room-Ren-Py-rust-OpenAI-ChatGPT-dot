@@ -39,6 +39,12 @@ jobs:
         run: bash scripts/mobile-host-smoke.sh
       - if: runner.os == 'Linux'
         run: bash scripts/build-android.sh
+      - if: runner.os == 'Linux'
+        run: |
+          cargo build --locked --release -p storyloom-sync
+          python3 scripts/sync-smoke.py
+          wc -c target/release/storyloom-sync
+
       - if: runner.os == 'macOS'
         run: |
           bash scripts/build-ios-simulator.sh

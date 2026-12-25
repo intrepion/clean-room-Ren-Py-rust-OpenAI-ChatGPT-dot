@@ -15,3 +15,7 @@ Milestone 4 native desktop: the default feature-off interaction model is measure
 ## Mobile
 
 The Rust bridge is covered by unit and integration tests, including invalid input bounds, PNG asset roundtrip, transaction preservation, C buffer copy and exact replay. Swift and Kotlin/JNI execute the same release library, compare checkpoint bytes on Linux and test rejected choices and rollback. The bridge coverage gate is 99.23% measured line / 100% measured branch; the one uncovered line is an LLVM region associated with initialization of the compile-time valid demo / restart. Platform UI, C JNI adapter and Metal shader are not LLVM Rust source and are not claimed as covered by those counters. SDK build and actual simulator/device checks are separate.
+
+## Local checkpoint sync
+
+Tests cover official ConnectRPC/Axum JSON request responses, missing/wrong token, conflict, invalid checkpoint and full slot limit, exact SQLite reopen and two concurrent writers with only one commit. The coverage run also launches the instrumented binary on an ephemeral loopback port, checks errors, actual HTTP requests, serial reads, exact restart, and the explicit transfer tool's no-overwrite behavior. Generated protobuf code is not authored Rust and is excluded from the source counters. The server floor is 96.98% line and 100% branch; remaining lines include defensive SQLite/system failure handlers and task join/constant-valid construction errors.

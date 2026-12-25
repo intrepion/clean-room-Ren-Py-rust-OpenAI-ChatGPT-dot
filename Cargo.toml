@@ -1,5 +1,5 @@
 [workspace]
-members = ["crates/storyloom-core", "crates/storyloom-cli", "crates/storyloom-wasm", "crates/storyloom-desktop", "crates/storyloom-project", "crates/storyloom-mobile"]
+members = ["crates/storyloom-core", "crates/storyloom-cli", "crates/storyloom-wasm", "crates/storyloom-desktop", "crates/storyloom-project", "crates/storyloom-mobile", "crates/storyloom-sync"]
 resolver = "3"
 
 [workspace.package]

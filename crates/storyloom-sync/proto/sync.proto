@@ -1,0 +1,20 @@
+syntax = "proto3";
+package storyloom.sync.v1;
+
+service CheckpointService {
+  rpc Get(GetRequest) returns (CheckpointRecord);
+  rpc Put(PutRequest) returns (CheckpointRecord);
+}
+message GetRequest {
+  string slot = 1;
+}
+message PutRequest {
+  string slot = 1;
+  uint64 expected_revision = 2;
+  string checkpoint_json = 3;
+}
+message CheckpointRecord {
+  string slot = 1;
+  uint64 revision = 2;
+  string checkpoint_json = 3;
+}

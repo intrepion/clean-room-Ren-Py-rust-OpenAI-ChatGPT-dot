@@ -22,5 +22,9 @@
   "storyloom-mobile": {
     "lines": 99.23,
     "branches": 100
+  },
+  "storyloom-sync": {
+    "lines": 96.98,
+    "branches": 100
   }
 }

@@ -14,6 +14,11 @@ host = next(line.split(": ")[1] for line in run(["rustc", "+"+TOOLCHAIN, "-vV"],
 llvm = sysroot / "lib" / "rustlib" / host / "bin"
 env = {**os.environ, "CARGO_TARGET_DIR": str(OUT / "build"), "RUSTFLAGS": "-C instrument-coverage -Z coverage-options=branch", "LLVM_PROFILE_FILE": str(OUT / "%p-%m.profraw")}
 result = run(["cargo", "+"+TOOLCHAIN, "test", "--locked", "--workspace", "--message-format=json"], env=env, capture_output=True, text=True)
+# Exercise the actual server process with a synthetic loopback-only fixture; graceful
+# shutdown flushes the instrumented executable's profile before the merge.
+sync_binary = OUT / "build" / "debug" / "storyloom-sync"
+if (ROOT / "crates/storyloom-sync").is_dir():
+    run([sys.executable, "scripts/sync-smoke.py"], env={**env, "STORYLOOM_SYNC_BINARY": str(sync_binary)})
 objects = set()
 for line in result.stdout.splitlines():
     if line.startswith("{"):
