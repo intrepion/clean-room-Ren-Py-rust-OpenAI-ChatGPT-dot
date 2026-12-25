@@ -1,5 +1,5 @@
 use std::collections::HashMap;
-use storyloom_core::{Slot, Transform, View};
+use storyloom_core::{Slot, Transform, Transition, View};
 use storyloom_desktop::{Canvas, HEIGHT, Host, Layout, WIDTH};
 use storyloom_project::Asset;
 use wgpu::*;
@@ -412,11 +412,38 @@ impl Mesh {
             self.transform_sprite(start, x, sprite.transform);
         }
     }
-    fn draw(&mut self, host: &Host, atlas: &Atlas, notice: &str, images: &[ImageMeta]) {
+    fn animate_stage(&mut self, effect: Option<(Transition, f32)>) {
+        let Some((transition, p)) = effect else {
+            return;
+        };
+        let p = p.clamp(0., 1.);
+        if p >= 1. || transition == Transition::Cut {
+            return;
+        }
+        let (alpha, slide) = match transition {
+            Transition::Cut => (1., 0.),
+            Transition::Fade => (0.2 + 0.8 * p, 0.),
+            Transition::Dissolve => (0.05 + 0.95 * p, 0.),
+            Transition::Slide => (0.2 + 0.8 * p, 0.2 * (1. - p)),
+        };
+        for v in self.data.as_chunks_mut::<8>().0 {
+            v[0] += slide;
+            v[7] *= alpha;
+        }
+    }
+    fn draw(
+        &mut self,
+        host: &Host,
+        atlas: &Atlas,
+        notice: &str,
+        images: &[ImageMeta],
+        effect: Option<(Transition, f32)>,
+    ) {
         self.data.clear();
         self.batches.clear();
         self.batched = 0;
         self.stage(host, images);
+        self.animate_stage(effect);
         let layout = Layout::for_view(host.engine().view());
         let p = layout.panel;
         self.rect(p.x, p.y, p.w, p.h, [0.012, 0.032, 0.044, 0.96]);
@@ -697,11 +724,22 @@ impl Renderer {
         host: &Host,
         notice: &str,
     ) -> Result<(), String> {
+        self.render_effect(view, width, height, host, notice, None)
+    }
+    pub fn render_effect(
+        &mut self,
+        view: &TextureView,
+        width: u32,
+        height: u32,
+        host: &Host,
+        notice: &str,
+        effect: Option<(Transition, f32)>,
+    ) -> Result<(), String> {
         let Some(canvas) = Canvas::new(width, height) else {
             return Ok(());
         };
         let images = self.prepare_images(host)?;
-        self.mesh.draw(host, &self.atlas, notice, &images);
+        self.mesh.draw(host, &self.atlas, notice, &images, effect);
         let data = bytemuck::cast_slice(&self.mesh.data);
         let required = data.len() as u64;
         if required > self.capacity {
@@ -757,5 +795,34 @@ impl Renderer {
         }
         self.queue.submit([encoder.finish()]);
         Ok(())
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    #[test]
+    fn transition_and_transform_affect_stage_only_and_settle_exactly() {
+        let mut mesh = Mesh::default();
+        mesh.rect(0., 0., WIDTH, HEIGHT, [1., 1., 1., 1.]);
+        let original = mesh.data.clone();
+        mesh.animate_stage(Some((Transition::Slide, 0.)));
+        assert!(mesh.data[0] > original[0]);
+        assert_eq!(mesh.data[7], 0.2);
+        mesh.data.clone_from(&original);
+        mesh.animate_stage(Some((Transition::Fade, 1.)));
+        assert_eq!(mesh.data, original);
+        mesh.transform_sprite(
+            0,
+            WIDTH / 2.,
+            Transform {
+                x: 10,
+                y: 0,
+                scale: 100,
+                opacity: 50,
+            },
+        );
+        assert_eq!(mesh.data[0], original[0] + 0.2);
+        assert_eq!(mesh.data[7], 0.5);
     }
 }

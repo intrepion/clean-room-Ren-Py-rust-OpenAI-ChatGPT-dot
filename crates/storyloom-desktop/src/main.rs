@@ -86,7 +86,12 @@ impl GpuWindow {
         self.config.height = height;
         self.surface.configure(&self.renderer.device, &self.config);
     }
-    fn draw(&mut self, host: &Host, notice: &str) -> Result<bool, String> {
+    fn draw(
+        &mut self,
+        host: &Host,
+        notice: &str,
+        effect: Option<(storyloom_core::Transition, f32)>,
+    ) -> Result<bool, String> {
         let size = self.window.inner_size();
         if size.width == 0 || size.height == 0 {
             return Ok(false);
@@ -117,7 +122,7 @@ impl GpuWindow {
         };
         let view = frame.texture.create_view(&TextureViewDescriptor::default());
         self.renderer
-            .render(&view, size.width, size.height, host, notice)?;
+            .render_effect(&view, size.width, size.height, host, notice, effect)?;
         self.renderer.queue.present(frame);
         if suboptimal {
             self.resize(size.width, size.height);
@@ -132,6 +137,8 @@ struct App {
     cursor: (f32, f32),
     notice: String,
     audio: DesktopAudio,
+    animations: bool,
+    animation_start: Option<Instant>,
     smoke: bool,
     idle_smoke: bool,
     idle_deadline: Option<Instant>,
@@ -156,6 +163,16 @@ impl App {
                         command,
                         Command::Advance | Command::Choose(_) | Command::Restart
                     );
+                    self.animation_start = if forward
+                        && self.animations
+                        && !self.smoke
+                        && !self.idle_smoke
+                        && self.host.engine().transition_duration_ms() > 0
+                    {
+                        Some(Instant::now())
+                    } else {
+                        None
+                    };
                     if let Err(e) =
                         self.audio
                             .sync(self.host.engine().audio(), self.host.assets(), forward)
@@ -286,6 +303,17 @@ impl ApplicationHandler for App {
                         "Audio off".into()
                     };
                     self.gpu.as_ref().unwrap().window.request_redraw();
+                } else if matches!(&event.logical_key, Key::Character(s) if s.eq_ignore_ascii_case("t"))
+                {
+                    self.animations = !self.animations;
+                    self.animation_start = None;
+                    self.notice = if self.animations {
+                        "Animations enabled"
+                    } else {
+                        "Reduced motion"
+                    }
+                    .into();
+                    self.gpu.as_ref().unwrap().window.request_redraw();
                 } else if let Some(cmd) = key_command(&event.logical_key) {
                     let cmd = match cmd {
                         Command::Advance => self.host.primary(),
@@ -301,9 +329,25 @@ impl ApplicationHandler for App {
                 }
             }
             WindowEvent::RedrawRequested => {
-                match self.gpu.as_mut().unwrap().draw(&self.host, &self.notice) {
+                let effect = self.animation_start.and_then(|start| {
+                    let duration = f32::from(self.host.engine().transition_duration_ms()).max(1.);
+                    let p = start.elapsed().as_secs_f32() * 1000. / duration;
+                    (p < 1.).then_some((self.host.engine().transition(), p))
+                });
+                if effect.is_none() {
+                    self.animation_start = None;
+                }
+                match self
+                    .gpu
+                    .as_mut()
+                    .unwrap()
+                    .draw(&self.host, &self.notice, effect)
+                {
                     Ok(true) => {
                         self.frames += 1;
+                        if effect.is_some() {
+                            self.gpu.as_ref().unwrap().window.request_redraw();
+                        }
                         if self.idle_smoke && self.idle_deadline.is_none() {
                             let deadline = Instant::now() + Duration::from_millis(200);
                             self.idle_deadline = Some(deadline);
@@ -543,6 +587,8 @@ fn run() -> Result<(), String> {
         cursor: (0., 0.),
         notice: String::new(),
         audio: DesktopAudio::default(),
+        animations: true,
+        animation_start: None,
         smoke,
         idle_smoke,
         idle_deadline: None,
