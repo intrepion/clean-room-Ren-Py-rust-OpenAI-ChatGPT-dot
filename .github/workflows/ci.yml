@@ -1,0 +1,84 @@
+name: CI and Pages
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  rust:
+    name: Rust · ${{ matrix.os }}
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest, macos-latest]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - run: rustup show
+      - run: cargo fmt --all --check
+      - run: cargo clippy --locked --workspace --all-targets -- -D warnings
+      - run: cargo test --locked --workspace
+      - run: cargo build --locked --release -p storyloom
+      - run: cargo run --locked -p storyloom -- validate examples/glass-lantern.loom
+  quality:
+    name: Coverage, audit and baseline
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - run: rustup toolchain install nightly-2026-12-16 --profile minimal --component llvm-tools-preview
+      - run: python3 scripts/coverage.py
+      - run: cargo install cargo-audit --locked --version 0.23.0
+      - run: cargo audit
+      - run: cargo build --locked --release -p storyloom
+      - run: cargo build --locked --release -p storyloom-core --example replay_bench
+      - run: |
+          for i in 1 2 3; do target/release/examples/replay_bench; done
+          wc -c target/release/storyloom
+          cargo tree --locked -p storyloom
+  web:
+    name: Web runtime and offline
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: '26'
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+      - run: npm ci
+        working-directory: web
+      - run: npm audit --audit-level=moderate
+        working-directory: web
+      - run: npx playwright install --with-deps chromium
+        working-directory: web
+      - run: npm run build && npm test
+        working-directory: web
+      - run: npm run build && npm test
+        working-directory: web
+        env:
+          STORYLOOM_BASE: /clean-room-Ren-Py-rust-OpenAI-ChatGPT-dot/
+      - run: wc -c web/dist/generated/runtime.wasm
+      - uses: actions/upload-pages-artifact@184611a949513b20f61dfa428290541c8711cfdf # v5.0.1
+        if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+        with:
+          path: web/dist
+  deploy:
+    name: Deploy verified Pages build
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+    needs: [rust, quality, web]
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    concurrency:
+      group: storyloom-pages
+      cancel-in-progress: false
+    steps:
+      - name: Publish static artifact
+        id: deployment
+        uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1

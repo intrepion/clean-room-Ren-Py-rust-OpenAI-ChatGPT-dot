@@ -1,0 +1,5 @@
+{
+  "storyloom-cli": {"lines": 100, "branches": 100},
+  "storyloom-core": {"lines": 99.13, "branches": 100},
+  "storyloom-wasm": {"lines": 98.60, "branches": 100}
+}

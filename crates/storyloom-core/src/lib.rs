@@ -1,0 +1,327 @@
+//! Deterministic, dependency-free story interpreter.
+use std::collections::BTreeMap;
+use std::fmt;
+
+const MAX_SOURCE: usize = 128 * 1024;
+const MAX_ACTIONS: usize = 1024;
+const MAX_AUTO: usize = 1024;
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Error(String);
+impl fmt::Display for Error {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.write_str(&self.0)
+    }
+}
+impl std::error::Error for Error {}
+fn error(message: impl Into<String>) -> Error {
+    Error(message.into())
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Choice {
+    pub text: String,
+    target: String,
+}
+#[derive(Debug, Clone)]
+enum Command {
+    Say(String, String),
+    Choices(Vec<Choice>),
+    Set(String, String),
+    When(String, String, String),
+    Go(String),
+    End,
+}
+#[derive(Debug, Clone)]
+struct Scene {
+    bg: String,
+    commands: Vec<Command>,
+}
+#[derive(Debug, Clone)]
+pub struct Story {
+    scenes: BTreeMap<String, Scene>,
+    fingerprint: u64,
+}
+fn identifier(s: &str) -> bool {
+    !s.is_empty()
+        && s.len() <= 64
+        && s.bytes()
+            .all(|c| c.is_ascii_alphanumeric() || c == b'_' || c == b'-')
+}
+fn fields<const N: usize>(s: &str) -> Result<[&str; N], Error> {
+    let values: Vec<_> = s.split('|').map(str::trim).collect();
+    if values.len() != N || values.iter().any(|s| s.is_empty()) {
+        return Err(error(format!(
+            "expected {N} nonempty pipe-separated fields"
+        )));
+    }
+    values.try_into().map_err(|_| error("wrong field count"))
+}
+fn terminal(command: &Command) -> bool {
+    matches!(command, Command::Go(_) | Command::Choices(_) | Command::End)
+}
+impl Story {
+    /// Parses original Storyloom text. All references must resolve.
+    pub fn parse(source: &str) -> Result<Self, Error> {
+        if source.len() > MAX_SOURCE {
+            return Err(error("story exceeds size limit"));
+        }
+        let mut scenes = BTreeMap::<String, Scene>::new();
+        let mut current = None::<String>;
+        for (index, line) in source.lines().enumerate() {
+            let line = line.trim();
+            if line.is_empty() || line.starts_with('#') {
+                continue;
+            }
+            let result = (|| {
+                let (verb, rest) = line.split_once(' ').unwrap_or((line, ""));
+                if verb == "scene" {
+                    let [id, bg] = fields(rest)?;
+                    if !identifier(id) || !identifier(bg) || scenes.contains_key(id) {
+                        return Err(error("invalid or duplicate scene"));
+                    }
+                    scenes.insert(
+                        id.into(),
+                        Scene {
+                            bg: bg.into(),
+                            commands: Vec::new(),
+                        },
+                    );
+                    current = Some(id.into());
+                    return Ok(());
+                }
+                let scene = scenes
+                    .get_mut(current.as_deref().unwrap_or(""))
+                    .ok_or_else(|| error("command outside scene"))?;
+                if verb == "choice" {
+                    let [text, target] = fields(rest)?;
+                    let choice = Choice {
+                        text: text.into(),
+                        target: target.into(),
+                    };
+                    if let Some(Command::Choices(choices)) = scene.commands.last_mut() {
+                        if choices.len() >= 16 {
+                            return Err(error("too many choices"));
+                        }
+                        choices.push(choice);
+                        return Ok(());
+                    }
+                    if scene.commands.last().is_some_and(terminal) {
+                        return Err(error("command after terminator"));
+                    }
+                    scene.commands.push(Command::Choices(vec![choice]));
+                    return Ok(());
+                }
+                if scene.commands.last().is_some_and(terminal) {
+                    return Err(error("command after terminator"));
+                }
+                let command = match verb {
+                    "say" => {
+                        let [speaker, text] = fields(rest)?;
+                        Command::Say(speaker.into(), text.into())
+                    }
+                    "set" => {
+                        let [key, value] = fields(rest)?;
+                        if !identifier(key) {
+                            return Err(error("invalid variable"));
+                        }
+                        Command::Set(key.into(), value.into())
+                    }
+                    "when" => {
+                        let [key, value, target] = fields(rest)?;
+                        if !identifier(key) {
+                            return Err(error("invalid variable"));
+                        }
+                        Command::When(key.into(), value.into(), target.into())
+                    }
+                    "go" if identifier(rest) => Command::Go(rest.into()),
+                    "end" if rest.is_empty() => Command::End,
+                    _ => return Err(error("unknown or invalid command")),
+                };
+                scene.commands.push(command);
+                Ok(())
+            })();
+            result.map_err(|e| error(format!("line {}: {e}", index + 1)))?;
+        }
+        if !scenes.contains_key("start") {
+            return Err(error("missing start scene"));
+        }
+        for (name, scene) in &scenes {
+            if !scene.commands.last().is_some_and(terminal) {
+                return Err(error(format!("scene {name} needs go, choices or end")));
+            }
+            let validate = |target: &str| {
+                if scenes.contains_key(target) {
+                    Ok(())
+                } else {
+                    Err(error(format!("unknown target {target} in {name}")))
+                }
+            };
+            for command in &scene.commands {
+                match command {
+                    Command::Go(target) | Command::When(_, _, target) => validate(target)?,
+                    Command::Choices(items) => {
+                        for item in items {
+                            validate(&item.target)?;
+                        }
+                    }
+                    _ => {}
+                }
+            }
+        }
+        let fingerprint = source.bytes().fold(0xcbf29ce484222325_u64, |h, b| {
+            (h ^ u64::from(b)).wrapping_mul(0x100000001b3)
+        });
+        Ok(Self {
+            scenes,
+            fingerprint,
+        })
+    }
+}
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Action {
+    Advance,
+    Choose(usize),
+}
+#[derive(Debug, PartialEq, Eq)]
+pub enum View<'a> {
+    Dialogue { speaker: &'a str, text: &'a str },
+    Choices(&'a [Choice]),
+    End,
+}
+#[derive(Clone, Debug)]
+struct State {
+    scene: String,
+    pc: usize,
+    variables: BTreeMap<String, String>,
+}
+impl State {
+    fn jump(&mut self, target: &str) {
+        self.scene = target.into();
+        self.pc = 0;
+    }
+    fn command<'a>(&self, story: &'a Story) -> &'a Command {
+        &story.scenes[&self.scene].commands[self.pc]
+    }
+    fn settle(&mut self, story: &Story) -> Result<(), Error> {
+        for _ in 0..MAX_AUTO {
+            match self.command(story) {
+                Command::Say(..) | Command::Choices(_) | Command::End => return Ok(()),
+                Command::Go(target) => self.jump(target),
+                Command::Set(key, value) => {
+                    self.variables.insert(key.clone(), value.clone());
+                    self.pc += 1;
+                }
+                Command::When(key, value, target) => {
+                    if self.variables.get(key) == Some(value) {
+                        self.jump(target);
+                    } else {
+                        self.pc += 1;
+                    }
+                }
+            }
+        }
+        Err(error("automatic instruction limit exceeded"))
+    }
+}
+#[derive(Clone, Debug)]
+pub struct Engine {
+    story: Story,
+    state: State,
+    // Replay journal is the single source of truth for portable saves.
+    actions: Vec<Action>,
+}
+impl Engine {
+    pub fn new(story: Story) -> Result<Self, Error> {
+        let mut state = State {
+            scene: "start".into(),
+            pc: 0,
+            variables: BTreeMap::new(),
+        };
+        state.settle(&story)?;
+        Ok(Self {
+            story,
+            state,
+            actions: Vec::new(),
+        })
+    }
+    pub fn view(&self) -> View<'_> {
+        match self.state.command(&self.story) {
+            Command::Say(speaker, text) => View::Dialogue { speaker, text },
+            Command::Choices(items) => View::Choices(items),
+            Command::End => View::End,
+            _ => unreachable!("settled state"),
+        }
+    }
+    pub fn background(&self) -> &str {
+        &self.story.scenes[&self.state.scene].bg
+    }
+    pub fn variable(&self, name: &str) -> Option<&str> {
+        self.state.variables.get(name).map(String::as_str)
+    }
+    pub fn can_rollback(&self) -> bool {
+        !self.actions.is_empty()
+    }
+    pub fn apply(&mut self, action: Action) -> Result<(), Error> {
+        if self.actions.len() >= MAX_ACTIONS {
+            return Err(error("story interaction limit reached"));
+        }
+        let mut next = self.state.clone();
+        match (self.view(), action) {
+            (View::Dialogue { .. }, Action::Advance) => next.pc += 1,
+            (View::Choices(items), Action::Choose(index)) => {
+                let item = items
+                    .get(index)
+                    .ok_or_else(|| error("choice out of range"))?;
+                next.jump(&item.target);
+            }
+            _ => return Err(error("action not available")),
+        }
+        next.settle(&self.story)?;
+        self.state = next;
+        self.actions.push(action);
+        Ok(())
+    }
+    pub fn rollback(&mut self) -> Result<(), Error> {
+        if self.actions.is_empty() {
+            return Err(error("no previous interaction"));
+        }
+        let mut rebuilt = Self::new(self.story.clone())?;
+        for action in &self.actions[..self.actions.len() - 1] {
+            rebuilt.apply(*action)?;
+        }
+        *self = rebuilt;
+        Ok(())
+    }
+    /// Save contains only version, story identity and validated action history.
+    pub fn save(&self) -> String {
+        let mut result = format!("SL1:{:016x}:", self.story.fingerprint);
+        for action in &self.actions {
+            let encoded = match action {
+                Action::Advance => 'a',
+                Action::Choose(i) => char::from(b'A' + *i as u8),
+            };
+            result.push(encoded);
+        }
+        result
+    }
+    pub fn load(story: Story, saved: &str) -> Result<Self, Error> {
+        let header = format!("SL1:{:016x}:", story.fingerprint);
+        let log = saved
+            .strip_prefix(&header)
+            .ok_or_else(|| error("save does not match story or version"))?;
+        if log.len() > MAX_ACTIONS {
+            return Err(error("save exceeds action limit"));
+        }
+        let mut engine = Self::new(story)?;
+        for c in log.bytes() {
+            let action = match c {
+                b'a' => Action::Advance,
+                b'A'..=b'P' => Action::Choose(usize::from(c - b'A')),
+                _ => return Err(error("invalid saved action")),
+            };
+            engine.apply(action)?;
+        }
+        Ok(engine)
+    }
+}
