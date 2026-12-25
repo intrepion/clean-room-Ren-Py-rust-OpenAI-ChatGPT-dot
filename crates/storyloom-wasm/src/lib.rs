@@ -2,6 +2,9 @@
 use std::cell::RefCell;
 use storyloom_core::{Action, Engine, Story, View};
 
+// Source (128 KiB) plus the bounded replay journal and separator.
+const MAX_INPUT: usize = 132 * 1024;
+
 #[derive(Default)]
 struct Bridge {
     engine: Option<Engine>,
@@ -79,6 +82,40 @@ impl Bridge {
                 );
             }
             7 => {}
+            8 => {
+                let source = std::str::from_utf8(&self.input).map_err(|e| e.to_string())?;
+                Engine::new(Story::parse(source).map_err(|e| e.to_string())?)
+                    .map_err(|e| e.to_string())?;
+                self.output = b"Story valid".to_vec();
+                return Ok(());
+            }
+            9 => {
+                // The final NUL separates arbitrary UTF-8 story text from its ASCII save.
+                let input = std::str::from_utf8(&self.input).map_err(|e| e.to_string())?;
+                let (source, saved) = input
+                    .rsplit_once('\0')
+                    .ok_or("missing checkpoint separator")?;
+                let story = Story::parse(source).map_err(|e| e.to_string())?;
+                let engine = Engine::load(story.clone(), saved).map_err(|e| e.to_string())?;
+                self.source = Some(story);
+                self.engine = Some(engine);
+            }
+            10 => {
+                let story = self.source.as_ref().ok_or("no story loaded")?;
+                let engine = self.engine.as_ref().ok_or("no story loaded")?;
+                let mut output = String::new();
+                for name in story.speakers() {
+                    output.push_str(&format!("S\t{name}\n"));
+                }
+                for name in story.backgrounds() {
+                    output.push_str(&format!("B\t{name}\n"));
+                }
+                for (key, value) in engine.variables() {
+                    output.push_str(&format!("V\t{key}\t{value}\n"));
+                }
+                self.output = output.into_bytes();
+                return Ok(());
+            }
             _ => return Err("unknown operation".into()),
         }
         self.render()
@@ -90,7 +127,7 @@ impl Bridge {
 pub extern "C" fn input_buffer(len: usize) -> *mut u8 {
     BRIDGE.with(|b| {
         let mut b = b.borrow_mut();
-        if len > 128 * 1024 {
+        if len > MAX_INPUT {
             return std::ptr::null_mut();
         }
         b.input.resize(len, 0);
@@ -153,7 +190,7 @@ mod tests {
 
     #[test]
     fn exported_buffer_and_errors() {
-        assert!(input_buffer(128 * 1024 + 1).is_null());
+        assert!(input_buffer(MAX_INPUT + 1).is_null());
         assert_eq!(execute(7, 0), 1);
         assert!(output_len() > 0);
         assert!(!output_ptr().is_null());
@@ -177,5 +214,64 @@ mod tests {
         assert_eq!(execute(4, 0), 0);
         assert!(!output_ptr().is_null());
         assert!(output_len() > 20);
+    }
+
+    #[test]
+    fn validating_and_restoring_are_nonmutating_on_error() {
+        let original = "scene start|room\nsay A|Hi\nend";
+        let altered = "scene start|room\nsay A|New\nend";
+        let mut b = Bridge {
+            input: original.as_bytes().to_vec(),
+            ..Default::default()
+        };
+        b.execute(0, 0).unwrap();
+        b.execute(1, 0).unwrap();
+        b.execute(4, 0).unwrap();
+        let saved = String::from_utf8(b.output.clone()).unwrap();
+        b.input = altered.as_bytes().to_vec();
+        b.execute(8, 0).unwrap();
+        b.execute(7, 0).unwrap();
+        assert!(b.output.starts_with(b"end"));
+        b.input = format!("{altered}\0{saved}").into_bytes();
+        assert!(b.execute(9, 0).is_err());
+        b.execute(7, 0).unwrap();
+        assert!(b.output.starts_with(b"end"));
+        b.input = format!("{original}\0{saved}").into_bytes();
+        b.execute(9, 0).unwrap();
+        assert!(b.output.starts_with(b"end"));
+        b.input = b"bad".to_vec();
+        assert!(b.execute(9, 0).is_err());
+        assert!(b.execute(8, 0).is_err());
+        b.input = vec![0xff];
+        assert!(b.execute(8, 0).is_err());
+        assert!(b.execute(9, 0).is_err());
+        b.input = b"scene start|bg\ngo start".to_vec();
+        assert!(b.execute(8, 0).is_err());
+        b.input = b"bad\0SL1:bad:".to_vec();
+        assert!(b.execute(9, 0).is_err());
+    }
+
+    #[test]
+    fn read_only_inspection_follows_rollback() {
+        let source = "scene start|harbor\nsay Mira|Hi\nchoice Go|finish\nscene finish|tower\nset visited|yes\nend";
+        let mut b = Bridge {
+            input: source.as_bytes().to_vec(),
+            ..Default::default()
+        };
+        assert!(b.execute(10, 0).is_err());
+        b.execute(0, 0).unwrap();
+        b.execute(1, 0).unwrap();
+        b.execute(2, 0).unwrap();
+        b.execute(10, 0).unwrap();
+        assert_eq!(
+            String::from_utf8_lossy(&b.output),
+            "S\tMira\nB\tharbor\nB\ttower\nV\tvisited\tyes\n"
+        );
+        b.execute(3, 0).unwrap();
+        b.execute(10, 0).unwrap();
+        assert_eq!(
+            String::from_utf8_lossy(&b.output),
+            "S\tMira\nB\tharbor\nB\ttower\n"
+        );
     }
 }

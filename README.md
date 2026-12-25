@@ -4,7 +4,7 @@ An original clean-room visual novel engine inspired by the experience of creatin
 
 **[Play The Glass Lantern on GitHub Pages](https://intrepion.github.io/clean-room-Ren-Py-rust-OpenAI-ChatGPT-dot/)** (available after the first successful Pages deployment).
 
-Storyloom starts with a small deterministic Rust interpreter and an offline-first browser player. Write dialogue and branching choices, validate your scripts, save and restore progress, and roll back to earlier decisions.
+Storyloom starts with a small deterministic Rust interpreter and an offline-first browser player. Write dialogue and branching choices across multiple ordered source files, validate scripts with file/line diagnostics, inspect story metadata and variables, export/import project and checkpoint JSON, and save or roll back without overwriting your draft.
 
 ## Run locally
 
@@ -47,7 +47,7 @@ See [language and architecture](docs/architecture.md), [roadmap](docs/roadmap.md
 | Component | Initial milestone | Planned |
 |---|---|---|
 | Shared Rust runtime & CLI | Dialogue, choices, conditions, saves, rollback | Richer script and asset validation |
-| Web (Astro + Rust WASM) | Player and text editor, local saves and offline shell | Visual authoring, export, media, accessibility |
+| Web (Astro + Rust WASM) | Player and multi-file editor, separate local saves/drafts, portable project/checkpoint import/export | Visual authoring, media, accessibility |
 | Windows/macOS/Linux | Cross-platform headless core CI | Native raw wgpu/winit player & editor |
 | iOS/Android | Shared Rust architecture | Swift/Metal and Kotlin hosts |
 | Optional server | Not required | Axum, ConnectRPC, SQLite |

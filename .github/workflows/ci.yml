@@ -29,6 +29,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - run: rustup toolchain install nightly-2026-12-16 --profile minimal --component llvm-tools-preview
       - run: python3 scripts/coverage.py
+      - run: python3 scripts/mutation-smoke.py
       - run: cargo install cargo-audit --locked --version 0.23.0
       - run: cargo audit
       - run: cargo build --locked --release -p storyloom

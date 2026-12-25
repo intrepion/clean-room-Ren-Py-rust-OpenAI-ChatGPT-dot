@@ -37,3 +37,158 @@ test('author editing is safe, validated, and usable on a narrow screen',async({p
  await page.locator('#sample').click();await expect(page.locator('#line')).toContainText('lighthouse has been dark');
  expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
 });
+
+test('saved playthrough and editable draft remain independent across offline reload',async({page,context})=>{
+ await page.goto('./');
+ await expect(page.locator('#next')).toBeEnabled();
+ await page.locator('#next').click();await page.locator('#next').click();
+ await page.getByRole('button',{name:'Give Mira the letter'}).click();
+ await expect(page.locator('#line')).toContainText('recognize this seal');
+ await page.locator('#save').click();
+ await page.getByText('Edit story script').click();
+ const original=await page.locator('#script').inputValue();
+ const swapped=original.replace('choice Give Mira the letter|letter\nchoice Ask about the lighthouse|question','choice Ask about the lighthouse|question\nchoice Give Mira the letter|letter')+'\n# edited offline draft\n';
+ await page.locator('#script').fill(swapped);
+ await page.locator('#draft-title').fill('A different lantern');
+ await expect(page.locator('#draft-status')).toContainText('Draft saved');
+ await expect(page.locator('#offline')).toHaveText('Offline ready');
+ await page.evaluate(async()=>{await navigator.serviceWorker.ready;if(!navigator.serviceWorker.controller)await new Promise(resolve=>navigator.serviceWorker.addEventListener('controllerchange',resolve,{once:true}));});
+ await context.setOffline(true);await page.reload();
+ await expect(page.locator('#next')).toBeEnabled();
+ await page.getByText('Edit story script').click();
+ await expect(page.locator('#script')).toHaveValue(swapped);
+ await expect(page.locator('#draft-title')).toHaveValue('A different lantern');
+ await page.locator('#load').click();
+ await expect(page.locator('#line')).toContainText('recognize this seal');
+ await expect(page.locator('#script')).toHaveValue(swapped);
+ await page.locator('#back').click();
+ await expect(page.locator('#choices button').first()).toHaveText('Give Mira the letter');
+ await page.getByRole('button',{name:'Give Mira the letter'}).click();
+ const download=page.waitForEvent('download');await page.locator('#export-checkpoint').click();
+ const file=await (await download).path();
+ await page.locator('#run').click();
+ await page.locator('#next').click();await page.locator('#next').click();
+ await expect(page.locator('#choices button').first()).toHaveText('Ask about the lighthouse');
+ await page.locator('#import-checkpoint').setInputFiles(file);
+ await expect(page.locator('#notice')).toContainText('does not match');
+ await expect(page.locator('#choices button').first()).toHaveText('Ask about the lighthouse');
+ await expect(page.locator('#script')).toHaveValue(swapped);
+ await page.locator('#load').click();
+ await page.locator('#import-checkpoint').setInputFiles(file);
+ await expect(page.locator('#notice')).toContainText('Checkpoint imported');
+ await expect(page.locator('#line')).toContainText('recognize this seal');
+ await expect(page.locator('#script')).toHaveValue(swapped);
+});
+
+test('portable projects preserve invalid drafts without executing them',async({page})=>{
+ const {readFile}=await import('node:fs/promises');
+ await page.goto('./');await expect(page.locator('#next')).toBeEnabled();
+ await page.getByText('Edit story script').click();
+ const source='scene start|harbor\nsay A|New story.\nend\n';
+ await page.locator('#draft-title').fill('New novel');
+ await page.locator('#script').fill(source);
+ await page.locator('#validate-draft').click();await expect(page.locator('#draft-status')).toContainText('valid');
+ await expect(page.locator('#line')).toContainText('lighthouse has been dark');
+ const download=page.waitForEvent('download');await page.locator('#export-project').click();
+ const project=await (await download).path();
+ const data=JSON.parse(await readFile(project,'utf8'));
+ expect(data).toEqual({format:'storyloom-project-v2',title:'New novel',files:[{name:'story.loom',source}],activeFile:'story.loom'});
+ await page.locator('#script').fill('broken draft');
+ await page.locator('#validate-draft').click();await expect(page.locator('#draft-status')).toContainText('story.loom:1');
+ await expect(page.locator('#line')).toContainText('lighthouse has been dark');
+ await page.locator('#import-project').setInputFiles({name:'invalid.json',mimeType:'application/json',buffer:Buffer.from('{')});
+ await expect(page.locator('#draft-status')).toContainText('Invalid');
+ await expect(page.locator('#script')).toHaveValue('broken draft');
+ await page.locator('#import-project').setInputFiles(project);
+ await expect(page.locator('#script')).toHaveValue(source);
+ await expect(page.locator('#draft-title')).toHaveValue('New novel');
+ await expect(page.locator('#line')).toContainText('lighthouse has been dark');
+ await page.locator('#run').click();await expect(page.locator('#line')).toHaveText('New story.');
+});
+
+test('multi-file authoring preserves order and maps diagnostics to the file',async({page})=>{
+ const {readFile}=await import('node:fs/promises');
+ await page.goto('./');await expect(page.locator('#next')).toBeEnabled();
+ await page.getByText('Edit story script').click();
+ const first='scene start|harbor\nsay A|First.\ngo second\n';
+ await page.locator('#script').fill(first);
+ await page.locator('#add-file').click();
+ await page.locator('#file-name').fill('ending.loom');
+ await page.locator('#rename-file').click();
+ await page.locator('#script').fill('scene second|tower\nsay A|Second.\nend\n');
+ await page.locator('#validate-draft').click();
+ await expect(page.locator('#draft-status')).toContainText('valid');
+ await page.locator('#script').fill('scene second|tower\nunknown\nend');
+ await page.locator('#validate-draft').click();
+ await expect(page.locator('#draft-status')).toContainText('ending.loom:2');
+ await page.locator('#script').fill('scene second|tower\nsay A|Second.\nend\n');
+ await page.locator('#run').click();await expect(page.locator('#line')).toHaveText('First.');
+ await page.locator('#next').click();await expect(page.locator('#line')).toHaveText('Second.');
+ const download=page.waitForEvent('download');await page.locator('#export-project').click();
+ const data=JSON.parse(await readFile(await (await download).path(),'utf8'));
+ expect(data.files).toEqual([{name:'story.loom',source:first},{name:'ending.loom',source:'scene second|tower\nsay A|Second.\nend\n'}]);
+ await page.reload();await expect(page.locator('#next')).toBeEnabled();await page.getByText('Edit story script').click();
+ await expect(page.locator('#file-select')).toHaveValue('ending.loom');
+ await page.locator('#file-select').selectOption('story.loom');await expect(page.locator('#script')).toHaveValue(first);
+ await page.locator('#move-later').click();
+ const swappedDownload=page.waitForEvent('download');await page.locator('#export-project').click();
+ const swapped=JSON.parse(await readFile(await (await swappedDownload).path(),'utf8'));
+ expect(swapped.files.map(f=>f.name)).toEqual(['ending.loom','story.loom']);
+ await page.locator('#validate-draft').click();await expect(page.locator('#draft-status')).toContainText('valid');
+});
+
+test('playing story inspector reflects variables and rollback, not draft edits',async({page})=>{
+ await page.goto('./');await expect(page.locator('#next')).toBeEnabled();
+ await page.getByText('Inspect playing story').click();
+ await expect(page.locator('#inspect-speakers')).toContainText('Mira');
+ await expect(page.locator('#inspect-backgrounds')).toContainText('tower');
+ await expect(page.locator('#inspect-variables')).toHaveText('No variables set.');
+ await page.locator('#next').click();await page.locator('#next').click();
+ await page.getByRole('button',{name:'Give Mira the letter'}).click();
+ await expect(page.locator('#inspect-variables')).toContainText('trust = yes');
+ await page.locator('#back').click();await expect(page.locator('#inspect-variables')).toHaveText('No variables set.');
+});
+
+test('restored interaction renders the same stage within raster tolerance',async({page},testInfo)=>{
+ await page.goto('./');await expect(page.locator('#next')).toBeEnabled();
+ await page.locator('#next').click();await page.locator('#next').click();
+ await page.mouse.move(0,0);await page.evaluate(()=>{document.activeElement?.blur();window.scrollTo(0,0);});
+ const original=await page.locator('#stage').screenshot({animations:'disabled'});
+ await page.getByRole('button',{name:'Give Mira the letter'}).click();
+ await page.locator('#back').click();
+ await page.mouse.move(0,0);await page.evaluate(()=>{document.activeElement?.blur();window.scrollTo(0,0);});
+ const restored=await page.locator('#stage').screenshot({animations:'disabled'});
+ const difference=await page.evaluate(async ([before,after])=>{
+  async function pixels(encoded){const image=new Image();image.src='data:image/png;base64,'+encoded;await image.decode();const canvas=document.createElement('canvas');canvas.width=image.width;canvas.height=image.height;const ctx=canvas.getContext('2d');ctx.drawImage(image,0,0);return {width:image.width,height:image.height,data:ctx.getImageData(0,0,image.width,image.height).data};}
+  const a=await pixels(before),b=await pixels(after);
+  if(a.width!==b.width||a.height!==b.height)return 1;
+  let changed=0;
+  for(let i=0;i<a.data.length;i+=4)if(Math.max(Math.abs(a.data[i]-b.data[i]),Math.abs(a.data[i+1]-b.data[i+1]),Math.abs(a.data[i+2]-b.data[i+2]))>16)changed++;
+  return changed/(a.width*a.height);
+ },[original.toString('base64'),restored.toString('base64')]);
+ if(difference>0.005){await testInfo.attach('before',{body:original,contentType:'image/png'});await testInfo.attach('after',{body:restored,contentType:'image/png'});}
+ // Chromium can rasterize the one-pixel rounded border differently after scroll.
+ expect(difference).toBeLessThanOrEqual(0.005);
+ const summary=page.getByText('Edit story script');await summary.focus();await page.keyboard.press('Enter');
+ await expect(page.locator('#choices button').first()).toHaveText('Give Mira the letter');
+});
+
+test('legacy project and line endings survive import/export; invalid files leave draft intact',async({page})=>{
+ const {readFile}=await import('node:fs/promises');
+ await page.goto('./');await expect(page.locator('#next')).toBeEnabled();await page.getByText('Edit story script').click();
+ const source='scene start|harbor\r\nsay A|CRLF\r\nend\r\n';
+ const legacy={format:'storyloom-project-v1',title:'Legacy',source};
+ const input=page.locator('#import-project');
+ await input.setInputFiles({name:'legacy.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(legacy))});
+ await expect(page.locator('#draft-title')).toHaveValue('Legacy');
+ const malformed={format:'storyloom-project-v2',title:'Duplicate',files:[{name:'A.loom',source},{name:'a.loom',source}],activeFile:'A.loom'};
+ await input.setInputFiles({name:'duplicate.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(malformed))});
+ await expect(page.locator('#draft-status')).toContainText('duplicate');
+ await input.setInputFiles({name:'invalid.json',mimeType:'application/json',buffer:Buffer.from([0xff])});
+ await expect(page.locator('#draft-status')).toContainText('Invalid JSON');
+ await expect(page.locator('#draft-title')).toHaveValue('Legacy');
+ const downloaded=page.waitForEvent('download');await page.locator('#export-project').click();
+ const data=JSON.parse(await readFile(await (await downloaded).path(),'utf8'));
+ expect(data.files[0].source).toBe(source);
+ await page.locator('#run').click();await expect(page.locator('#line')).toHaveText('CRLF');
+});
