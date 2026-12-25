@@ -8,3 +8,10 @@
 *.profraw
 
 __pycache__/
+
+# Local checkpoint service data and secrets
+*.sqlite
+*.sqlite-wal
+*.sqlite-shm
+*.sqlite-journal
+.env

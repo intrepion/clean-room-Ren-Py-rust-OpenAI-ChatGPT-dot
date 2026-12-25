@@ -50,7 +50,7 @@ See [language and architecture](docs/architecture.md), [roadmap](docs/roadmap.md
 | Web (Astro + Rust WASM) | Player and multi-file editor, separate saves/drafts, PNG assets, sprite layers, transitions and reading controls | Expanded media, localization and visual authoring |
 | Windows/macOS/Linux | Raw wgpu/winit native player, portable project/checkpoint playback, cross-platform CI | Native authoring and additional presentation controls |
 | iOS/Android | Swift/Metal and Kotlin player hosts, touch controls, portable checkpoint files | Device testing, mobile authoring and animated presentation |
-| Optional server | Not required | Axum, ConnectRPC, SQLite |
+| Optional server | Loopback Axum/ConnectRPC + SQLite checkpoint slots with optimistic revisions | Explicit remote identity, TLS and multi-user collaboration |
 
 MIT licensed. Storyloom is an independent project and is not affiliated with Ren’Py.
 
@@ -71,3 +71,21 @@ On a development machine with Swift, Kotlin and a JDK installed, run `bash scrip
 - Android: with an official Android SDK platform 37, build tools 37.0.0, NDK 30 and Kotlin, `bash scripts/build-android.sh` produces a local development-signed, 16 KiB-aligned APK under `target/android/storyloom-debug.apk`. Includes ARM64 and x86-64 libraries. No Gradle daemon, network service or Android permission request is necessary for gameplay.
 
 Mobile host smoke tests verify shared interpreter state, save/restore and rollback; SDK builds and simulator/device verification are separate. Native stage shows settled layers only. No store publication or production mobile signing is part of these builds.
+
+### Optional local checkpoint sync
+
+Gameplay remains entirely offline by default. To exchange a portable checkpoint between local clients, generate a fresh 64-hex-digit secret and set `STORYLOOM_SYNC_TOKEN` in the shell (do not commit it). On Linux/macOS, for example:
+
+```sh
+export STORYLOOM_SYNC_TOKEN="$(openssl rand -hex 32)"
+cargo run --locked --release -p storyloom-sync -- storyloom.sqlite 8467
+```
+
+In a second shell with the same token, use the explicit local transfer tool:
+
+```sh
+python3 scripts/sync-client.py put demo 0 my-checkpoint.json
+python3 scripts/sync-client.py get demo recovered-checkpoint.json
+```
+
+The first revision is 1; pass that revision to update the same slot. A stale revision is rejected without replacing data, and Get writes only to a new path. Open the downloaded checkpoint in any compatible player. The server listens **only on 127.0.0.1**, requires the token for all RPCs, and does not provide accounts, CORS, TLS, or remote hosting. Do not proxy it to the public internet. No client auto-connects or uploads content.
