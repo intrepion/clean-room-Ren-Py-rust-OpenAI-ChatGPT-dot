@@ -7,15 +7,39 @@ on:
 permissions:
   contents: read
 jobs:
+  mac-evidence:
+    name: Verify Mac reuse eligibility
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      actions: read
+      pull-requests: read
+    outputs:
+      os: ${{ steps.evidence.outputs.os }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - run: python3 -B -m unittest discover -s scripts -p test_mac_evidence.py
+      - id: evidence
+        run: python3 scripts/mac-evidence.py
+        env:
+          GH_TOKEN: ${{ github.token }}
   rust:
+    needs: mac-evidence
     name: Rust · ${{ matrix.os }}
     runs-on: ${{ matrix.os }}
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-latest, windows-latest, macos-latest]
+        os: ${{ fromJSON(needs.mac-evidence.outputs.os) }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ matrix.os == 'macos-latest' && github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository && github.event.pull_request.head.sha || github.sha }}
+      - name: Verify exact PR-head checkout
+        if: runner.os == 'macOS' && github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository
+        env:
+          EXPECTED_HEAD: ${{ github.event.pull_request.head.sha }}
+        run: test "$(git rev-parse HEAD)" = "$EXPECTED_HEAD"
       - run: rustup show
       - run: cargo fmt --all --check
       - run: cargo clippy --locked --workspace --all-targets -- -D warnings
@@ -108,7 +132,7 @@ jobs:
   deploy:
     name: Deploy verified Pages build
     if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
-    needs: [rust, quality, web]
+    needs: [mac-evidence, rust, quality, web]
     runs-on: ubuntu-latest
     permissions:
       pages: write
