@@ -1,10 +1,12 @@
 import Foundation
 import StoryloomNative
 
+struct SpriteTransform: Decodable, Equatable { let x: Int; let y: Int; let scale: Int; let opacity: Int }
 struct StageSprite: Decodable, Equatable {
     let slot: String
     let character: String
     let pose: String
+    let transform: SpriteTransform
 }
 struct AudioCues: Decodable, Equatable {
     let music: String?
@@ -20,6 +22,7 @@ struct StoryState: Decodable, Equatable {
     let background: String
     let canRollback: Bool
     let transition: String
+    let transitionDurationMs: Int
     let sprites: [StageSprite]
     let assetKeys: [String]
 }

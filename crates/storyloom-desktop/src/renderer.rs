@@ -1,5 +1,5 @@
 use std::collections::HashMap;
-use storyloom_core::{Slot, View};
+use storyloom_core::{Slot, Transform, View};
 use storyloom_desktop::{Canvas, HEIGHT, Host, Layout, WIDTH};
 use storyloom_project::Asset;
 use wgpu::*;
@@ -282,6 +282,19 @@ impl Mesh {
         });
         self.batched = end;
     }
+    fn transform_sprite(&mut self, start: usize, center: f32, t: Transform) {
+        if t == Transform::default() {
+            return;
+        }
+        let center_x = center / WIDTH * 2. - 1.;
+        let bottom = 1. - 485. / HEIGHT * 2.;
+        let scale = f32::from(t.scale) / 100.;
+        for v in self.data[start..].as_chunks_mut::<8>().0 {
+            v[0] = center_x + (v[0] - center_x) * scale + f32::from(t.x) / 50.;
+            v[1] = bottom + (v[1] - bottom) * scale - f32::from(t.y) / 50.;
+            v[7] *= f32::from(t.opacity) / 100.;
+        }
+    }
     fn stage(&mut self, host: &Host, images: &[ImageMeta]) {
         let background = host.engine().background();
         if let Some(image) = image_index(host, "background", background, "")
@@ -351,6 +364,7 @@ impl Mesh {
             }
         }
         for (slot, sprite) in host.engine().sprites() {
+            let start = self.data.len();
             let x = match slot {
                 Slot::Left => 195.,
                 Slot::Center => 480.,
@@ -362,6 +376,7 @@ impl Mesh {
                 let scale = (300. / image.width as f32).min(410. / image.height as f32);
                 let (w, h) = (image.width as f32 * scale, image.height as f32 * scale);
                 self.image(image.index, [x - w / 2., 485. - h, w, h], [0., 0., 1., 1.]);
+                self.transform_sprite(start, x, sprite.transform);
                 continue;
             }
             let coat = if sprite.character == "mira" {
@@ -394,6 +409,7 @@ impl Mesh {
                 [[x - 30., 236.], [x + 28., 236.], [x + 10., 290.]],
                 [0.60, 0.18, 0.10, 1.],
             );
+            self.transform_sprite(start, x, sprite.transform);
         }
     }
     fn draw(&mut self, host: &Host, atlas: &Atlas, notice: &str, images: &[ImageMeta]) {

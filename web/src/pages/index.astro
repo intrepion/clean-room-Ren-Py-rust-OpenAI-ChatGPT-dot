@@ -155,7 +155,7 @@ function render(output:string,forward=false) {
   (target as HTMLButtonElement|null)?.focus({preventScroll:true});
  }
  updateInspector();
- updateStageVisual();
+ updateStageVisual(forward);
  audio.sync(call(13),activeAssets,forward);
  if(historyPanel.open)updateHistory();
 }
@@ -191,10 +191,12 @@ function updateHistory(){
  if(!list.childElementCount){const li=document.createElement('li');li.textContent='No previous interactions.';list.append(li);}
  list.scrollTop=list.scrollHeight;
 }
-function updateStageVisual(){
+function updateStageVisual(forward:boolean){
  const stage=$('stage'), layer=$('sprite-layer');
  const [transition,...rows]=call(11).split('\n');
- stage.dataset.transition=transition;
+ const [duration,...transforms]=call(14).split('\n');
+ const transformMap=new Map(transforms.map(row=>{const [slot,...values]=row.split('|');return [slot,values.map(Number)] as const;}));
+ stage.dataset.transition=transition;stage.dataset.transitionMs=duration;
  const background=activeAssets.find(a=>a.kind==='background'&&a.id===stage.dataset.scene);
  const bgImage=$('custom-background') as HTMLImageElement;
  setImage(bgImage,background);(stage.querySelector('.scenery') as SVGElement).style.display=background?'none':'';
@@ -206,6 +208,12 @@ function updateStageVisual(){
   slots.add(slot);
   let sprite=Array.from(layer.children).find(el=>(el as HTMLElement).dataset.slot===slot) as HTMLElement|undefined;
   if(!sprite){sprite=($('sprite-template') as HTMLTemplateElement).content.firstElementChild!.cloneNode(true) as HTMLElement;sprite.dataset.slot=slot;layer.append(sprite);}
+  const [x,y,scale,opacity]=transformMap.get(slot)??[0,0,100,100];
+  sprite.style.left=slot==='right'?'auto':(slot==='left'?4+x:50+x)+'%';
+  sprite.style.right=slot==='right'?(4-x)+'%':'auto';
+  sprite.style.bottom=(-y)+'%';
+  sprite.style.transform=''+(slot==='center'?'translateX(-50%) ':'')+'scale('+scale/100+')';
+  sprite.style.transformOrigin='center bottom';sprite.style.opacity=String(opacity/100);
   const picture=activeAssets.find(a=>a.kind==='sprite'&&a.id===character&&a.pose===pose);
   setImage(sprite.querySelector('.custom-sprite') as HTMLImageElement,picture);
   (sprite.querySelector('svg') as SVGElement).style.display=picture?'none':'';
@@ -218,8 +226,8 @@ function updateStageVisual(){
  const scenery=stage.querySelector('.scenery')!;
  for(const target of [scenery,bgImage,layer]){
   target.getAnimations().forEach(animation=>animation.cancel());
-  if(transition!=='cut'&&!matchMedia('(prefers-reduced-motion: reduce)').matches){
-   target.animate(transition==='fade'?[{opacity:0.2},{opacity:1}]:[{opacity:0.05},{opacity:0.65},{opacity:1}],{duration:transition==='fade'?220:350,easing:'ease-out'});
+  if(forward&&transition!=='cut'&&Number(duration)>0&&!matchMedia('(prefers-reduced-motion: reduce)').matches){
+   target.animate(transition==='slide'?[{offset:0,transform:'translateX(10%)',opacity:0.2},{offset:1,transform:'translateX(0)',opacity:1}]:transition==='fade'?[{opacity:0.2},{opacity:1}]:[{opacity:0.05},{opacity:0.65},{opacity:1}],{duration:Number(duration),easing:'ease-out'});
   }
  }
 }

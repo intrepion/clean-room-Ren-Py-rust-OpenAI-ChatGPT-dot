@@ -157,6 +157,23 @@ impl Bridge {
                 .into_bytes();
                 return Ok(());
             }
+            14 => {
+                let engine = self.engine.as_ref().ok_or("no story loaded")?;
+                let mut output = engine.transition_duration_ms().to_string();
+                for (slot, sprite) in engine.sprites() {
+                    let t = sprite.transform;
+                    output.push_str(&format!(
+                        "\n{}|{}|{}|{}|{}",
+                        slot.as_str(),
+                        t.x,
+                        t.y,
+                        t.scale,
+                        t.opacity
+                    ));
+                }
+                self.output = output.into_bytes();
+                return Ok(());
+            }
             _ => return Err("unknown operation".into()),
         }
         self.render()
@@ -377,5 +394,17 @@ mod tests {
         b.execute(3, 0).unwrap();
         b.execute(13, 0).unwrap();
         assert_eq!(b.output, b"theme\n\nintro");
+    }
+    #[test]
+    fn transform_wire_fields_roundtrip() {
+        let mut b = Bridge::default();
+        assert!(b.execute(14, 0).is_err());
+        b.input=b"scene start|room\nshow mira|neutral|left\ntransform mira|10|-20|150|75\ntransition slide|500\nsay A|Hi\nend".to_vec();
+        b.execute(0, 0).unwrap();
+        b.execute(14, 0).unwrap();
+        assert_eq!(b.output, b"500\nleft|10|-20|150|75");
+        b.execute(1, 0).unwrap();
+        b.execute(14, 0).unwrap();
+        assert_eq!(b.output, b"0\nleft|10|-20|150|75");
     }
 }

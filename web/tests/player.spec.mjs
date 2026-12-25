@@ -414,3 +414,17 @@ test('portable PCM audio is opt-in and rollback suppresses one-shot cues',async(
  await page.locator('#load').click();await expect(page.locator('#sound-audio')).not.toHaveAttribute('src',/.+/);
  await page.locator('#audio-toggle').click();await expect(page.locator('#music-audio')).not.toHaveAttribute('src',/.+/);
 });
+
+test('sprite transforms and timed slide survive save and reduced motion',async({page})=>{
+ await page.emulateMedia({reducedMotion:'reduce'});await page.goto('./');await expect(page.locator('#next')).toBeEnabled();
+ await page.getByText('Edit story script').click();
+ await page.locator('#script').fill('scene start|harbor\nshow mira|neutral|left\ntransform mira|10|-15|125|75\ntransition slide|600\nsay Mira|First\ntransform mira|-5|0|50|100\ntransition fade|100\nsay Mira|Second\nend');
+ await page.locator('#run').click();const sprite=page.locator('.sprite[data-slot=left]');
+ await expect(sprite).toHaveCSS('opacity','0.75');await expect(page.locator('#stage')).toHaveAttribute('data-transition-ms','600');
+ const styles=await sprite.evaluate(el=>({left:el.style.left,bottom:el.style.bottom,transform:el.style.transform}));expect(styles).toEqual({left:'14%',bottom:'15%',transform:'scale(1.25)'});
+ expect(await page.getByRole('main').evaluate(el=>el.getAnimations({subtree:true}).length)).toBe(0);
+ await page.locator('#save').click();await page.locator('#next').click();await expect(sprite).toHaveCSS('opacity','1');
+ await page.locator('#load').click();await expect(sprite).toHaveCSS('opacity','0.75');
+ await page.emulateMedia({reducedMotion:'no-preference'});await page.locator('#restart').click();
+ await expect.poll(()=>page.locator('#stage').evaluate(el=>el.getAnimations({subtree:true}).some(a=>a.effect?.getTiming().duration===600))).toBe(true);
+});
