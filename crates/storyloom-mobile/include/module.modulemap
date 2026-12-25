@@ -1,0 +1,4 @@
+module StoryloomNative {
+  header "storyloom_mobile.h"
+  export *
+}

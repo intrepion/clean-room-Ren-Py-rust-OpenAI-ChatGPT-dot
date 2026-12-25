@@ -1,0 +1,105 @@
+use serde_json::Value;
+use storyloom_mobile::{DEMO, Session};
+
+fn scene(session: &mut Session, op: u32, arg: u32, input: &[u8]) -> Value {
+    serde_json::from_slice(&session.execute(op, arg, input).unwrap()).unwrap()
+}
+
+#[test]
+fn shared_native_playthrough_and_transactional_restore() {
+    let mut s = Session::default();
+    assert!(s.execute(1, 0, &[]).is_err());
+    let start = scene(&mut s, 0, 0, &[]);
+    assert_eq!(start["kind"], "dialogue");
+    assert_eq!(start["background"], "harbor");
+    assert_eq!(start["canRollback"], false);
+    let sprite = scene(&mut s, 1, 0, &[]);
+    assert_eq!(sprite["sprites"][0]["character"], "mira");
+    let choice = scene(&mut s, 1, 0, &[]);
+    assert_eq!(choice["choices"][0], "Give Mira the letter");
+    assert!(s.execute(2, 99, &[]).is_err());
+    assert_eq!(scene(&mut s, 9, 0, &[]), choice);
+    let saved = s.execute(4, 0, &[]).unwrap();
+    let decoded: Value = serde_json::from_slice(&saved).unwrap();
+    assert_eq!(decoded["source"], DEMO);
+    let a = scene(&mut s, 2, 0, &[]);
+    assert!(a["text"].as_str().unwrap().contains("seal"));
+    assert_eq!(scene(&mut s, 3, 0, &[]), choice);
+    let b = scene(&mut s, 2, 1, &[]);
+    assert!(b["text"].as_str().unwrap().contains("signals"));
+    assert!(s.execute(5, 0, b"{}").is_err());
+    assert_eq!(scene(&mut s, 9, 0, &[]), b);
+    let mut reopened = Session::default();
+    assert_eq!(scene(&mut reopened, 5, 0, &saved), choice);
+    assert_eq!(scene(&mut reopened, 6, 0, &[]), start);
+    assert!(reopened.execute(3, 0, &[]).is_err());
+    assert!(reopened.execute(100, 0, &[]).is_err());
+}
+
+#[test]
+fn valid_projects_and_end_and_invalid_inputs() {
+    let mut s = Session::default();
+    let source = "scene start|room\nsay A|Hello\nend";
+    let project =
+        serde_json::json!({"format":"storyloom-project-v1","title":"Test","source":source});
+    assert_eq!(
+        scene(&mut s, 7, 0, project.to_string().as_bytes())["text"],
+        "Hello"
+    );
+    let end = scene(&mut s, 1, 0, &[]);
+    assert_eq!(end["kind"], "end");
+    assert!(s.execute(7, 0, b"\xff").is_err());
+    assert!(s.execute(7, 0, b"{}").is_err());
+    assert!(s.execute(8, 0, b"background|room|").is_err());
+    assert!(s.execute(8, 0, b"\xff").is_err());
+    assert!(s.execute(5, 0, &vec![0; 2 * 1024 * 1024 + 1]).is_err());
+    assert_eq!(scene(&mut s, 9, 0, &[]), end);
+}
+
+#[test]
+fn c_bridge_owns_bounded_buffers_and_reports_errors() {
+    use storyloom_mobile::*;
+    assert!(sl_input_buffer(2 * 1024 * 1024 + 1).is_null());
+    assert_eq!(sl_execute(9, 0), 1);
+    assert!(sl_output_len() > 0);
+    // C, Swift and JNI copy the output before making another operation.
+    let error = unsafe { std::slice::from_raw_parts(sl_output_ptr(), sl_output_len()) };
+    assert_eq!(error, b"no story loaded");
+    assert!(!sl_input_buffer(0).is_null());
+    assert_eq!(sl_execute(0, 0), 0);
+    let data = unsafe { std::slice::from_raw_parts(sl_output_ptr(), sl_output_len()) };
+    let v: Value = serde_json::from_slice(data).unwrap();
+    assert_eq!(v["background"], "harbor");
+}
+
+#[test]
+fn png_and_invalid_replacements_are_transactional() {
+    let mut s = Session::default();
+    for op in [1, 2, 3, 4, 6, 8, 9] {
+        assert!(s.execute(op, 0, &[]).is_err());
+    }
+    let initial = scene(&mut s, 0, 0, &[]);
+    let project = |source: &str| {
+        serde_json::json!({"format":"storyloom-project-v1","title":"Test","source":source})
+            .to_string()
+    };
+    assert!(s.execute(7, 0, project("broken").as_bytes()).is_err());
+    let stale = serde_json::json!({"source":DEMO,"save":"SL1:0000000000000000:a"});
+    assert!(s.execute(5, 0, stale.to_string().as_bytes()).is_err());
+    assert!(s.execute(5, 0, b"\xff").is_err());
+    assert_eq!(scene(&mut s, 9, 0, &[]), initial);
+    assert!(s.execute(2, 0, &[]).is_err());
+    let source = "scene start|harbor\nsay A|Hi\nend";
+    let p = serde_json::json!({"format":"storyloom-project-v3","title":"Art","activeFile":"start.loom","files":[{"name":"start.loom","source":source}],"assets":[{"kind":"background","id":"harbor","pose":"","data":"iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR4nGOYGWr8HwAEzQIhqMNeiAAAAABJRU5ErkJggg=="}]});
+    let snapshot = scene(&mut s, 7, 0, p.to_string().as_bytes());
+    assert_eq!(snapshot["assetKeys"][0], "background|harbor|");
+    let png = s.execute(8, 0, b"background|harbor|").unwrap();
+    assert_eq!(&png[..8], b"\x89PNG\r\n\x1a\n");
+    let saved = s.execute(4, 0, &[]).unwrap();
+    scene(&mut s, 0, 0, &[]);
+    assert_eq!(scene(&mut s, 5, 0, &saved), snapshot);
+    assert_eq!(s.execute(8, 0, b"background|harbor|").unwrap(), png);
+    assert!(s.execute(8, 0, b"background|wrong|").is_err());
+    scene(&mut s, 1, 0, &[]);
+    assert!(s.execute(1, 0, &[]).is_err());
+}

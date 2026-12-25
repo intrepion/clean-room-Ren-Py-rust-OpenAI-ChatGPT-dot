@@ -35,6 +35,15 @@ jobs:
           WGPU_BACKEND: gl
           LIBGL_ALWAYS_SOFTWARE: '1'
 
+      - if: runner.os == 'Linux' || runner.os == 'macOS'
+        run: bash scripts/mobile-host-smoke.sh
+      - if: runner.os == 'Linux'
+        run: bash scripts/build-android.sh
+      - if: runner.os == 'macOS'
+        run: |
+          bash scripts/build-ios-simulator.sh
+          python3 scripts/ios-simulator-smoke.py
+
   quality:
     name: Coverage, audit and baseline
     runs-on: ubuntu-latest

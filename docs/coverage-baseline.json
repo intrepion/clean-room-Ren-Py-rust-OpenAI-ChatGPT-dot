@@ -18,5 +18,9 @@
   "storyloom-project": {
     "lines": 99.53,
     "branches": 100
+  },
+  "storyloom-mobile": {
+    "lines": 99.23,
+    "branches": 100
   }
 }

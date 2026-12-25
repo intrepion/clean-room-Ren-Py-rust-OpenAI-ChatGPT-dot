@@ -1,0 +1,214 @@
+package com.intrepion.storyloom
+
+import android.app.Activity
+import android.content.Context
+import android.content.Intent
+import android.graphics.Bitmap
+import android.graphics.BitmapFactory
+import android.graphics.Canvas
+import android.graphics.Color
+import android.graphics.Paint
+import android.os.Bundle
+import android.util.AtomicFile
+import android.view.View
+import android.widget.Button
+import android.widget.LinearLayout
+import android.widget.ScrollView
+import android.widget.TextView
+import org.json.JSONObject
+import java.io.ByteArrayOutputStream
+import java.io.File
+import java.io.InputStream
+
+private const val FILE_LIMIT = 2 * 1024 * 1024
+private fun boundedRead(stream: InputStream): ByteArray {
+    val out = ByteArrayOutputStream()
+    val buffer = ByteArray(8192)
+    while (true) {
+        val count = stream.read(buffer)
+        if (count < 0) break
+        require(out.size() + count <= FILE_LIMIT) { "File exceeds size limit" }
+        out.write(buffer, 0, count)
+    }
+    return out.toByteArray()
+}
+
+class StoryActivity : Activity() {
+    private lateinit var engine: NativeEngine
+    private lateinit var saveFile: AtomicFile
+    private lateinit var stage: StageView
+    private lateinit var story: LinearLayout
+    private lateinit var status: TextView
+    private lateinit var back: Button
+    private var pendingExport: ByteArray? = null
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        engine = NativeEngine()
+        saveFile = AtomicFile(File(filesDir, "storyloom-checkpoint.json"))
+        val root = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setPadding(dp(16), dp(16), dp(16), dp(16)) }
+        root.addView(TextView(this).apply { text = "Storyloom"; textSize = 22f })
+        stage = StageView(this).apply { importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO }
+        root.addView(stage, LinearLayout.LayoutParams(-1, dp(220)))
+        val scroll = ScrollView(this)
+        story = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+        scroll.addView(story)
+        root.addView(scroll, LinearLayout.LayoutParams(-1, 0, 1f))
+        val controls = LinearLayout(this)
+        back = button("Back") { act(3) }
+        controls.addView(back)
+        controls.addView(button("Restart") { act(6) })
+        controls.addView(button("Open") {
+            startActivityForResult(Intent(Intent.ACTION_OPEN_DOCUMENT).apply { type = "application/json"; addCategory(Intent.CATEGORY_OPENABLE) }, 1)
+        })
+        controls.addView(button("Export") {
+            try {
+                pendingExport = engine.save()
+                startActivityForResult(Intent(Intent.ACTION_CREATE_DOCUMENT).apply {
+                    type = "application/json"; addCategory(Intent.CATEGORY_OPENABLE)
+                    putExtra(Intent.EXTRA_TITLE, "storyloom-checkpoint.json")
+                }, 2)
+            } catch (e: Exception) { status.text = e.message }
+        })
+        root.addView(controls)
+        status = TextView(this).apply { accessibilityLiveRegion = View.ACCESSIBILITY_LIVE_REGION_POLITE }
+        root.addView(status)
+        setContentView(root)
+        try {
+            if (saveFile.baseFile.exists()) replace(5, saveFile.openRead().use { boundedRead(it) })
+            else replace(0)
+        } catch (e: Exception) {
+            status.text = "Saved story could not be opened: ${e.message}"
+            replace(0)
+        }
+    }
+    private fun dp(value: Int) = (value * resources.displayMetrics.density).toInt()
+    private fun button(label: String, handler: () -> Unit) = Button(this).apply {
+        text = label
+        minHeight = dp(48)
+        setOnClickListener { handler() }
+    }
+    private fun replace(op: Int, input: ByteArray = byteArrayOf()) {
+        val value = JSONObject(engine.state(op, input = input))
+        stage.clear()
+        render(value)
+    }
+    private fun save() {
+        val output = saveFile.startWrite()
+        try {
+            output.write(engine.save())
+            saveFile.finishWrite(output)
+        } catch (e: Exception) {
+            saveFile.failWrite(output)
+            throw e
+        }
+    }
+    private fun act(op: Int, arg: Int = 0) {
+        try {
+            render(JSONObject(engine.state(op, arg)))
+            save()
+            status.text = ""
+        } catch (e: Exception) { status.text = e.message }
+    }
+    private fun render(value: JSONObject) {
+        stage.update(value, engine)
+        story.removeAllViews()
+        when (value.getString("kind")) {
+            "dialogue" -> {
+                story.addView(TextView(this).apply { text = value.getString("speaker"); textSize = 20f })
+                story.addView(TextView(this).apply { text = value.getString("text"); textSize = 18f })
+                story.addView(button("Continue") { act(1) })
+            }
+            "choices" -> {
+                val choices = value.getJSONArray("choices")
+                story.addView(TextView(this).apply { text = "Choose a path"; textSize = 20f })
+                for (i in 0 until choices.length()) story.addView(button(choices.getString(i)) { act(2, i) })
+            }
+            else -> story.addView(TextView(this).apply { text = "The End"; textSize = 24f })
+        }
+        back.isEnabled = value.getBoolean("canRollback")
+    }
+    @Deprecated("Uses the platform document picker without external dependencies")
+    override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
+        super.onActivityResult(requestCode, resultCode, data)
+        val export = pendingExport
+        if (requestCode == 2) pendingExport = null
+        if (resultCode != RESULT_OK) return
+        val uri = data?.data ?: return
+        try {
+            if (requestCode == 1) {
+                val bytes = contentResolver.openInputStream(uri)?.use { boundedRead(it) } ?: error("Could not read file")
+                try { replace(5, bytes) } catch (_: Exception) { replace(7, bytes) }
+                save()
+            } else if (requestCode == 2) {
+                contentResolver.openOutputStream(uri, "wt")?.use { it.write(export ?: engine.save()) } ?: error("Could not write file")
+            }
+            status.text = ""
+        } catch (e: Exception) { status.text = e.message }
+    }
+}
+private class StageView(context: Context) : View(context) {
+    private val paint = Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG)
+    private val visible = mutableMapOf<String, Bitmap>()
+    private var scene: JSONObject? = null
+    fun clear() { visible.clear() }
+    fun update(value: JSONObject, engine: NativeEngine) {
+        scene = value
+        val keys = mutableSetOf("background|${value.getString("background")}|")
+        val sprites = value.getJSONArray("sprites")
+        for (i in 0 until sprites.length()) {
+            val s = sprites.getJSONObject(i)
+            keys.add("sprite|${s.getString("character")}|${s.getString("pose")}")
+        }
+        visible.keys.retainAll(keys)
+        val mappings = value.getJSONArray("assetKeys")
+        for (i in 0 until mappings.length()) {
+            val key = mappings.getString(i)
+            if (key in keys && key !in visible) {
+                val png = engine.asset(key)
+                BitmapFactory.decodeByteArray(png, 0, png.size)?.let { visible[key] = it }
+            }
+        }
+        invalidate()
+    }
+    override fun onDraw(canvas: Canvas) {
+        super.onDraw(canvas)
+        val value = scene ?: return
+        val w = width.toFloat()
+        val h = height.toFloat()
+        fun rect(x: Float, y: Float, rw: Float, rh: Float, color: Int) {
+            paint.color = color
+            canvas.drawRect(x*w,y*h,(x+rw)*w,(y+rh)*h,paint)
+        }
+        fun image(bitmap: Bitmap, x: Float, y: Float, rw: Float, rh: Float) {
+            paint.color = Color.WHITE
+            canvas.drawBitmap(bitmap, null, android.graphics.RectF(x*w,y*h,(x+rw)*w,(y+rh)*h), paint)
+        }
+        val background = value.getString("background")
+        val custom = visible["background|$background|"]
+        if (custom != null) image(custom,0f,0f,1f,1f)
+        else {
+            canvas.drawColor(if (background == "morning") Color.rgb(199,135,97) else Color.rgb(48,84,105))
+            rect(0f,.58f,1f,.42f,Color.rgb(43,69,82))
+            rect(.76f,.12f,.12f,.53f,Color.rgb(56,56,66))
+            rect(.77f,.13f,.10f,.06f,Color.rgb(247,194,87))
+        }
+        val sprites = value.getJSONArray("sprites")
+        for (i in 0 until sprites.length()) {
+            val sprite = sprites.getJSONObject(i)
+            val center = when (sprite.getString("slot")) { "left" -> .22f; "right" -> .78f; else -> .5f }
+            val art = visible["sprite|${sprite.getString("character")}|${sprite.getString("pose")}"]
+            if (art != null) {
+                val ratio = art.width.toFloat()/art.height
+                val rw = minOf(.48f,.9f*ratio*h/w.coerceAtLeast(1f))
+                image(art,center-rw/2,.1f,rw,.9f)
+            } else {
+                rect(center-.10f,.31f,.20f,.28f,Color.rgb(194,122,87))
+                rect(center-.12f,.57f,.24f,.43f,Color.rgb(77,115,122))
+                rect(center-.11f,.26f,.22f,.11f,Color.rgb(46,36,36))
+                rect(center-.05f,.43f,.025f,.018f,Color.rgb(31,26,26))
+                rect(center+.025f,.43f,.025f,.018f,Color.rgb(31,26,26))
+            }
+        }
+    }
+}
