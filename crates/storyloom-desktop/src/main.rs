@@ -3,7 +3,7 @@ use renderer::Renderer;
 use std::{
     path::{Path, PathBuf},
     sync::Arc,
-    time::Duration,
+    time::{Duration, Instant},
 };
 use storyloom_desktop::{Canvas, Command, Host, Layout};
 use storyloom_project::{Checkpoint, FILE_LIMIT, Project, SOURCE_LIMIT, read_text};
@@ -130,6 +130,10 @@ struct App {
     cursor: (f32, f32),
     notice: String,
     smoke: bool,
+    idle_smoke: bool,
+    idle_deadline: Option<Instant>,
+    idle_frames: Option<u32>,
+    idle_passed: bool,
     frames: u32,
     error: Option<String>,
 }
@@ -245,6 +249,11 @@ impl ApplicationHandler for App {
                 match self.gpu.as_mut().unwrap().draw(&self.host, &self.notice) {
                     Ok(true) => {
                         self.frames += 1;
+                        if self.idle_smoke && self.idle_deadline.is_none() {
+                            let deadline = Instant::now() + Duration::from_millis(200);
+                            self.idle_deadline = Some(deadline);
+                            event_loop.set_control_flow(ControlFlow::WaitUntil(deadline));
+                        }
                         if self.smoke {
                             match self.frames {
                                 1 | 2 => self.command(Command::Advance),
@@ -262,6 +271,30 @@ impl ApplicationHandler for App {
                 }
             }
             _ => {}
+        }
+    }
+    fn about_to_wait(&mut self, event_loop: &ActiveEventLoop) {
+        if let Some(deadline) = self.idle_deadline
+            && Instant::now() >= deadline
+        {
+            if let Some(before) = self.idle_frames {
+                if before != self.frames {
+                    self.fail(
+                        event_loop,
+                        format!("idle redraw: {} additional frames", self.frames - before),
+                    );
+                } else {
+                    self.idle_passed = true;
+                    println!("IDLE SMOKE PASS: zero additional redraws in one second");
+                    event_loop.exit();
+                }
+            } else {
+                self.idle_frames = Some(self.frames);
+                let deadline = Instant::now() + Duration::from_secs(1);
+                self.idle_deadline = Some(deadline);
+                println!("IDLE_SAMPLE_READY");
+                event_loop.set_control_flow(ControlFlow::WaitUntil(deadline));
+            }
         }
     }
 }
@@ -405,6 +438,7 @@ fn run() -> Result<(), String> {
     let mut host = None;
     let mut save = PathBuf::from("storyloom-checkpoint.json");
     let mut smoke = false;
+    let mut idle_smoke = false;
     let mut render = false;
     let mut replay = false;
     while let Some(arg) = args.next() {
@@ -419,9 +453,17 @@ fn run() -> Result<(), String> {
             });
         }
         "--save"=>save=PathBuf::from(args.next().ok_or("missing save path")?),
-        "--smoke-window"=>smoke=true,"--render-smoke"=>render=true,"--headless-replay"=>replay=true,
-        _=>return Err("usage: storyloom-desktop [--story FILE | --project FILE | --checkpoint FILE] [--save FILE] [--headless-replay | --render-smoke | --smoke-window]".into()),
+        "--smoke-window"=>smoke=true,"--idle-smoke"=>idle_smoke=true,"--render-smoke"=>render=true,"--headless-replay"=>replay=true,
+        _=>return Err("usage: storyloom-desktop [--story FILE | --project FILE | --checkpoint FILE] [--save FILE] [--headless-replay | --render-smoke | --smoke-window | --idle-smoke]".into()),
     }
+    }
+    if [smoke, idle_smoke, render, replay]
+        .into_iter()
+        .filter(|mode| *mode)
+        .count()
+        > 1
+    {
+        return Err("choose one diagnostic mode".into());
     }
     let mut host = host.map_or_else(|| Host::new(DEMO), Ok)?;
     if render {
@@ -446,6 +488,10 @@ fn run() -> Result<(), String> {
         cursor: (0., 0.),
         notice: String::new(),
         smoke,
+        idle_smoke,
+        idle_deadline: None,
+        idle_frames: None,
+        idle_passed: false,
         frames: 0,
         error: None,
     };
@@ -454,6 +500,9 @@ fn run() -> Result<(), String> {
     event_loop.run_app(&mut app).map_err(|e| e.to_string())?;
     if let Some(e) = app.error {
         return Err(e);
+    }
+    if idle_smoke && !app.idle_passed {
+        return Err("idle smoke did not complete".into());
     }
     if smoke && app.frames < 4 {
         return Err("window smoke did not complete".into());
