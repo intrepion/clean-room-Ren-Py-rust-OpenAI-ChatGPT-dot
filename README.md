@@ -31,6 +31,18 @@ go start
 
 The theme persists across interactions; the screen label resets on an accepted action. Save/rollback reconstruct both. This is a bounded declarative UI, not a general-purpose widget scripting language.
 
+## Story localization
+
+Declare translations anywhere in the source, including in a separate ordered .loom file:
+
+```text
+translate es-MX|Welcome.|¡Bienvenido!
+translate es-MX|Play|Jugar
+translate es-MX|Choose a route.|Elige una ruta.
+```
+
+Choose a language under Reading preferences on the web, press L on desktop, or use the native mobile language menu. Catalogs match exact original text (including case and punctuation); missing strings fall back to the original. Dialogue, speaker names, history, choice labels and custom menu text can be translated without changing routing or the save journal. Up to 32 language catalogs; the built-in UI is still English, and the desktop glyph atlas covers Latin, Greek and Cyrillic ranges, not full Unicode shaping.
+
 ## Audio playback
 
 Story authors can import original or licensed local canonical PCM16 WAV files (mono/stereo, 8–48 kHz, 44-byte header without metadata chunks). In the browser choose Audio (PCM WAV) in the asset workbench; assign an ID, then write `play music|theme`, `play sound|bell`, `play voice|line-one`, or `stop music`. Audio ships inside portable project/checkpoint JSON; use the explicit audio enable control (desktop M). Music loops; effects and voice are one-interaction cues, with one-shot replays suppressed on rollback, save restore and enabling audio. Browser channel volumes are independent. Native players use fixed channel levels (music/effects 70%, voice 100%) and stop on loss of focus/background. Missing assets or devices do not prevent story progression. Maximum 1 MiB per WAV, 2 MiB audio total, with a 4 MiB portable JSON cap; large media libraries and compressed formats are not yet supported. Browser writes can fail at storage quota; export files to preserve your work. Desktop playback uses playback-only rodio; Linux builds require ALSA development headers. No external audio assets are included.

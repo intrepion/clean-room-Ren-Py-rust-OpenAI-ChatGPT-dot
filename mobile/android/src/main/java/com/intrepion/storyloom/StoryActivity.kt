@@ -155,6 +155,16 @@ class StoryActivity : Activity() {
             "rose" -> Color.rgb(59, 20, 38)
             else -> Color.TRANSPARENT
         })
+        val locales = value.getJSONArray("locales")
+        if (locales.length() > 1) {
+            val names = Array(locales.length()) { locales.getString(it) }
+            story.addView(button("Language: " + value.getString("locale")) {
+                android.app.AlertDialog.Builder(this).setTitle("Story language").setItems(names) { _, index ->
+                    try { render(JSONObject(engine.state(10, input = names[index].toByteArray(Charsets.UTF_8)))) }
+                    catch (e: Exception) { status.text = e.message }
+                }.show()
+            })
+        }
         fun label(content: String, size: Float) = TextView(this).apply {
             text = content; textSize = size
             if (theme != "classic") setTextColor(Color.WHITE)

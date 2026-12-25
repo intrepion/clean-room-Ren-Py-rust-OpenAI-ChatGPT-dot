@@ -264,7 +264,7 @@ impl ApplicationHandler for App {
                 if let Some((x, y)) = Canvas::new(size.width, size.height)
                     .and_then(|c| c.to_logical(self.cursor.0, self.cursor.1))
                     && let Some(Command::Choose(i)) =
-                        Layout::for_view(self.host.engine().view()).hit(x, y)
+                        Layout::for_engine(self.host.engine()).hit(x, y)
                     && self.host.focus_choice(i)
                 {
                     gpu.window.request_redraw();
@@ -278,7 +278,7 @@ impl ApplicationHandler for App {
                 let size = self.gpu.as_ref().unwrap().window.inner_size();
                 if let Some((x, y)) = Canvas::new(size.width, size.height)
                     .and_then(|c| c.to_logical(self.cursor.0, self.cursor.1))
-                    && let Some(cmd) = Layout::for_view(self.host.engine().view()).hit(x, y)
+                    && let Some(cmd) = Layout::for_engine(self.host.engine()).hit(x, y)
                 {
                     self.command(cmd);
                 }
@@ -313,6 +313,10 @@ impl ApplicationHandler for App {
                         "Reduced motion"
                     }
                     .into();
+                    self.gpu.as_ref().unwrap().window.request_redraw();
+                } else if matches!(&event.logical_key, Key::Character(s) if s.eq_ignore_ascii_case("l"))
+                {
+                    self.notice = format!("Language: {}", self.host.cycle_locale());
                     self.gpu.as_ref().unwrap().window.request_redraw();
                 } else if let Some(cmd) = key_command(&event.logical_key) {
                     let cmd = match cmd {
@@ -540,6 +544,8 @@ fn run() -> Result<(), String> {
     let mut idle_smoke = false;
     let mut render = false;
     let mut replay = false;
+    let mut validate = false;
+    let mut explicit_save = false;
     while let Some(arg) = args.next() {
         match arg.as_str(){
         "--story"|"--project"|"--checkpoint"=>{
@@ -551,12 +557,13 @@ fn run() -> Result<(), String> {
                 _=>Host::from_checkpoint(Checkpoint::parse(&read_text(&path,FILE_LIMIT)?)?)?,
             });
         }
-        "--save"=>save=PathBuf::from(args.next().ok_or("missing save path")?),
+        "--save"=>{save=PathBuf::from(args.next().ok_or("missing save path")?); explicit_save=true;},
+        "--validate"=>validate=true,
         "--smoke-window"=>smoke=true,"--idle-smoke"=>idle_smoke=true,"--render-smoke"=>render=true,"--headless-replay"=>replay=true,
-        _=>return Err("usage: storyloom-desktop [--story FILE | --project FILE | --checkpoint FILE] [--save FILE] [--headless-replay | --render-smoke | --smoke-window | --idle-smoke]".into()),
+        _=>return Err("usage: storyloom-desktop [--story FILE | --project FILE | --checkpoint FILE] [--save FILE] [--headless-replay | --render-smoke | --smoke-window | --idle-smoke | --validate]".into()),
     }
     }
-    if [smoke, idle_smoke, render, replay]
+    if [smoke, idle_smoke, render, replay, validate]
         .into_iter()
         .filter(|mode| *mode)
         .count()
@@ -564,7 +571,23 @@ fn run() -> Result<(), String> {
     {
         return Err("choose one diagnostic mode".into());
     }
+    if host.is_none() {
+        let executable = std::env::current_exe().map_err(|e| e.to_string())?;
+        let bundled = executable.with_file_name("storyloom-game.json");
+        if bundled.exists() {
+            host = Some(Host::from_project(Project::parse(&read_text(
+                &bundled, FILE_LIMIT,
+            )?)?)?);
+            if !explicit_save {
+                save = executable.with_file_name("storyloom-checkpoint.json");
+            }
+        }
+    }
     let mut host = host.map_or_else(|| Host::new(DEMO), Ok)?;
+    if validate {
+        println!("PROJECT VALID {}", host.engine().save());
+        return Ok(());
+    }
     if render {
         return render_smoke(host);
     }

@@ -249,6 +249,7 @@ struct Scene {
 pub struct Story {
     scenes: BTreeMap<String, Scene>,
     fingerprint: u64,
+    translations: BTreeMap<String, BTreeMap<String, String>>,
 }
 fn identifier(s: &str) -> bool {
     !s.is_empty()
@@ -304,6 +305,7 @@ impl Story {
         }
         let mut scenes = BTreeMap::<String, Scene>::new();
         let mut current = None::<String>;
+        let mut translations = BTreeMap::<String, BTreeMap<String, String>>::new();
         for (index, line) in source.lines().enumerate() {
             let line = line.trim();
             if line.is_empty() || line.starts_with('#') {
@@ -311,6 +313,24 @@ impl Story {
             }
             let result = (|| {
                 let (verb, rest) = line.split_once(' ').unwrap_or((line, ""));
+                if verb == "translate" {
+                    let [locale, original, translated] = fields(rest)?;
+                    if !identifier(locale) || locale == "default" {
+                        return Err(error("invalid locale"));
+                    }
+                    if translations.len() >= 32 && !translations.contains_key(locale) {
+                        return Err(error("too many locales"));
+                    }
+                    if translations
+                        .entry(locale.into())
+                        .or_default()
+                        .insert(original.into(), translated.into())
+                        .is_some()
+                    {
+                        return Err(error("duplicate translation"));
+                    }
+                    return Ok(());
+                }
                 if verb == "scene" {
                     let [id, bg] = fields(rest)?;
                     if !identifier(id) || !identifier(bg) || scenes.contains_key(id) {
@@ -500,6 +520,7 @@ impl Story {
         Ok(Self {
             scenes,
             fingerprint,
+            translations,
         })
     }
 }
@@ -650,6 +671,7 @@ impl State {
 pub struct Engine {
     story: Story,
     state: State,
+    locale: String,
     // Replay journal is the single source of truth for portable saves.
     actions: Vec<RecordedAction>,
 }
@@ -671,12 +693,42 @@ impl Engine {
         Ok(Self {
             story,
             state,
+            locale: "default".into(),
             actions: Vec::new(),
         })
     }
+    /// Locale selection is presentation-only; it never enters the replay journal.
+    pub fn locales(&self) -> Vec<&str> {
+        std::iter::once("default")
+            .chain(self.story.translations.keys().map(String::as_str))
+            .collect()
+    }
+    pub fn locale(&self) -> &str {
+        &self.locale
+    }
+    pub fn set_locale(&mut self, locale: &str) -> Result<(), Error> {
+        if locale != "default" && !self.story.translations.contains_key(locale) {
+            return Err(error("unknown locale"));
+        }
+        self.locale = locale.into();
+        Ok(())
+    }
+    pub fn translate<'a>(&'a self, locale: &str, text: &'a str) -> &'a str {
+        self.story
+            .translations
+            .get(locale)
+            .and_then(|catalog| catalog.get(text))
+            .map_or(text, String::as_str)
+    }
+    pub fn translated<'a>(&'a self, text: &'a str) -> &'a str {
+        self.translate(&self.locale, text)
+    }
     pub fn view(&self) -> View<'_> {
         match self.state.command(&self.story) {
-            Command::Say(speaker, text) => View::Dialogue { speaker, text },
+            Command::Say(speaker, text) => View::Dialogue {
+                speaker: self.translated(speaker),
+                text: self.translated(text),
+            },
             Command::Choices(items) => View::Choices(items),
             Command::End => View::End,
             _ => unreachable!("settled state"),
@@ -709,7 +761,7 @@ impl Engine {
         self.state
             .screen
             .as_ref()
-            .map(|(title, prompt)| (title.as_str(), prompt.as_str()))
+            .map(|(title, prompt)| (self.translated(title), self.translated(prompt)))
     }
     pub fn audio(&self) -> &AudioState {
         &self.state.audio
@@ -729,11 +781,12 @@ impl Engine {
                     &self.story.scenes[&record.scene].commands[record.pc],
                     record.action,
                 ) {
-                    (Command::Say(speaker, text), Action::Advance) => {
-                        HistoryEntry::Dialogue { speaker, text }
-                    }
+                    (Command::Say(speaker, text), Action::Advance) => HistoryEntry::Dialogue {
+                        speaker: self.translated(speaker),
+                        text: self.translated(text),
+                    },
                     (Command::Choices(items), Action::Choose(index)) => HistoryEntry::Choice {
-                        text: &items[index].text,
+                        text: self.translated(&items[index].text),
                     },
                     _ => unreachable!("accepted journal entry"),
                 }
@@ -779,7 +832,20 @@ impl Engine {
         for action in &self.actions[..self.actions.len() - 1] {
             rebuilt.apply(action.action)?;
         }
+        rebuilt.locale.clone_from(&self.locale);
         *self = rebuilt;
+        Ok(())
+    }
+    pub fn restart(&mut self) -> Result<(), Error> {
+        let mut next = Self::new(self.story.clone())?;
+        next.locale.clone_from(&self.locale);
+        *self = next;
+        Ok(())
+    }
+    pub fn restore(&mut self, saved: &str) -> Result<(), Error> {
+        let mut next = Self::load(self.story.clone(), saved)?;
+        next.locale.clone_from(&self.locale);
+        *self = next;
         Ok(())
     }
     /// Save contains only version, story identity and validated action history.

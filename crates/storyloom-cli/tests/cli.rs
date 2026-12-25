@@ -32,3 +32,39 @@ fn validate_and_replay() {
         assert!(!call(&args).status.success());
     }
 }
+
+#[test]
+fn validates_complete_portable_project() {
+    let path =
+        std::env::temp_dir().join(format!("storyloom-cli-project-{}.json", std::process::id()));
+    std::fs::write(
+        &path,
+        r#"{"format":"storyloom-project-v1","title":"Menu","source":"scene start|room\nend"}"#,
+    )
+    .unwrap();
+    let result = call(&["validate-project", path.to_str().unwrap()]);
+    assert!(result.status.success());
+    assert!(String::from_utf8_lossy(&result.stdout).contains("Project valid"));
+    std::fs::write(
+        &path,
+        r#"{"format":"storyloom-project-v1","title":"Menu","source":"scene start|room\ngo start"}"#,
+    )
+    .unwrap();
+    assert!(
+        !call(&["validate-project", path.to_str().unwrap()])
+            .status
+            .success()
+    );
+    std::fs::write(&path, "{}").unwrap();
+    assert!(
+        !call(&["validate-project", path.to_str().unwrap()])
+            .status
+            .success()
+    );
+    std::fs::remove_file(&path).unwrap();
+    assert!(
+        !call(&["validate-project", path.to_str().unwrap()])
+            .status
+            .success()
+    );
+}

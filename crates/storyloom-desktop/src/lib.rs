@@ -157,6 +157,17 @@ impl Layout {
         };
         Self { panel, buttons }
     }
+    pub fn for_engine(engine: &Engine) -> Self {
+        let mut layout = Self::for_view(engine.view());
+        if let View::Choices(items) = engine.view() {
+            for button in &mut layout.buttons {
+                if let Command::Choose(i) = button.command {
+                    button.label = format!("{}. {}", i + 1, engine.translated(&items[i].text));
+                }
+            }
+        }
+        layout
+    }
     pub fn hit(&self, x: f32, y: f32) -> Option<Command> {
         self.buttons
             .iter()
@@ -167,7 +178,6 @@ impl Layout {
 pub struct Host {
     source: String,
     assets: Vec<Asset>,
-    story: Story,
     engine: Engine,
     scroll: usize,
     selected: usize,
@@ -181,17 +191,17 @@ impl Host {
     }
     pub fn from_checkpoint(checkpoint: Checkpoint) -> Result<Self, String> {
         let mut host = Self::with_content(&checkpoint.source, checkpoint.assets)?;
-        host.engine =
-            Engine::load(host.story.clone(), &checkpoint.save).map_err(|e| e.to_string())?;
+        host.engine
+            .restore(&checkpoint.save)
+            .map_err(|e| e.to_string())?;
         Ok(host)
     }
     fn with_content(source: &str, assets: Vec<Asset>) -> Result<Self, String> {
         let story = Story::parse(source).map_err(|e| e.to_string())?;
-        let engine = Engine::new(story.clone()).map_err(|e| e.to_string())?;
+        let engine = Engine::new(story).map_err(|e| e.to_string())?;
         Ok(Self {
             source: source.into(),
             assets,
-            story,
             engine,
             scroll: 0,
             selected: 0,
@@ -234,6 +244,17 @@ impl Host {
         }
         false
     }
+    pub fn cycle_locale(&mut self) -> &str {
+        let locales = self.engine.locales();
+        let i = locales
+            .iter()
+            .position(|locale| *locale == self.engine.locale())
+            .unwrap_or(0);
+        let next = locales[(i + 1) % locales.len()].to_owned();
+        self.engine.set_locale(&next).expect("listed locale");
+        self.scroll = 0;
+        self.engine.locale()
+    }
     pub fn dispatch(&mut self, command: Command, save: &Path) -> Result<(), String> {
         match command {
             Command::FocusNext | Command::FocusPrevious => {
@@ -275,19 +296,17 @@ impl Host {
                             "checkpoint does not match current story revision or assets".into()
                         );
                     }
-                    self.engine = Engine::load(self.story.clone(), &checkpoint.save)
+                    self.engine
+                        .restore(&checkpoint.save)
                         .map_err(|e| e.to_string())?;
                 } else {
                     if token.len() > storyloom_core::MAX_SAVE {
                         return Err("save exceeds size limit".into());
                     }
-                    self.engine =
-                        Engine::load(self.story.clone(), &token).map_err(|e| e.to_string())?;
+                    self.engine.restore(&token).map_err(|e| e.to_string())?;
                 }
             }
-            Command::Restart => {
-                self.engine = Engine::new(self.story.clone()).map_err(|e| e.to_string())?
-            }
+            Command::Restart => self.engine.restart().map_err(|e| e.to_string())?,
             Command::PageUp => {
                 self.scroll = self.scroll.saturating_sub(1);
                 return Ok(());

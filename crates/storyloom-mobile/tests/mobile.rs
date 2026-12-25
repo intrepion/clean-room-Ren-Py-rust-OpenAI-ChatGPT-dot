@@ -190,3 +190,22 @@ fn mobile_ui_snapshot_replays() {
     assert_eq!(next["screenTitle"], "");
     assert_eq!(scene(&mut session, 3, 0, &[]), state);
 }
+
+#[test]
+fn mobile_localization_is_presentation_only() {
+    let source = "translate es|Welcome.|¡Bienvenido!\ntranslate es|Play|Jugar\nscene start|room\nsay Mira|Welcome.\nchoice Play|done\nscene done|room\nend";
+    let p = serde_json::json!({"format":"storyloom-project-v1","title":"Locale","source":source});
+    let mut session = Session::default();
+    assert!(session.execute(10, 0, b"es").is_err());
+    scene(&mut session, 7, 0, p.to_string().as_bytes());
+    let saved = session.execute(4, 0, &[]).unwrap();
+    assert!(session.execute(10, 0, b"missing").is_err());
+    assert!(session.execute(10, 0, &[255]).is_err());
+    let state = scene(&mut session, 10, 0, b"es");
+    assert_eq!(state["text"], "¡Bienvenido!");
+    assert_eq!(state["locale"], "es");
+    assert_eq!(state["locales"], serde_json::json!(["default", "es"]));
+    assert_eq!(session.execute(4, 0, &[]).unwrap(), saved);
+    assert_eq!(scene(&mut session, 1, 0, &[])["choices"][0], "Jugar");
+    assert_eq!(scene(&mut session, 6, 0, &[])["locale"], "es");
+}

@@ -444,3 +444,23 @@ test('authored menu theme and custom screen survive save and rollback',async({pa
  await expect(page.locator('#speaker')).toHaveText('Main menu');
  await page.locator('#load').click();await expect(page.locator('#stage')).toHaveAttribute('data-theme','rose');
 });
+
+test('translation selection changes text and history without changing the save',async({page})=>{
+ await page.goto('./');await expect(page.locator('#next')).toBeEnabled();
+ await page.getByText('Edit story script').click();
+ await page.locator('#script').fill('translate es|Hello.|¡Hola!\ntranslate es|Play|Jugar\ntranslate fr|Play|Jouer\nscene start|room\nsay Mira|Hello.\nchoice Play|done\nscene done|room\nend');
+ await page.locator('#run').click();
+ await page.getByText('Reading preferences').click();
+ await page.locator('#save').click();
+ await page.locator('#story-language').selectOption('es');
+ await expect(page.locator('#line')).toHaveText('¡Hola!');
+ await page.locator('#next').click();
+ await expect(page.getByRole('button',{name:'Jugar',exact:true})).toBeVisible();
+ await page.locator('#story-language').selectOption('fr');
+ await expect(page.getByRole('button',{name:'Jouer',exact:true})).toBeVisible();
+ await page.locator('#load').click();
+ await expect(page.locator('#line')).toHaveText('Hello.');
+ await expect(page.locator('#story-language')).toHaveValue('fr');
+ await page.locator('#story-language').selectOption('es');
+ await expect(page.locator('#line')).toHaveText('¡Hola!');
+});

@@ -131,6 +131,18 @@ struct CheckpointDocument: FileDocument {
             if let stage {
                 MetalStage(state: stage, assets: assets).aspectRatio(16.0/9.0, contentMode: .fit)
                     .opacity(stageAlpha).offset(x: stageOffset).clipped()
+                if stage.locales.count > 1 {
+                    Menu("Language: " + stage.locale) {
+                        ForEach(stage.locales, id: \.self) { locale in
+                            Button(locale == "default" ? "Original" : locale) {
+                                do {
+                                    self.stage = try engine.state(10, input: Data(locale.utf8))
+                                    status = ""
+                                } catch { status = error.localizedDescription }
+                            }
+                        }
+                    }
+                }
                 ScrollView {
                     VStack(alignment: .leading, spacing: 12) {
                         if stage.kind == "dialogue" {
