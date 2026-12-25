@@ -130,3 +130,18 @@ fn mobile_accepts_long_story_checkpoint_and_rolls_back() {
     assert_eq!(scene(&mut session, 1, 0, &[])["text"], "Second");
     assert_eq!(session.execute(4, 0, &[]).unwrap(), save.as_bytes());
 }
+
+#[test]
+fn native_mobile_deterministic_logic_uses_shared_engine() {
+    let source = "scene start|room\nset coins|4\nsay A|Market\nchoice Buy|buy\nscene buy|room\nadd coins|-3\nwhen-num coins|eq|1|done\nend\nscene done|room\nsay A|Purchased\nend";
+    let project =
+        serde_json::json!({"format":"storyloom-project-v1","title":"Shop","source":source});
+    let mut s = Session::default();
+    scene(&mut s, 7, 0, project.to_string().as_bytes());
+    scene(&mut s, 1, 0, &[]);
+    assert_eq!(scene(&mut s, 2, 0, &[])["text"], "Purchased");
+    let cp = s.execute(4, 0, &[]).unwrap();
+    scene(&mut s, 3, 0, &[]);
+    assert_eq!(scene(&mut s, 2, 0, &[])["text"], "Purchased");
+    assert_eq!(s.execute(4, 0, &[]).unwrap(), cp);
+}

@@ -17,11 +17,16 @@
 | hide | character | Removes the character if present |
 | transition | cut, fade or dissolve | Sets the next visible interaction’s host animation hint |
 | set | key, value | Updates variable |
+| add | key, signed integer | Checked addition to an initialized integer variable |
+| when-num | key, eq/ne/lt/le/gt/ge, signed integer, scene | Numeric conditional branch |
+| roll | key, sides (2–1,000,000) | Deterministic narrative chance in the range 1–sides |
 | when | key, value, scene | Jumps if current variable equals value; otherwise continues |
 | go | scene | Unconditional terminal jump |
 | end | none | Terminates |
 
 Commands take a space followed by pipe-delimited fields. Lines starting with # are comments. Scene identifiers and variable names are restricted. Unresolved references, malformed fields and duplicate scenes are rejected. Story input is bounded at 512 KiB, automatic instructions at 1024 per transition and accepted actions at 32,768 per game. A rejected action does not mutate state. Saves contain no executable code.
+
+Numeric variables remain portable decimal strings; initialize with set. Use counters for inventory, scores, relationship values, and deterministic choice-based minigames. Missing/non-numeric variables and arithmetic overflow reject a transition without changing the journal, variables or chance state. Roll is seeded by the exact story fingerprint and replayed by the shared engine; it is not suitable for security or real-money games. There is no arbitrary script execution.
 
 The core and CLI have no third-party Rust dependencies. WASM exports bounded input/output buffers and a small command ABI, not generated JavaScript game logic. Browser DOM renders text as text, not HTML. The service worker precaches only this application's static assets under its registration scope. Browser storage is local; source and save are stored together.
 
