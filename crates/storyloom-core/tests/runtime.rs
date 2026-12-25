@@ -174,3 +174,49 @@ fn identifiers_and_references() {
         "sea_2"
     );
 }
+#[test]
+fn story_metadata_and_current_variables_are_deterministic() {
+    let story = Story::parse(SAMPLE).unwrap();
+    assert_eq!(story.speakers(), vec!["Ada"]);
+    assert_eq!(story.backgrounds(), vec!["harbor", "hill"]);
+    let mut game = Engine::new(story).unwrap();
+    assert_eq!(game.variables().collect::<Vec<_>>(), vec![]);
+    game.apply(Action::Advance).unwrap();
+    game.apply(Action::Choose(0)).unwrap();
+    assert_eq!(
+        game.variables().collect::<Vec<_>>(),
+        vec![("visited", "yes")]
+    );
+    game.rollback().unwrap();
+    assert_eq!(game.variables().collect::<Vec<_>>(), vec![]);
+}
+
+#[test]
+fn replay_save_property_across_generated_action_sequences() {
+    let story = Story::parse(SAMPLE).unwrap();
+    let mut seed = 0x91ac_u64;
+    for _ in 0..256 {
+        let mut a = Engine::new(story.clone()).unwrap();
+        for _ in 0..24 {
+            seed = seed.wrapping_mul(6364136223846793005).wrapping_add(1);
+            let before = a.save();
+            let result = match (seed >> 32) % 4 {
+                0 => a.apply(Action::Advance),
+                1 => a.apply(Action::Choose(0)),
+                2 => a.apply(Action::Choose(1)),
+                _ => a.rollback(),
+            };
+            if result.is_err() {
+                assert_eq!(a.save(), before);
+            }
+            let restored = Engine::load(story.clone(), &a.save()).unwrap();
+            assert_eq!(restored.view(), a.view());
+            assert_eq!(restored.background(), a.background());
+            assert_eq!(
+                restored.variables().collect::<Vec<_>>(),
+                a.variables().collect::<Vec<_>>()
+            );
+            assert_eq!(restored.save(), a.save());
+        }
+    }
+}

@@ -61,6 +61,27 @@ fn terminal(command: &Command) -> bool {
     matches!(command, Command::Go(_) | Command::Choices(_) | Command::End)
 }
 impl Story {
+    /// Sorted, unique dialogue speakers in the validated source.
+    pub fn speakers(&self) -> Vec<&str> {
+        let mut speakers = std::collections::BTreeSet::new();
+        for scene in self.scenes.values() {
+            for command in &scene.commands {
+                if let Command::Say(speaker, _) = command {
+                    speakers.insert(speaker.as_str());
+                }
+            }
+        }
+        speakers.into_iter().collect()
+    }
+    /// Sorted, unique background identifiers.
+    pub fn backgrounds(&self) -> Vec<&str> {
+        self.scenes
+            .values()
+            .map(|scene| scene.bg.as_str())
+            .collect::<std::collections::BTreeSet<_>>()
+            .into_iter()
+            .collect()
+    }
     /// Parses original Storyloom text. All references must resolve.
     pub fn parse(source: &str) -> Result<Self, Error> {
         if source.len() > MAX_SOURCE {
@@ -258,6 +279,13 @@ impl Engine {
     }
     pub fn variable(&self, name: &str) -> Option<&str> {
         self.state.variables.get(name).map(String::as_str)
+    }
+    /// Read-only variables in stable lexical order for authoring diagnostics.
+    pub fn variables(&self) -> impl Iterator<Item = (&str, &str)> {
+        self.state
+            .variables
+            .iter()
+            .map(|(key, value)| (key.as_str(), value.as_str()))
     }
     pub fn can_rollback(&self) -> bool {
         !self.actions.is_empty()
