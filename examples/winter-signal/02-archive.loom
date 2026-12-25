@@ -1,0 +1,80 @@
+# Chapter two: read the record, choose what kind of evidence is valuable.
+scene archive|archive
+hide nessa
+show eli|neutral|right
+panel top
+transition fade|600
+say Narrator|The stairs complain in the same places they used to. Eli stops halfway to point out a tiny carved fox on the banister. He says he found three of them while cleaning. The biggest surprise of volunteering, he tells you, is discovering how many strangers tried to tell jokes with a pocketknife in an age before photographs were cheap.
+say Narrator|The archive is a room full of labeled cardboard boxes beneath a sloping roof. Some labels are precise: Station accounts, January through March. Others have acquired a kind of desperate poetry: Wire, string, assorted metal, possibly useful. In the far corner, snowlight from a round window falls across a desk.
+say Eli|The lock jammed last Tuesday. Nessa insists it is the key; I insist the key and the lock are in a long-standing disagreement. Fortunately, we have the other door through the caretaker's passage. Less dramatic than breaking in, but very effective.
+say Ada|You really do spend your evenings doing this?
+say Eli|I came to repair a bicycle rack. Then I found a stack of timetables. Each one was a little map of what was possible for people who lived here. They weren't particularly beautiful maps. But our town lost the library bus, then the bank, then the evening connection. You watch choices get smaller until somebody says that you chose to be isolated.
+say Narrator|He unfolds a timetable from a year you were too young to remember. In the margins someone has calculated the time it takes to walk from the station to the maternity hospital. On the back are three names and a drawing of a cat. Nothing about the print explains those marks. They are the lives that the print made possible.
+say Ada|My aunt used to let me sit at the big window while she worked. I would invent destinations from the names. I thought Westbeck must be a city made of glass, because the little dot beside it was the same color as the sea on our wall map.
+say Eli|The useful part of a station isn't the place where it ends. It's the place where somebody can begin.
+say Narrator|You feel your throat tighten in the way it does when a person unexpectedly puts words around a feeling you have never quite managed to describe. You turn back to the boxes. There are three stacks on the desk. One contains the old signal book. One is the estate box with your name on it. One is an uncatalogued tray of discarded hardware.
+panel bottom
+screen Search the archive|You have time to inspect both the records and one additional thing before the meeting. Start wherever you wish.
+choice Examine the official signal book first.|record_first
+choice Open your aunt's estate box first.|estate_first
+scene record_first|archive
+add evidence|1
+say Narrator|The signal book is stiff-backed and smells faintly of damp. Most entries are maddeningly ordinary: supplies received, windows checked, platform swept. Then at the end of the final winter, a new line appears. Contact request sent at twenty-three forty-eight. Return authorization pending.
+say Ada|She did send it.
+say Eli|The next page has been removed. Not torn, exactly. Cut neatly at the binding. Somebody wanted one piece of paper instead of a book of them.
+say Narrator|You put a paper tab against the entry. The plain words are more moving than the letter that brought you here. Your aunt had recorded an instruction precisely because she knew that remembering would not be enough.
+go box_follow
+scene estate_first|archive
+add deck|1
+add trust|1
+say Narrator|The estate box contains an apron, three postcards from places your aunt never visited, a receipt for a kettle, and a knitted scarf that looks suspiciously like the one you own. At the bottom, wrapped around a pen, is a letter addressed to you. It contains no explanation of the railway. It is about learning to cook soup without measuring anything.
+say Ada|She always tried to teach me to taste it as I went. I wanted a recipe. I wanted everything to be written down before I started.
+say Eli|Maybe a person can need both. A recipe to get through the first miserable attempt, and permission to change it when she knows what she's doing.
+say Narrator|You fold the letter along its existing creases. The estate box goes under the desk, away from falling snow. It is the first object in the station that belongs to the future as well as the past.
+go record_follow
+scene record_follow|archive
+add evidence|1
+say Narrator|Eli has opened the heavy signal book to its last surviving page. Contact request sent at twenty-three forty-eight. Return authorization pending. The entry is clear, and the succeeding page has been cleanly cut away. You put a paper tab against the entry.
+say Ada|That doesn't sound like forgetting to send a message.
+say Eli|No. It sounds like waiting for an answer somebody else was responsible for giving.
+go file_room
+scene box_follow|archive
+say Narrator|You set the book beside the estate box and open the lid. A knitted scarf, the orange-ink postcards your aunt collected, a receipt for a kettle, and a letter to you about learning to cook soup. Nothing about her final handover. You find you are glad of that. She was a person with recipes and bad jokes before she became an argument in a report.
+go file_room
+scene file_room|archive
+show eli|thoughtful|right
+say Eli|The missing page is the interesting part, but I don't want to claim a missing thing explains itself. I found a carbon sheet in the survey folders. The writing is barely visible. If we can identify the duplicate number it might connect the two.
+say Narrator|He holds the sheet to the round window. The light is too weak now. You can make out a partial date and several reddish smudges. Below them, in an oddly legible sentence, is the same instruction your aunt wrote in the ledger: pending acceptance from the remote office.
+say Ada|We could photograph this. If they ask for the original, we can show them both.
+say Eli|We should. We should also say exactly what we don't know. I've seen how quickly a photograph of a smudge becomes an accusation on the town forum. I don't want us to make the same mistake they made about her.
+say Narrator|You remember sitting with your aunt in a bus shelter during a rainstorm. You wanted her to agree that the driver had deliberately passed you. She said people often do unpleasant things for ordinary reasons, and the ordinary reasons still matter. There was a long silence before she added that you were entitled to be soaked and cross anyway.
+say Ada|I want her name cleared. I also don't want to replace one convenient story with another.
+say Eli|Then we need a record, not an enemy. I can take a witness note and mark the missing page as missing. You can look for the dispatch copy, or check the tray of old hardware for the other disk. We probably can't reorganize the entire archive before Nessa calls.
+screen Archive workbench|Which extra piece of evidence will you take downstairs? The dispatch copy strengthens your case; a second brass piece helps repair the demonstration.
+choice Search the dispatch folders.|dispatch
+choice Check the hardware tray.|hardware
+scene dispatch|archive
+add evidence|2
+add deck|1
+play sound|paper
+say Narrator|At the bottom of a bundle of envelopes you find a dispatch slip stamped with a number matching the ledger. It records receipt of the station's request and an order to hold the return authorization. The acceptance box is blank. There is no signature and no note explaining the hold.
+say Ada|This is the missing link. Not a confession, but a record that the request actually reached them.
+say Eli|Exactly. Take both, and let's attach a note explaining how you found them. A thing can be true without being dramatic.
+say Narrator|You label the sheet with the date and original folder. The record does not tell you who made the decision or why. It tells you that someone above the station had a decision to make. It is enough to stop pretending your aunt was the only person in the story.
+go archive_exit
+scene hardware|archive
+add pins|1
+play sound|chime
+say Narrator|The tray is full of washers, bell springs and small metal labels. An old inventory card identifies a "winter board demonstration set" of two brass pieces. Beneath a layer of wrapping paper, you discover the second disk, its edge worn smooth by many hands.
+say Eli|One goes in the left socket, one in the right. They are just training pieces. We can run the little model without connecting it to any actual railway equipment.
+say Ada|There is a sketch on the wrapping. Two small stars, then a sun. Somebody wanted the apprentice to remember a pattern.
+say Narrator|You slip the disk into an envelope, making certain it is labeled. The wrapping stays with it. You haven't found the dispatch slip, but you've found something the town can see functioning again.
+go archive_exit
+scene archive_exit|archive
+show eli|smile|right
+say Narrator|Before you leave, Eli turns off the desk lamp. The room is suddenly all blue and shadow, and the labels vanish. You think of the difference between losing a thing and failing to look at it. Some loss is permanent. Some merely needs the right light.
+say Eli|Everybody tells us young people don't care where we came from. I think sometimes the records just aren't in places we're allowed to touch. If the council keeps the station, I'd like to make an archive where a child can come upstairs and actually open a box.
+say Ada|Even the box labeled "possibly useful"?
+say Eli|Especially that one. That's where the best inventions live.
+say Narrator|You laugh, unexpectedly. The sound runs down the stairwell ahead of you, and Nessa calls up that if you two don't hurry, she is going to eat the biscuits intended for the meeting.
+go shed_entry

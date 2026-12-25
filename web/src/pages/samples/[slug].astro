@@ -1,0 +1,10 @@
+---
+import StoryPlayer from "../../components/StoryPlayer.astro";
+import { resolve } from "node:path";
+// Standalone game exports contain only the selected project, never public samples.
+export function getStaticPaths() {
+  return process.env.STORYLOOM_GAME ? [] : [{params:{slug:"winter-signal"},props:{gamePath:resolve("public/generated/winter-signal.json")}}];
+}
+const { gamePath } = Astro.props;
+---
+<StoryPlayer gamePath={gamePath} sampleLink={true} />

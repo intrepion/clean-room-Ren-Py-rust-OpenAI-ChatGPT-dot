@@ -1,0 +1,129 @@
+# Chapter four: public choices, attested consequences, three original endings.
+scene meeting|platform
+hide eli
+hide nessa
+transition fade|700
+show nessa|neutral|left
+play sound|door
+say Narrator|The platform is empty except for a bench and a row of lamps whose covers have turned milky with age. The rails beyond the fence disappear into snow. There is no train coming, and no need for one to come tonight. For the first time you can picture the station as something other than a place that has failed to bring a train.
+say Narrator|A woman in a burgundy coat arrives beneath the canopy, shaking snow from a canvas bag. Her name is Ruth Calder. You recognize her from an old school photograph, where she is wearing a paper crown for a play about kings. These days she is the council chair, with the rueful expression of someone who has received a sixty-page report and an instruction to read it before breakfast.
+show ruth|neutral|right
+transition slide|450
+say Ruth|Nessa. I came as promised. And you must be Ada. I remember your aunt as the person who could make a bus driver apologize without raising her voice. I owe her the fact that my brother made his apprenticeship interview.
+say Nessa|Then you know why we're worried about the report.
+say Ruth|I know why. I also know the station is cold, and its roof is damaged, and the vote has already become a proxy argument about everything the town has lost. If there is a way to keep part of the building without assuming money we don't have, I want to hear it.
+say Ada|We have a better record of what happened on the last night. It isn't a promise about the future of the railway. We think it changes the account of the closure.
+say Narrator|You take the envelope from your satchel. The papers are dry, the brass pieces secure, the labels readable. You have imagined this moment differently all evening: a grand revelation, a person forced to apologize, a room full of people cheering. What you actually have is a conversation in the cold with somebody who is also worried about keeping the town warm.
+say Ruth|Please don't give me a speech tonight. Give me something I can put in front of people who weren't here, and a reason we can act on it.
+say Narrator|Nessa sets a little folding table near the bench. Eli brings the training board outside, keeping its battery and wooden stand together. He covers it again until you need it. The station clock is advancing, one reluctant minute at a time.
+theme rose
+screen The final inspection|How will you explain the documents? A collaborative approach may strengthen trust, but you can choose a more direct case.
+choice Ask Nessa and Eli to present with you.|together
+choice Present the evidence yourself, clearly and directly.|direct
+scene together|platform
+add trust|2
+show nessa|smile|left
+say Ada|I can explain why this matters to me, but it would be wrong to make it entirely my family's story. Nessa knows how the records were made. Eli found them and annotated their gaps. Would you let each of us explain our part?
+say Ruth|That would be useful. I want the committee to see the work, not simply the person who happens to be speaking on behalf of it.
+say Narrator|Nessa places her hand on the table and describes the missing acknowledgement. Eli explains the difference between a demonstration and a working railway. When you speak about your aunt, you find you can do it without trying to defend every choice she made.
+go case_review
+scene direct|platform
+add evidence|1
+say Ada|Here is the line where she recorded the request. Here is the date, and here are the gaps. I'm not asking you to take a theory on trust. I'm asking you to record that the survey's account was not supported by the complete evidence.
+say Ruth|That's clear. I'll include the note beside the report and ask the consultant to respond. It is important that the next version does not quietly inherit the same assumption.
+say Narrator|You realize there is something almost comforting about naming exactly what a document can establish. It leaves room for people without making the facts negotiable.
+go case_review
+scene case_review|platform
+when-num evidence|ge|3|strong_case
+go modest_case
+scene strong_case|platform
+say Ruth|You've assembled a record that connects the request to the dispatch office. I can explain why that changes the report without asking the committee to accept a story beyond the evidence. This is worth a revised survey.
+say Ada|And we can label the missing page honestly. The fact that something is absent doesn't give us the right to fill the space with whatever makes us feel better.
+go demo_review
+scene modest_case|platform
+say Ruth|The original entry is stronger than the summary in the survey, even if we don't have the complete chain of documents. I can request a correction that distinguishes the missing acknowledgement from a missing request. We should be precise about the parts we haven't recovered.
+say Ada|That's all I wanted. A small accurate sentence where a larger inaccurate one used to be.
+go demo_review
+scene demo_review|platform
+when-num signal|ge|4|bright_demo
+go quiet_demo
+scene bright_demo|platform
+play sound|chime
+transition dissolve|600
+say Narrator|Eli raises the cloth from the teaching board. The neat little sequence appears: two stars, then the bright sun. He makes clear it represents an acknowledged request, not a claim that the original railway received one that night. Ruth bends closer and reads each label. For the first time, the discussion becomes visible.
+say Ruth|I see. The middle light is an unfinished exchange. That's a useful way to explain the record.
+go final_choice
+scene quiet_demo|platform
+say Narrator|The demonstration is incomplete, so Eli uses the photographs and one surviving light to describe its purpose. He points out where a missing piece ought to sit. Ruth takes a photograph of the diagram rather than asking him to make the board behave as though everything is intact.
+say Ruth|A demonstration can be honest about what it doesn't show. I appreciate that. The archive should say the same thing.
+go final_choice
+scene final_choice|platform
+theme midnight
+say Narrator|You walk to the end of the covered platform. A narrow line of snow is gathering around the bench legs. At the far end, beyond the fence, the track curves toward the dark trees. The wind makes the snow drift in long soft ribbons across the rails.
+say Ruth|There are three proposals on the table. One is to keep the signal house as a small public archive and training space. It needs an adequate demonstration plan and people the committee trusts to maintain it. Another is to preserve the documents in the library and let the building go. The third is to postpone the vote so the town can decide after a better survey. Each protects something, and each costs something.
+say Nessa|I can live with a decision that has been made openly. I cannot live with the idea that we stop asking questions because the last person who knew the answers is gone.
+say Ada|My aunt taught me to read the timetable by setting a cup of tea on the corner of the paper. She said if you looked at the whole sheet at once it seemed impossible. Find the place where you are, and the place where you hope to be. Then follow one line.
+say Narrator|For the first time tonight you know exactly what the letter asked of you. It did not ask you to return to the past. It asked you to decide what you want to carry out of it.
+say Ruth|I have a blank space at the bottom of my inspection note. What shall I put there?
+screen The midnight decision|Choose what to ask the council to protect. Your evidence, trust and demonstration results determine what becomes possible.
+choice Ask to keep the signal house as a public workshop.|workshop_request
+choice Ask for time to review the decision publicly.|delay_request
+choice Protect the archive in the library, and let the building go.|library_ending
+scene workshop_request|platform
+when-num trust|lt|2|delay_request
+when-num evidence|lt|2|delay_request
+when-num signal|lt|4|delay_request
+go workshop_ending
+scene workshop_ending|dawn
+set ending|workshop
+hide nessa
+hide ruth
+show eli|smile|center
+theme classic
+transition fade|1000
+say Ada|Keep the signal house, but not as a shrine to a timetable that can't come back. Let children work with the maps and the little models. Let people whose names are in these books help decide what goes into the archive. If the committee can fund a safe room, we'll help make it a useful one.
+say Ruth|I think I can make that case. I cannot promise a train or a budget we haven't voted on. I can propose that the immediate demolition be suspended while the public workshop plan is assessed. You have given me a record, a working demonstration, and people who can explain both.
+say Narrator|She writes the words slowly, and reads them back so nobody has to guess what they mean. Nessa does not cheer. She presses her lips together and nods. Eli looks at the little board, then at the station, as if calculating how many shelves a room might hold.
+say Eli|I'll start by making a list of the things that are actually safe to touch. Then I can put the labels in a format people can read without asking permission.
+say Ada|I'll help you write the one for the brass disks. We can include a copy of the missing-page note and the question that still needs an answer.
+say Narrator|By morning the snow has stopped. The first weak light of day catches the station's round window, and the pale gold reflection looks like a lamp someone has left on after a long night. Nessa brings the three of you tea; nobody has remembered to bring spoons, so you stir your cups with wooden coffee sticks.
+say Narrator|You put your aunt's letter in the side pocket of your bag, where it won't be folded again. You have not solved every question about the final night. But you have interrupted the certainty with which someone said there was nothing left to learn. A place can be loved without demanding that it remain unchanged.
+say Ada|I came here to collect a box. I think I'm leaving with the beginning of a place to put it.
+stop music
+say Narrator|ENDING — THE OPEN WORKSHOP. The town has a plan to consider, the archive has a future, and the clock has made it to morning.
+end
+scene delay_request|dawn
+set ending|review
+hide ruth
+show nessa|neutral|left
+theme classic
+transition fade|1000
+say Ada|Then give us time. We don't have to settle every question tonight, and I don't want the town to confuse a photograph of a lamp with a guarantee. Put the evidence in front of everyone, not only the people who can get into the meeting room.
+say Ruth|A public review is possible. If the council agrees, we'll defer the decision and ask for a revised survey with the archive findings attached. That won't guarantee the signal house survives, but it will give people something concrete to discuss.
+say Narrator|You had hoped for a cleaner ending. There is a familiar frustration in another meeting, another document, another delay. But when Ruth reads the proposed note aloud, she includes the blank acknowledgement line and the details Eli found. No one gets to erase the uncertainty simply because the clock is late.
+say Nessa|Sometimes the victory is having one more ordinary day in which a better thing can be done. I used to tell passengers that a delay and a cancellation were not the same thing. Occasionally people believed me.
+say Ada|Then we'll need a room where everyone can see the papers.
+say Nessa|The library has a room on Thursdays. It is warm, and somebody always brings biscuits. I can arrange the biscuits.
+say Narrator|By morning, the snow has turned a clean blue under the rising light. The tracks still vanish around the trees. There is a new piece of paper in Ruth's bag, not a final verdict, but a promise to make the next decision in the open. You put the estate letter carefully in your coat pocket.
+say Ada|I thought I had to come back and finish something. Maybe it was enough to stop something from being finished too easily.
+stop music
+say Narrator|ENDING — THE SECOND HEARING. The future is undecided, but the town has agreed to examine the evidence before choosing.
+end
+scene library_ending|dawn
+set ending|library
+hide eli
+hide ruth
+show nessa|thoughtful|left
+theme classic
+transition fade|1000
+say Ada|Let the library keep the records. If the signal house cannot be repaired safely, I do not want my aunt's name to become a reason to put people inside an unsafe building. But the records and the stories belong here, and I want them where people can read them.
+say Ruth|We can propose a documented transfer before any construction begins. The library can display the teaching board if it passes inspection, and the survey must include the correction. I will put those in the note.
+say Narrator|There is a moment when you worry that Nessa will think you have abandoned the place. She studies the clock, then smiles with the quietness of someone letting go of a heavy bag. She says she was worried too. A building is not a person, and choosing to carry a person's work elsewhere need not be a betrayal.
+show nessa|smile|left
+say Nessa|Your aunt used to lend books to people who'd missed the last train. We had a little crate under the timetable. The books traveled further than the station did. I wonder whether she ever counted them.
+say Ada|She never counted the books at home. She said the shelf looked empty when the stories were doing their work.
+say Narrator|By morning, the station windows are pale gold. Eli labels the archive box for transfer. You tuck your aunt's letter inside your own bag and separate the personal papers from the public record. Light moves across the platform where you learned to read a timetable and play with brass tags.
+say Narrator|When the bus comes, Nessa insists on walking you to the turning circle. She tells you to visit the library the next time you're in town. You promise you will. This time, the promise is about a place that will be ready to welcome you.
+stop music
+say Narrator|ENDING — THE MOVING ARCHIVE. The signal house may close, but its records and the people who remember it have a new home.
+end

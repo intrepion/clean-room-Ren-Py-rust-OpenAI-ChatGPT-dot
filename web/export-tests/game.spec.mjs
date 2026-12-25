@@ -51,5 +51,7 @@ test('export manifest covers every exact produced file and excludes the demo',as
  const files=(await walk(root)).filter(p=>p!=='MANIFEST.json').sort();
  expect(files).toEqual(Object.keys(manifest.files).sort());
  expect(files).not.toContain('generated/sample.loom');
+ expect(files).not.toContain('generated/winter-signal.json');
+ expect(files).not.toContain('samples/winter-signal/index.html');
  for(const file of files)expect(createHash('sha256').update(await readFile(join(root,file))).digest('hex')).toBe(manifest.files[file]);
 });

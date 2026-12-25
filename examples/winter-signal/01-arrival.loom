@@ -1,0 +1,80 @@
+# THE WINTER SIGNAL — an original Storyloom sample
+# Chapter one: two people, one station, and a disputed light.
+scene start|outside
+theme midnight
+panel bottom
+set trust|0
+set pins|0
+set evidence|0
+set deck|0
+set signal|0
+set ending|unresolved
+play music|snow_drift
+screen The Winter Signal|A winter railway mystery. Allow about 20–30 minutes for one reading, or return for the other endings. Audio is optional.
+choice Begin the journey|arrival
+choice About this story|about
+scene about|outside
+say Narrator|The Winter Signal is an original story about how a small town decides what to keep. No knowledge of railways is needed. Choices change the people who stand with you, the equipment you find, and the ending.
+say Narrator|The reading preferences menu offers a Spanish preview of the opening and important choices. English is the complete original. You may enable sound in Audio controls. Use Back to reconsider any decision.
+go start
+scene arrival|outside
+transition fade|800
+say Narrator|By the time the bus drops you at the turning circle, the snow has swallowed the road. The driver waits until you are under the station's iron canopy before moving on. In the red glow of his tail lights, your footprints look like the only writing left in an enormous blank book.
+say Narrator|Alder Junction has been closed for eleven years. Once, the station sent trains north into the hills and south toward the coast. Now the unused timetable is a board of faded rectangles, the ticket window a shelf for seed packets, and the clock above the entrance has been stuck at twelve minutes to midnight for as long as you can remember.
+say Ada|I came back to collect a box, not to make a speech. That's what I told myself on the bus. As if a person could travel four hours to a place she spent half her childhood and arrive without bringing anything else with her.
+say Narrator|Your aunt kept the station's night shift. She wrote her name in a ledger every evening, including the evening the last train left. She used to warm the ticket office with a kettle balanced on a stubborn heater and let you sort the brass luggage tags while she checked the platform. After she died, the town packed her belongings into a box.
+say Narrator|The letter telling you to collect it was unsigned. It was written on the back of a station notice, which struck you as unnecessarily theatrical. But beneath the instructions was a line that made you leave work early: If you want to know why the clock stopped, come before midnight.
+play sound|door
+show nessa|neutral|left
+transition slide|400
+say Nessa|Ada Vale. I wondered whether you would recognize the place without someone shouting that your biscuit was burning.
+say Ada|Conductor Nessa?
+say Nessa|Former conductor. Current keeper of loose things, including a key that opens absolutely everything except the door I need to open. Come inside before your eyebrows freeze.
+say Narrator|She is smaller than you remember, or you are taller. The blue coat with its brass buttons has survived both the railway and the fashions that followed it. She pushes the station door with her shoulder. Warm amber light spills across the snow, where somebody has swept a meticulous path that the weather is diligently erasing.
+say Ada|Did you send the letter?
+say Nessa|I sent the second one. The first was lost when the post office moved. There are worse ways to start a reunion. I thought we ought to talk before you took the box.
+go office
+scene office|office
+transition dissolve|650
+show nessa|neutral|right
+say Narrator|The ticket office smells of waxed floorboards and orange peel. A lamp throws a small circle of light across the old counter, just large enough for two cups. There is no photograph of your aunt on the wall. Instead, her spectacles are resting beside a ruler, as though she might return from the platform and reach for them.
+say Nessa|The council votes tomorrow on whether to pull down the signal house. The station can stay as a community room, but the old line is to be severed. They'll call it safety work. The railway says nobody has requested a train here in a decade.
+say Ada|Nobody has had a train here in a decade.
+say Nessa|That's where the argument begins. You remember the winter the bridge flooded? Everyone blamed the weather. Later, a story went around that your aunt let the last train leave without a return signal. That story is in the survey report they're using to justify the demolition.
+say Narrator|For eleven years you have carried a version of that evening without knowing you carried it. Your aunt arriving home quietly, laying her coat on the chair, sitting in the kitchen with both hands around a cold mug. You were fourteen. You thought adults knew the difference between sadness and decisions. You thought someone would explain.
+theme rose
+screen A difficult beginning|Nessa waits for you to decide how much of this you want to hear.
+choice Ask her to tell the whole story.|listen
+choice Admit you are angry about the rumors.|anger
+scene listen|office
+add trust|1
+show nessa|smile|right
+say Ada|Tell me what really happened. Not the version from the survey, and not the version people tell at the bakery. Start wherever it starts for you.
+say Nessa|Thank you. I have told a great many people the story in a great many ways. Being asked where it begins is a luxury. It begins with a letter your aunt wrote to the railway and a dispatcher who never acknowledged it.
+say Narrator|Nessa takes a folded paper from her coat. She does not try to deliver the entire argument in the space of a breath. She lets you read the date and the ugly little stamp that says received. It is a strange relief to hold something you do not have to take on faith.
+go office2
+scene anger|office
+say Ada|It is hard not to be angry. They let her carry the blame all those years. Now someone writes it in a report and it becomes easier to remove the place she loved.
+say Nessa|You are allowed to be angry. I am angry too. But if we go to the council with anger alone, they will make the discussion about our tone instead of their facts. And I am very tired of people making the facts smaller than the tone.
+say Narrator|She turns the bottom cup so its chipped edge faces her rather than you. You realize she has been practicing this conversation for a long time. Perhaps neither of you can begin it without saying something that hurts.
+go office2
+scene office2|office
+theme classic
+say Nessa|The line was fully inspected three days after the flood. Nobody requested the test train, because the closure order had been signed in advance. Your aunt saw what was happening. She kept a second copy of every transfer in the station ledger.
+say Ada|And the ledger is still here?
+say Nessa|Maybe. The station files were moved to the archive room upstairs. I haven't got the right key. A young volunteer named Eli has been cataloguing them. He's the one who found a peculiar thing underneath the clock mechanism.
+play sound|chime
+show eli|neutral|left
+transition slide|450
+say Eli|I heard my name. Have I finally been nominated for the committee on things we should have done yesterday?
+say Nessa|Ada, this is Eli. He grew up in the house that used to belong to the school teacher. He fixes bicycles, radios and my unreasonably complicated kettle.
+say Eli|Nice to meet you. I have a theory about the clock, and a less impressive theory about mice. I apologize in advance if both turn out to be correct.
+say Narrator|Eli puts a small brass disk on the counter. A slot runs through its middle; three tiny stars have been stamped near the rim. He explains that he found it inside the clock's backplate where it had been tucked behind the winding gear. Your aunt's initials are scratched on its edge. It feels unpleasantly cold.
+say Eli|I thought it was a souvenir until I found this sketch in the archive inventory. See the two notches? The disk fits into the old winter signal demonstrator, the one they used to teach apprentices. I can show you how it works. The main railway line is disconnected. It's a museum circuit now, not a working railway.
+say Nessa|If we can recover the ledger and get the demonstration running under the station clock, we can show the council what actually happened. A light that hasn't been tested doesn't prove anything. A record, witnesses, and a safe demonstration are a different matter.
+say Ada|What does the clock have to do with the vote?
+say Nessa|The night shift documented every handover at eleven forty-eight. Your aunt marked the last handover on the demonstration board. That is the light the survey says was never shown. If we can find the record, perhaps we can make the twelve minutes she lost mean something.
+say Narrator|You look at the brass disk, then at the spectacles. You had intended to spend five minutes here. You could still collect the box and leave on the morning bus. But the window reflects three people in the office and a fourth shape that turns out to be your coat hanging behind you. The thought of leaving suddenly seems a much longer journey.
+add pins|1
+screen Your first piece of the puzzle|Eli gives you the brass disk. You begin with one piece in your inventory.
+choice Help Eli open the archive.|archive
