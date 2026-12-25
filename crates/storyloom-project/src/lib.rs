@@ -23,6 +23,10 @@ impl Asset {
     pub fn key(&self) -> String {
         format!("{}|{}|{}", self.kind, self.id, self.pose)
     }
+    /// Original bounded, validated PNG bytes for native host decoding.
+    pub fn png_bytes(&self) -> &[u8] {
+        &self.png
+    }
     pub fn decode(&self) -> Result<Image> {
         decode_png(&self.png)
     }

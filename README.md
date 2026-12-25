@@ -49,7 +49,7 @@ See [language and architecture](docs/architecture.md), [roadmap](docs/roadmap.md
 | Shared Rust runtime & CLI | Dialogue, choices, conditions, saves, rollback | Richer script and asset validation |
 | Web (Astro + Rust WASM) | Player and multi-file editor, separate saves/drafts, PNG assets, sprite layers, transitions and reading controls | Expanded media, localization and visual authoring |
 | Windows/macOS/Linux | Raw wgpu/winit native player, portable project/checkpoint playback, cross-platform CI | Native authoring and additional presentation controls |
-| iOS/Android | Shared Rust architecture | Swift/Metal and Kotlin hosts |
+| iOS/Android | Swift/Metal and Kotlin player hosts, touch controls, portable checkpoint files | Device testing, mobile authoring and animated presentation |
 | Optional server | Not required | Axum, ConnectRPC, SQLite |
 
 MIT licensed. Storyloom is an independent project and is not affiliated with Ren’Py.
@@ -62,3 +62,12 @@ cargo run --locked --release -p storyloom-desktop --features native -- --story e
 ```
 
 Enter/Space advances; click choices or press digits (1–9, 0 for choice ten), Backspace rolls back, Page Up/Down scrolls longer dialogue, F5 saves, F9 loads, R restarts and Esc closes. The saved SL1 token is valid only against the exact story source. Native uses one shared Rust simulation with GPU-rendered stage/UI, no idle redraw loop. Use `--project FILE` for exported browser project JSON, or `--checkpoint FILE` to open a portable saved playthrough with its exact PNG mappings. By default F5 writes storyloom-checkpoint.json; an explicitly named .save file writes the raw SL1 token. In choices, arrow keys or mouse hover select a choice and show its full preview, Enter selects it, and Page Up/Down scrolls longer labels. Native currently renders settled scene state without animated transitions or text pacing; see ADR 0004.
+
+### Native mobile players (first slice)
+
+On a development machine with Swift, Kotlin and a JDK installed, run `bash scripts/mobile-host-smoke.sh` (Linux: Swift/JNI/Kotlin byte-for-byte checkpoint comparison; macOS: Swift host). The mobile UI uses accessible native text/buttons, event-driven Metal on iOS and Android Canvas hardware acceleration, with the Rust core deciding all story progression. Save on each accepted interaction; Open accepts the same project/checkpoint JSON from the browser. Export writes a portable checkpoint.
+
+- iOS: on Apple Silicon with Xcode, `bash scripts/build-ios-simulator.sh` produces a development-signed simulator bundle under `target/ios-simulator/Storyloom.app`; use Simulator to install and launch.
+- Android: with an official Android SDK platform 37, build tools 37.0.0, NDK 30 and Kotlin, `bash scripts/build-android.sh` produces a local development-signed, 16 KiB-aligned APK under `target/android/storyloom-debug.apk`. Includes ARM64 and x86-64 libraries. No Gradle daemon, network service or Android permission request is necessary for gameplay.
+
+Mobile host smoke tests verify shared interpreter state, save/restore and rollback; SDK builds and simulator/device verification are separate. Native stage shows settled layers only. No store publication or production mobile signing is part of these builds.
