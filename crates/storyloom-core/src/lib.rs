@@ -53,6 +53,47 @@ impl Slot {
 pub struct Sprite {
     pub character: String,
     pub pose: String,
+    pub transform: Transform,
+}
+/// Integer stage-percent offsets, scale and opacity. Host interpolation is visual only.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct Transform {
+    pub x: i16,
+    pub y: i16,
+    pub scale: i16,
+    pub opacity: i16,
+}
+impl Default for Transform {
+    fn default() -> Self {
+        Self {
+            x: 0,
+            y: 0,
+            scale: 100,
+            opacity: 100,
+        }
+    }
+}
+impl Transform {
+    fn parse(x: &str, y: &str, scale: &str, opacity: &str) -> Result<Self, Error> {
+        let number = |s: &str| {
+            s.parse::<i16>()
+                .map_err(|_| error("invalid transform integer"))
+        };
+        let t = Self {
+            x: number(x)?,
+            y: number(y)?,
+            scale: number(scale)?,
+            opacity: number(opacity)?,
+        };
+        if !(-100..=100).contains(&t.x)
+            || !(-100..=100).contains(&t.y)
+            || !(25..=200).contains(&t.scale)
+            || !(0..=100).contains(&t.opacity)
+        {
+            return Err(error("transform outside bounds"));
+        }
+        Ok(t)
+    }
 }
 /// Host animation hint only; simulation never depends on wall-clock time.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -60,6 +101,7 @@ pub enum Transition {
     Cut,
     Fade,
     Dissolve,
+    Slide,
 }
 impl Transition {
     pub fn as_str(self) -> &'static str {
@@ -67,6 +109,15 @@ impl Transition {
             Self::Cut => "cut",
             Self::Fade => "fade",
             Self::Dissolve => "dissolve",
+            Self::Slide => "slide",
+        }
+    }
+    pub fn duration_ms(self) -> u16 {
+        match self {
+            Self::Cut => 0,
+            Self::Fade => 220,
+            Self::Dissolve => 350,
+            Self::Slide => 300,
         }
     }
     fn parse(s: &str) -> Result<Self, Error> {
@@ -74,6 +125,7 @@ impl Transition {
             "cut" => Ok(Self::Cut),
             "fade" => Ok(Self::Fade),
             "dissolve" => Ok(Self::Dissolve),
+            "slide" => Ok(Self::Slide),
             _ => Err(error("invalid transition")),
         }
     }
@@ -155,7 +207,8 @@ enum Command {
     Stop(AudioChannel),
     Show(Slot, Sprite),
     Hide(String),
-    Transition(Transition),
+    Transition(Transition, u16),
+    Transform(String, Transform),
     When(String, String, String),
     Go(String),
     End,
@@ -338,11 +391,37 @@ impl Story {
                             Sprite {
                                 character: id.into(),
                                 pose: pose.into(),
+                                transform: Transform::default(),
                             },
                         )
                     }
                     "hide" if identifier(rest) => Command::Hide(rest.into()),
-                    "transition" => Command::Transition(Transition::parse(rest)?),
+                    "transform" => {
+                        let [character, x, y, scale, opacity] = fields(rest)?;
+                        if !identifier(character) {
+                            return Err(error("invalid sprite character"));
+                        }
+                        Command::Transform(
+                            character.into(),
+                            Transform::parse(x, y, scale, opacity)?,
+                        )
+                    }
+                    "transition" => {
+                        let (name, duration) = rest
+                            .split_once('|')
+                            .map_or((rest, None), |(a, b)| (a, Some(b)));
+                        let transition = Transition::parse(name)?;
+                        let ms = match duration {
+                            Some(ms) => ms
+                                .parse::<u16>()
+                                .map_err(|_| error("invalid transition duration"))?,
+                            None => transition.duration_ms(),
+                        };
+                        if ms > 2000 {
+                            return Err(error("transition duration exceeds 2000 ms"));
+                        }
+                        Command::Transition(transition, ms)
+                    }
                     "go" if identifier(rest) => Command::Go(rest.into()),
                     "end" if rest.is_empty() => Command::End,
                     _ => return Err(error("unknown or invalid command")),
@@ -421,6 +500,7 @@ struct State {
     audio: AudioState,
     sprites: BTreeMap<Slot, Sprite>,
     transition: Transition,
+    transition_ms: u16,
 }
 impl State {
     fn number(&self, key: &str) -> Result<i64, Error> {
@@ -463,8 +543,18 @@ impl State {
                     self.sprites.retain(|_, old| old.character != *character);
                     self.pc += 1;
                 }
-                Command::Transition(transition) => {
+                Command::Transform(character, transform) => {
+                    let sprite = self
+                        .sprites
+                        .values_mut()
+                        .find(|sprite| sprite.character == *character)
+                        .ok_or_else(|| error("cannot transform a hidden sprite"))?;
+                    sprite.transform = *transform;
+                    self.pc += 1;
+                }
+                Command::Transition(transition, ms) => {
                     self.transition = *transition;
+                    self.transition_ms = *ms;
                     self.pc += 1;
                 }
                 Command::Set(key, value) => {
@@ -528,6 +618,7 @@ impl Engine {
             audio: AudioState::default(),
             sprites: BTreeMap::new(),
             transition: Transition::Cut,
+            transition_ms: 0,
         };
         state.settle(&story)?;
         Ok(Self {
@@ -567,6 +658,9 @@ impl Engine {
     pub fn audio(&self) -> &AudioState {
         &self.state.audio
     }
+    pub fn transition_duration_ms(&self) -> u16 {
+        self.state.transition_ms
+    }
     pub fn transition(&self) -> Transition {
         self.state.transition
     }
@@ -598,6 +692,7 @@ impl Engine {
         }
         let mut next = self.state.clone();
         next.transition = Transition::Cut;
+        next.transition_ms = 0;
         next.audio.sound = None;
         next.audio.voice = None;
         match (self.view(), action) {

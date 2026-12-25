@@ -116,18 +116,23 @@ struct MetalStage: UIViewRepresentable {
             }
             for sprite in state.sprites {
                 let center: Float = sprite.slot == "left" ? 0.22 : sprite.slot == "right" ? 0.78 : 0.5
+                let t=sprite.transform, scale=Float(t.scale)/100
+                func spriteRect(_ x: Float,_ y: Float,_ w: Float,_ h: Float,_ color: SIMD4<Float>,_ image: MTLTexture? = nil) {
+                    var adjusted=color;adjusted.w *= Float(t.opacity)/100
+                    rect(center+(x-center)*scale+Float(t.x)/100, 1+(y-1)*scale+Float(t.y)/100, w*scale,h*scale,adjusted,image)
+                }
                 if let art = textures["sprite|\(sprite.character)|\(sprite.pose)"] {
                     let height: Float = 0.9
                     let aspect = Float(art.width) / Float(art.height)
                     let viewAspect = Float(view.drawableSize.width / max(1, view.drawableSize.height))
                     let width = min(0.48, height * aspect / max(0.1,viewAspect))
-                    rect(center-width/2,1-height,width,height,opaque,art)
+                    spriteRect(center-width/2,1-height,width,height,opaque,art)
                 } else {
-                    rect(center-0.10,0.31,0.20,0.28,SIMD4(0.76,0.48,0.34,1))
-                    rect(center-0.12,0.57,0.24,0.43,SIMD4(0.30,0.45,0.48,1))
-                    rect(center-0.11,0.26,0.22,0.11,SIMD4(0.18,0.14,0.14,1))
-                    rect(center-0.05,0.43,0.025,0.018,SIMD4(0.12,0.10,0.10,1))
-                    rect(center+0.025,0.43,0.025,0.018,SIMD4(0.12,0.10,0.10,1))
+                    spriteRect(center-0.10,0.31,0.20,0.28,SIMD4(0.76,0.48,0.34,1))
+                    spriteRect(center-0.12,0.57,0.24,0.43,SIMD4(0.30,0.45,0.48,1))
+                    spriteRect(center-0.11,0.26,0.22,0.11,SIMD4(0.18,0.14,0.14,1))
+                    spriteRect(center-0.05,0.43,0.025,0.018,SIMD4(0.12,0.10,0.10,1))
+                    spriteRect(center+0.025,0.43,0.025,0.018,SIMD4(0.12,0.10,0.10,1))
                 }
             }
             encoder.endEncoding()

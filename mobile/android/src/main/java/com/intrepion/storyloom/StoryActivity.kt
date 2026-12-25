@@ -200,12 +200,15 @@ private class StageView(context: Context) : View(context) {
         val value = scene ?: return
         val w = width.toFloat()
         val h = height.toFloat()
+        var opacity=255
         fun rect(x: Float, y: Float, rw: Float, rh: Float, color: Int) {
             paint.color = color
+            paint.alpha=opacity
             canvas.drawRect(x*w,y*h,(x+rw)*w,(y+rh)*h,paint)
         }
         fun image(bitmap: Bitmap, x: Float, y: Float, rw: Float, rh: Float) {
             paint.color = Color.WHITE
+            paint.alpha=opacity
             canvas.drawBitmap(bitmap, null, android.graphics.RectF(x*w,y*h,(x+rw)*w,(y+rh)*h), paint)
         }
         val background = value.getString("background")
@@ -221,6 +224,12 @@ private class StageView(context: Context) : View(context) {
         for (i in 0 until sprites.length()) {
             val sprite = sprites.getJSONObject(i)
             val center = when (sprite.getString("slot")) { "left" -> .22f; "right" -> .78f; else -> .5f }
+            val t=sprite.getJSONObject("transform")
+            val factor=t.getInt("scale")/100f
+            opacity=t.getInt("opacity")*255/100
+            val checkpoint=canvas.save()
+            canvas.translate(t.getInt("x")*w/100f,t.getInt("y")*h/100f)
+            canvas.scale(factor,factor,center*w,h)
             val art = visible["sprite|${sprite.getString("character")}|${sprite.getString("pose")}"]
             if (art != null) {
                 val ratio = art.width.toFloat()/art.height
@@ -233,6 +242,8 @@ private class StageView(context: Context) : View(context) {
                 rect(center-.05f,.43f,.025f,.018f,Color.rgb(31,26,26))
                 rect(center+.025f,.43f,.025f,.018f,Color.rgb(31,26,26))
             }
+            canvas.restoreToCount(checkpoint)
+            opacity=255
         }
     }
 }

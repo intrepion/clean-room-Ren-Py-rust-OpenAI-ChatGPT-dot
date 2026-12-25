@@ -15,7 +15,8 @@
 | choice | text, scene | Adds a choice to a terminal group (1–16) |
 | show | character, pose, slot | Places/moves a sprite in left, center or right |
 | hide | character | Removes the character if present |
-| transition | cut, fade or dissolve | Sets the next visible interaction’s host animation hint |
+| transform | character, x%, y%, scale%, opacity% | Applies integer stage-relative placement and appearance to a visible sprite; show resets it |
+| transition | cut, fade, dissolve or slide; optional duration ms | Sets a bounded 0–2000 ms host animation hint for the next interaction |
 | play | music/sound/voice, asset identifier | Sets persistent music or current-interaction effect/voice cue |
 | stop | music/sound/voice | Clears selected audio channel |
 | set | key, value | Updates variable |
@@ -29,6 +30,8 @@
 Commands take a space followed by pipe-delimited fields. Lines starting with # are comments. Scene identifiers and variable names are restricted. Unresolved references, malformed fields and duplicate scenes are rejected. Story input is bounded at 512 KiB, automatic instructions at 1024 per transition and accepted actions at 32,768 per game. A rejected action does not mutate state. Saves contain no executable code.
 
 Numeric variables remain portable decimal strings; initialize with set. Use counters for inventory, scores, relationship values, and deterministic choice-based minigames. Missing/non-numeric variables and arithmetic overflow reject a transition without changing the journal, variables or chance state. Roll is seeded by the exact story fingerprint and replayed by the shared engine; it is not suitable for security or real-money games. There is no arbitrary script execution.
+
+Sprite transform x/y offsets are -100..100 stage percent, scale 25..200%, opacity 0..100%; applying to hidden sprites rejects the transition. The state stores settled values and duration, never a playback clock.
 
 Audio cues are part of deterministic state, not an audio clock. Music persists until stopped or replaced; sound and voice reset on each accepted interaction. Hosts can reconcile persistent music on restore while suppressing one-shot cues on save/load/rollback. An invalid action never changes cues. Actual audio asset validation and playback are separate host work.
 

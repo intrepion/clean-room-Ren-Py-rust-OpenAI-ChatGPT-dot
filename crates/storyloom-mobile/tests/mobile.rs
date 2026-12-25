@@ -160,3 +160,18 @@ fn mobile_snapshot_audio_cues_are_exact() {
     assert!(next["audio"]["voice"].is_null());
     assert_eq!(scene(&mut s, 3, 0, &[]), initial);
 }
+
+#[test]
+fn mobile_transform_snapshot_is_portable() {
+    let source = "scene start|room\nshow mira|neutral|left\ntransform mira|10|-20|150|75\ntransition slide|500\nsay A|First\nend";
+    let p =
+        serde_json::json!({"format":"storyloom-project-v1","title":"Transforms","source":source});
+    let mut session = Session::default();
+    let state = scene(&mut session, 7, 0, p.to_string().as_bytes());
+    assert_eq!(state["transition"], "slide");
+    assert_eq!(state["transitionDurationMs"], 500);
+    assert_eq!(
+        state["sprites"][0]["transform"],
+        serde_json::json!({"x":10,"y":-20,"scale":150,"opacity":75})
+    );
+}

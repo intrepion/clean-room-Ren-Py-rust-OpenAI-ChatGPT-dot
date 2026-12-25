@@ -41,12 +41,12 @@ impl Loaded {
         let sprites = self
             .engine
             .sprites()
-            .map(|(slot, s)| json!({"slot":slot.as_str(),"character":s.character,"pose":s.pose}))
+            .map(|(slot, s)| json!({"slot":slot.as_str(),"character":s.character,"pose":s.pose,"transform":{"x":s.transform.x,"y":s.transform.y,"scale":s.transform.scale,"opacity":s.transform.opacity}}))
             .collect::<Vec<_>>();
         let audio = self.engine.audio();
         json!({"audio":{"music":audio.music,"sound":audio.sound,"voice":audio.voice},"kind":kind,"speaker":speaker,"text":text,"choices":choices,
             "background":self.engine.background(),"canRollback":self.engine.can_rollback(),
-            "transition":self.engine.transition().as_str(),"sprites":sprites,
+            "transition":self.engine.transition().as_str(),"transitionDurationMs":self.engine.transition_duration_ms(),"sprites":sprites,
             "assetKeys":self.assets.iter().map(Asset::key).collect::<Vec<_>>()})
         .to_string()
         .into_bytes()

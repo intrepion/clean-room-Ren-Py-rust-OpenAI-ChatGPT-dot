@@ -111,3 +111,56 @@ fn history_contains_only_accepted_interactions_and_replays_exactly() {
         }]
     );
 }
+
+#[test]
+fn transforms_and_timed_transitions_follow_replay() {
+    let source = "scene start|room\nshow mira|neutral|left\ntransform mira|10|-15|125|75\ntransition slide|600\nsay A|First\ntransform mira|-5|0|50|100\ntransition fade|100\nsay A|Second\nshow mira|smile|right\nsay A|Third\nend";
+    let story = Story::parse(source).unwrap();
+    let mut e = Engine::new(story.clone()).unwrap();
+    let first = e.sprites().next().unwrap().1.transform;
+    assert_eq!(
+        (first.x, first.y, first.scale, first.opacity),
+        (10, -15, 125, 75)
+    );
+    assert_eq!(e.transition(), Transition::Slide);
+    assert_eq!(e.transition_duration_ms(), 600);
+    e.apply(Action::Advance).unwrap();
+    assert_eq!(e.transition_duration_ms(), 100);
+    let token = e.save();
+    let restored = Engine::load(story, &token).unwrap();
+    assert_eq!(
+        restored.sprites().next().unwrap().1.transform,
+        e.sprites().next().unwrap().1.transform
+    );
+    e.apply(Action::Advance).unwrap();
+    assert_eq!(e.sprites().next().unwrap().1.transform, Default::default());
+    assert_eq!(e.transition_duration_ms(), 0);
+    e.rollback().unwrap();
+    assert_eq!(e.save(), token);
+}
+
+#[test]
+fn transform_validation_rejects_out_of_range_or_hidden() {
+    for command in [
+        "transform bad name|0|0|100|100",
+        "transform mira|oops|0|100|100",
+        "transform mira|101|0|100|100",
+        "transform mira|0|-101|100|100",
+        "transform mira|0|0|24|100",
+        "transform mira|0|0|100|101",
+        "transition slide|oops",
+        "transition slide|2001",
+    ] {
+        assert!(
+            Story::parse(&format!("scene start|room\n{command}\nend")).is_err(),
+            "{command}"
+        );
+    }
+    let mut e = Engine::new(
+        Story::parse("scene start|room\nsay A|Before\ntransform mira|0|0|100|100\nend").unwrap(),
+    )
+    .unwrap();
+    let saved = e.save();
+    assert!(e.apply(Action::Advance).is_err());
+    assert_eq!(e.save(), saved);
+}
