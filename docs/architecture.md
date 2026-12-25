@@ -16,6 +16,8 @@
 | show | character, pose, slot | Places/moves a sprite in left, center or right |
 | hide | character | Removes the character if present |
 | transition | cut, fade or dissolve | Sets the next visible interaction’s host animation hint |
+| play | music/sound/voice, asset identifier | Sets persistent music or current-interaction effect/voice cue |
+| stop | music/sound/voice | Clears selected audio channel |
 | set | key, value | Updates variable |
 | add | key, signed integer | Checked addition to an initialized integer variable |
 | when-num | key, eq/ne/lt/le/gt/ge, signed integer, scene | Numeric conditional branch |
@@ -27,6 +29,8 @@
 Commands take a space followed by pipe-delimited fields. Lines starting with # are comments. Scene identifiers and variable names are restricted. Unresolved references, malformed fields and duplicate scenes are rejected. Story input is bounded at 512 KiB, automatic instructions at 1024 per transition and accepted actions at 32,768 per game. A rejected action does not mutate state. Saves contain no executable code.
 
 Numeric variables remain portable decimal strings; initialize with set. Use counters for inventory, scores, relationship values, and deterministic choice-based minigames. Missing/non-numeric variables and arithmetic overflow reject a transition without changing the journal, variables or chance state. Roll is seeded by the exact story fingerprint and replayed by the shared engine; it is not suitable for security or real-money games. There is no arbitrary script execution.
+
+Audio cues are part of deterministic state, not an audio clock. Music persists until stopped or replaced; sound and voice reset on each accepted interaction. Hosts can reconcile persistent music on restore while suppressing one-shot cues on save/load/rollback. An invalid action never changes cues. Actual audio asset validation and playback are separate host work.
 
 The core and CLI have no third-party Rust dependencies. WASM exports bounded input/output buffers and a small command ABI, not generated JavaScript game logic. Browser DOM renders text as text, not HTML. The service worker precaches only this application's static assets under its registration scope. Browser storage is local; source and save are stored together.
 

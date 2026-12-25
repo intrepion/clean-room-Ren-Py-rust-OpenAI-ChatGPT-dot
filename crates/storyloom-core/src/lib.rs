@@ -113,6 +113,36 @@ impl Comparison {
 fn integer(value: &str) -> Result<i64, Error> {
     value.parse().map_err(|_| error("invalid signed integer"))
 }
+/// Music persists until changed; sound and voice are cues for one interaction.
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub struct AudioState {
+    pub music: Option<String>,
+    pub sound: Option<String>,
+    pub voice: Option<String>,
+}
+#[derive(Debug, Clone, Copy)]
+enum AudioChannel {
+    Music,
+    Sound,
+    Voice,
+}
+impl AudioChannel {
+    fn parse(channel: &str) -> Result<Self, Error> {
+        match channel {
+            "music" => Ok(Self::Music),
+            "sound" => Ok(Self::Sound),
+            "voice" => Ok(Self::Voice),
+            _ => Err(error("invalid audio channel")),
+        }
+    }
+    fn slot(self, audio: &mut AudioState) -> &mut Option<String> {
+        match self {
+            Self::Music => &mut audio.music,
+            Self::Sound => &mut audio.sound,
+            Self::Voice => &mut audio.voice,
+        }
+    }
+}
 #[derive(Debug, Clone)]
 enum Command {
     Say(String, String),
@@ -121,6 +151,8 @@ enum Command {
     Add(String, i64),
     WhenNum(String, Comparison, i64, String),
     Roll(String, u32),
+    Play(AudioChannel, String),
+    Stop(AudioChannel),
     Show(Slot, Sprite),
     Hide(String),
     Transition(Transition),
@@ -281,6 +313,14 @@ impl Story {
                         }
                         Command::Roll(key.into(), sides)
                     }
+                    "play" => {
+                        let [channel, asset] = fields(rest)?;
+                        if !identifier(asset) {
+                            return Err(error("invalid audio asset"));
+                        }
+                        Command::Play(AudioChannel::parse(channel)?, asset.into())
+                    }
+                    "stop" => Command::Stop(AudioChannel::parse(rest)?),
                     "when" => {
                         let [key, value, target] = fields(rest)?;
                         if !identifier(key) {
@@ -378,6 +418,7 @@ struct State {
     pc: usize,
     variables: BTreeMap<String, String>,
     random: u64,
+    audio: AudioState,
     sprites: BTreeMap<Slot, Sprite>,
     transition: Transition,
 }
@@ -450,6 +491,14 @@ impl State {
                     self.variables.insert(key.clone(), value.to_string());
                     self.pc += 1;
                 }
+                Command::Play(channel, asset) => {
+                    *channel.slot(&mut self.audio) = Some(asset.clone());
+                    self.pc += 1;
+                }
+                Command::Stop(channel) => {
+                    *channel.slot(&mut self.audio) = None;
+                    self.pc += 1;
+                }
                 Command::When(key, value, target) => {
                     if self.variables.get(key) == Some(value) {
                         self.jump(story, target);
@@ -476,6 +525,7 @@ impl Engine {
             pc: 0,
             variables: BTreeMap::new(),
             random: story.fingerprint,
+            audio: AudioState::default(),
             sprites: BTreeMap::new(),
             transition: Transition::Cut,
         };
@@ -514,6 +564,9 @@ impl Engine {
             .iter()
             .map(|(slot, sprite)| (*slot, sprite))
     }
+    pub fn audio(&self) -> &AudioState {
+        &self.state.audio
+    }
     pub fn transition(&self) -> Transition {
         self.state.transition
     }
@@ -545,6 +598,8 @@ impl Engine {
         }
         let mut next = self.state.clone();
         next.transition = Transition::Cut;
+        next.audio.sound = None;
+        next.audio.voice = None;
         match (self.view(), action) {
             (View::Dialogue { .. }, Action::Advance) => next.pc += 1,
             (View::Choices(items), Action::Choose(index)) => {

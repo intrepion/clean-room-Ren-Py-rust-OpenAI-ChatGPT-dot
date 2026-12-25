@@ -43,7 +43,8 @@ impl Loaded {
             .sprites()
             .map(|(slot, s)| json!({"slot":slot.as_str(),"character":s.character,"pose":s.pose}))
             .collect::<Vec<_>>();
-        json!({"kind":kind,"speaker":speaker,"text":text,"choices":choices,
+        let audio = self.engine.audio();
+        json!({"audio":{"music":audio.music,"sound":audio.sound,"voice":audio.voice},"kind":kind,"speaker":speaker,"text":text,"choices":choices,
             "background":self.engine.background(),"canRollback":self.engine.can_rollback(),
             "transition":self.engine.transition().as_str(),"sprites":sprites,
             "assetKeys":self.assets.iter().map(Asset::key).collect::<Vec<_>>()})

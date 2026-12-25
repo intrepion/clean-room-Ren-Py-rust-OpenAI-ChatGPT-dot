@@ -145,3 +145,18 @@ fn native_mobile_deterministic_logic_uses_shared_engine() {
     assert_eq!(scene(&mut s, 2, 0, &[])["text"], "Purchased");
     assert_eq!(s.execute(4, 0, &[]).unwrap(), cp);
 }
+
+#[test]
+fn mobile_snapshot_audio_cues_are_exact() {
+    let source = "scene start|room\nplay music|theme\nplay voice|intro\nsay A|First\nplay sound|bell\nsay A|Second\nend";
+    let project =
+        serde_json::json!({"format":"storyloom-project-v1","title":"Audio","source":source});
+    let mut s = Session::default();
+    let initial = scene(&mut s, 7, 0, project.to_string().as_bytes());
+    assert_eq!(initial["audio"]["music"], "theme");
+    assert_eq!(initial["audio"]["voice"], "intro");
+    let next = scene(&mut s, 1, 0, &[]);
+    assert_eq!(next["audio"]["sound"], "bell");
+    assert!(next["audio"]["voice"].is_null());
+    assert_eq!(scene(&mut s, 3, 0, &[]), initial);
+}
