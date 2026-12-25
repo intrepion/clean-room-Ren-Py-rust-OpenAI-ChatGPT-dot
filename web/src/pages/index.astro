@@ -1,0 +1,99 @@
+---
+const base = import.meta.env.BASE_URL.replace(/\/?$/, '/');
+---
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<meta name="theme-color" content="#122b32" />
+<title>Storyloom — The Glass Lantern</title>
+<meta name="description" content="An original offline-first visual novel engine written in Rust." />
+</head>
+<body data-base={base}>
+<header><a class="brand" href={base}><span class="mark" aria-hidden="true">✦</span> Storyloom</a><span class="tag">Independent visual novel engine</span><span id="offline" class="status">Loading runtime…</span></header>
+<main>
+  <section class="player" aria-label="Visual novel player">
+    <div id="stage" class="stage" data-scene="harbor">
+      <svg class="scenery" viewBox="0 0 1000 540" preserveAspectRatio="xMidYMid slice" role="img" aria-label="Original coastal illustration">
+        <defs><linearGradient id="sky" x2="0" y2="1"><stop class="sky-top" stop-color="#173747"/><stop offset="1" class="sky-bottom" stop-color="#e5a47d"/></linearGradient><linearGradient id="water" x2="0" y2="1"><stop stop-color="#315d61"/><stop offset="1" stop-color="#142e38"/></linearGradient></defs>
+        <rect width="1000" height="540" fill="url(#sky)"/>
+        <circle class="sun" cx="735" cy="165" r="63" fill="#ffdda5"/>
+        <path fill="#577982" opacity=".55" d="M0 290 120 218 260 278 390 190 570 300 780 250 1000 296V540H0Z"/>
+        <path fill="#354e58" d="M0 298 170 274 290 307 470 254 685 310 870 273 1000 280V540H0Z"/>
+        <path fill="url(#water)" d="M0 320H1000V540H0Z"/>
+        <g stroke="#a9bdab" opacity=".35" stroke-width="2" fill="none"><path d="M45 365h165m76 24h148m256-39h203M536 420h220m-684 43h235m530-8h137"/><path d="M625 333h180M713 378h176"/></g>
+        <g class="pier"><path fill="#283139" d="M0 468 460 356 676 356 440 540H0Z"/><path fill="#4b4340" d="M0 476 460 365 642 365 432 540H0Z"/><path stroke="#1c2930" stroke-width="4" d="M75 464 139 540m45-104 91 104m6-128 104 110m1-135 95 92m-22-111 71 42"/><path stroke="#252b30" stroke-width="9" d="M179 432v-77m120 42v-73m111 43v-63m120 58v-63"/><path stroke="#805e47" stroke-width="4" d="M179 355 299 324 410 304 530 299"/></g>
+        <g class="lighthouse"><path fill="#28343d" d="M816 342 834 195h42l18 147Z"/><path fill="#dbc6a0" d="M824 256h62l6 40h-73Z"/><path fill="#f7c47c" d="M835 170h40v25h-40Z"/><path fill="#28343d" d="m826 170 29-24 30 24Z"/><path fill="#202e37" d="M765 342h192l43 51H731Z"/></g>
+        <g class="tower-room"><path fill="#212b34" d="M0 0h1000v80H0zM0 0h110v540H0zm890 0h110v540H890zM0 420h1000v120H0zM315 70h27v361h-27zm342 0h27v425h-27z"/><path stroke="#786550" stroke-width="9" d="M105 250h790"/><path fill="#b9a37f" d="M425 400h150l22 80H401Z"/><path fill="#f5d58c" d="M463 344h74v62h-74z"/><path fill="#59646a" d="m451 344 49-31 49 31Z"/></g>
+      </svg>
+      <div class="stage-shade"></div>
+      <div class="scene-label" id="scene-label">THE GLASS LANTERN · HARBOR</div>
+      <div id="dialogue" class="dialogue" aria-live="polite">
+        <span id="speaker" class="speaker">Storyloom</span><p id="line">Starting the story…</p>
+        <div id="choices" class="choices"></div>
+        <button id="next" class="primary" disabled>Continue <span aria-hidden="true">→</span></button>
+      </div>
+    </div>
+    <nav class="controls" aria-label="Story controls"><button id="back" disabled>↶ Back</button><button id="save" disabled>Save</button><button id="load" disabled>Load</button><button id="restart" disabled>Restart</button></nav>
+    <p id="notice" role="status" class="notice"></p>
+  </section>
+  <aside><div class="eyebrow">AUTHOR WORKBENCH / 01</div><h1>The story is yours.</h1><p>Follow the lantern, explore different endings, or write a scene of your own. Everything runs locally in your browser.</p>
+    <details><summary>Edit story script</summary><label for="script">Storyloom source</label><textarea id="script" spellcheck="false" rows="15"></textarea><div class="editor-actions"><button id="run" class="primary" disabled>Validate &amp; play</button><button id="sample" disabled>Restore sample</button></div><p class="hint">Commands: scene, say, choice, set, when, go, end. Fields are separated by pipes.</p></details>
+    <p class="hint">Keyboard: Enter or Space advances dialogue. Number keys select choices. Back restores the previous interaction.</p>
+    <a href="https://github.com/intrepion/clean-room-Ren-Py-rust-OpenAI-ChatGPT-dot">Source &amp; documentation ↗</a>
+  </aside>
+</main>
+<footer>STORYLOOM / A CLEAN-ROOM RUST PROJECT <span>Original text and vector scenery · No external assets</span></footer>
+<style is:global>
+:root{color-scheme:dark;--ink:#f4ede0;--muted:#9fb1aa;--paper:#eacb90;--panel:#152c32;background:#0b1c24;color:var(--ink);font-family:system-ui,sans-serif}*{box-sizing:border-box}body{margin:0}header,footer{padding:1.2rem clamp(1rem,4vw,4rem);display:flex;gap:1rem;align-items:center;border-bottom:1px solid #30434a}header .brand{font:700 1.6rem Georgia,serif;color:var(--paper);text-decoration:none}.mark{margin-right:.25rem}.tag,.status,footer,.eyebrow,.hint{font-size:.75rem;color:var(--muted);letter-spacing:.04em}.status{margin-left:auto;text-align:right}main{max-width:1550px;margin:auto;padding:clamp(1rem,4vw,4rem);display:grid;grid-template-columns:minmax(0,2.3fr) minmax(250px,1fr);gap:2rem;align-items:start}.player{min-width:0}.stage{position:relative;display:flex;align-items:flex-end;min-height:clamp(380px,49vw,650px);overflow:hidden;border:1px solid #4d6265;border-radius:16px;background:#203841;isolation:isolate}.scenery,.stage-shade{position:absolute;width:100%;height:100%;inset:0;z-index:-1}.stage-shade{background:linear-gradient(0deg,#10222aBB,transparent 75%)}.scene-label{position:absolute;top:1rem;left:1.2rem;color:#e8d9ba;font-size:.68rem;letter-spacing:.18em}.tower-room{display:none}[data-scene=tower] .tower-room{display:block}[data-scene=tower] .pier,[data-scene=tower] .lighthouse{display:none}[data-scene=morning] .sky-top{stop-color:#6590a8}[data-scene=morning] .sky-bottom{stop-color:#f4ca92}[data-scene=morning] .sun{fill:#fff1c5}.dialogue{width:100%;margin:1.2rem;padding:1.25rem 1.5rem;background:#10242deb;border:1px solid #87a39b70;box-shadow:0 12px 40px #071d2870;border-radius:12px;min-height:170px;max-height:80%;overflow:auto}.speaker{color:var(--paper);font-weight:700;text-transform:uppercase;letter-spacing:.12em;font-size:.8rem}#line{font:clamp(1.12rem,2vw,1.5rem)/1.5 Georgia,serif;margin:.75rem 0 1rem;overflow-wrap:anywhere}.choices{display:grid;gap:.6rem}button{font:inherit;cursor:pointer;border:1px solid #607774;border-radius:7px;padding:.65rem 1rem;color:var(--ink);background:#203941;min-height:44px}button:hover:not(:disabled){border-color:var(--paper);background:#314b50}button:focus-visible,a:focus-visible,textarea:focus-visible,summary:focus-visible{outline:3px solid var(--paper);outline-offset:3px}button:disabled{opacity:.45;cursor:default}.primary{background:#eacb90;color:#182a30;border-color:#eacb90;font-weight:700}.primary:hover:not(:disabled){background:#ffdfa4}.controls,.editor-actions{display:flex;gap:.6rem;flex-wrap:wrap;margin-top:1rem}.notice{min-height:1.4em;color:var(--paper);font-size:.9rem;overflow-wrap:anywhere}aside{background:var(--panel);border:1px solid #32484b;border-radius:14px;padding:1.5rem}h1{font:normal 2.5rem/1.08 Georgia,serif;margin:.8rem 0;color:var(--paper)}aside p{line-height:1.6}details{border-top:1px solid #40565a;margin-top:1.4rem;padding-top:1rem}summary{cursor:pointer;color:var(--paper);font-weight:600}label{display:block;margin:1rem 0 .5rem;font-size:.85rem}textarea{width:100%;font:13px/1.5 monospace;background:#0d212b;color:var(--ink);border:1px solid #607774;padding:.8rem;border-radius:6px;resize:vertical}a{color:var(--paper)}footer{justify-content:space-between;border-top:1px solid #30434a;border-bottom:0}[hidden]{display:none!important}@media(max-width:800px){main{grid-template-columns:1fr;gap:1rem}.tag{display:none}.stage{min-height:440px}.dialogue{margin:.7rem;padding:1rem}.controls button{flex:1}footer{flex-direction:column;align-items:flex-start}}@media(prefers-reduced-motion:reduce){*{scroll-behavior:auto!important}}
+</style>
+<script>
+const $ = (id: string) => document.getElementById(id)!;
+const base = document.body.dataset.base!;
+const status = $('offline');
+const notice = $('notice');
+const script = $('script') as HTMLTextAreaElement;
+const buttons = ['next','back','save','load','restart','run','sample'].map(id=>$(id) as HTMLButtonElement);
+const next = buttons[0], back = buttons[1];
+const decoder = new TextDecoder(), encoder = new TextEncoder();
+type Runtime = { memory: WebAssembly.Memory; input_buffer: (len:number)=>number; execute:(op:number,arg:number)=>number; output_ptr:()=>number; output_len:()=>number };
+let runtime: Runtime, sample = '', active = '';
+function call(op:number, arg=0, input?:string) {
+  if(input !== undefined){const bytes=encoder.encode(input);if(bytes.length>128*1024)throw new Error('Story exceeds size limit.');const address=runtime.input_buffer(bytes.length);if(!address && bytes.length)throw new Error('Input allocation failed.');new Uint8Array(runtime.memory.buffer,address,bytes.length).set(bytes);}
+  const result=runtime.execute(op,arg);
+  const output=decoder.decode(new Uint8Array(runtime.memory.buffer,runtime.output_ptr(),runtime.output_len()));
+  if(result)throw new Error(output);
+  return output;
+}
+function render(output:string) {
+ const [kind, scene, rollback, ...details]=output.split('\n');
+ $('stage').dataset.scene=scene;
+ $('scene-label').textContent='STORYLOOM · '+scene.toUpperCase();
+ $('speaker').textContent=kind==='dialogue'?details[0]:kind==='choices'?'YOUR CHOICE':'THE END';
+ $('line').textContent=kind==='dialogue'?details[1]:kind==='choices'?'What will you do?':'Your story ends here. You can go back or start again.';
+ const choices=$('choices');choices.replaceChildren();
+ next.hidden=kind!=='dialogue';next.disabled=kind!=='dialogue';back.disabled=rollback!=='1';
+ if(kind==='choices')details.forEach((text,i)=>{const button=document.createElement('button');button.textContent=text;button.addEventListener('click',()=>act(2,i));choices.append(button);});
+}
+function perform(work:()=>void){try{work();}catch(e){notice.textContent=String(e);}}
+function act(op:number,arg=0){perform(()=>{render(call(op,arg));notice.textContent='';});}
+function start(source:string){const view=call(0,0,source);active=source;script.value=source;render(view);}
+const saveKey='storyloom-v1-save';
+async function init(){
+ const [wasm,story] = await Promise.all([fetch(base+'generated/runtime.wasm'),fetch(base+'generated/sample.loom')]);
+ if(!wasm.ok||!story.ok)throw new Error('Runtime assets unavailable.');
+ const instance=await WebAssembly.instantiate(await wasm.arrayBuffer(),{});
+ runtime=instance.instance.exports as unknown as Runtime;sample=await story.text();
+ start(sample);buttons.slice(2).forEach(b=>b.disabled=false);status.textContent='Local runtime ready';
+ if('serviceWorker' in navigator){try{await navigator.serviceWorker.register(base+'sw.js',{scope:base});await navigator.serviceWorker.ready;status.textContent='Offline ready';}catch{status.textContent='Local runtime ready';}}
+}
+next.addEventListener('click',()=>act(1));back.addEventListener('click',()=>act(3));$('restart').addEventListener('click',()=>act(6));
+$('save').addEventListener('click',()=>perform(()=>{localStorage.setItem(saveKey,JSON.stringify({source:active,save:call(4)}));notice.textContent='Saved on this device.';}));
+$('load').addEventListener('click',()=>perform(()=>{const raw=localStorage.getItem(saveKey);if(!raw)throw new Error('No saved story yet.');const data=JSON.parse(raw);if(typeof data.source!=='string'||typeof data.save!=='string')throw new Error('Invalid saved story.');const previous=active,previousSave=call(4);try{start(data.source);render(call(5,0,data.save));}catch(e){start(previous);render(call(5,0,previousSave));throw e;}notice.textContent='Saved story restored.';}));
+$('run').addEventListener('click',()=>perform(()=>{start(script.value);notice.textContent='Story validated.';}));$('sample').addEventListener('click',()=>perform(()=>{start(sample);notice.textContent='Sample restored.';}));
+document.addEventListener('keydown',e=>{if(!runtime||e.repeat||e.ctrlKey||e.altKey||e.metaKey||e.target instanceof HTMLTextAreaElement||e.target instanceof HTMLButtonElement||e.target instanceof HTMLAnchorElement)return; if((e.key==='Enter'||e.key===' ')&&!next.disabled&&!next.hidden){e.preventDefault();act(1);}else if(/^[1-9]$/.test(e.key)){const choice=$('choices').children[Number(e.key)-1] as HTMLButtonElement|undefined;choice?.click();}});
+init().catch(e=>{status.textContent='Runtime unavailable';notice.textContent=String(e);});
+</script>
+</body>
+</html>

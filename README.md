@@ -1,2 +1,55 @@
-# clean-room-Ren-Py-rust-OpenAI-ChatGPT-dot
-An original, clean-room Rust visual novel engine inspired by Ren’Py.
+# Storyloom
+
+An original clean-room visual novel engine inspired by the experience of creating and playing branching stories in Ren’Py, not a port or a compatibility layer.
+
+**[Play The Glass Lantern on GitHub Pages](https://intrepion.github.io/clean-room-Ren-Py-rust-OpenAI-ChatGPT-dot/)** (available after the first successful Pages deployment).
+
+Storyloom starts with a small deterministic Rust interpreter and an offline-first browser player. Write dialogue and branching choices, validate your scripts, save and restore progress, and roll back to earlier decisions.
+
+## Run locally
+
+Install Rust using the pinned `rust-toolchain.toml` and Node.js 26 LTS. From the repository root:
+
+```sh
+cargo test --locked --workspace
+cargo run --locked -p storyloom -- validate examples/glass-lantern.loom
+cargo run --locked -p storyloom -- replay examples/glass-lantern.loom next next 0
+cd web
+npm ci
+npm run build
+node scripts/serve.mjs
+```
+
+Open http://127.0.0.1:4175/ in your browser. The static build works offline after its service worker has installed. The browser stores saves only on that device; no server/account is needed. `npm run dev` serves a development instance without offline guarantees.
+
+## Story language
+
+A story starts with a scene named `start`. Every scene must end in choices, a jump or `end`. IDs use letters, digits, underscores and hyphens. Pipe-delimited fields must be nonempty; literal pipes/newlines inside fields are not supported in version 1.
+
+```text
+scene start|harbor
+say Mira|The lantern is waiting.
+choice Light it|light
+choice Wait|wait
+scene light|tower
+set lit|yes
+say Mira|The harbor is safe.
+end
+scene wait|harbor
+say Mira|Perhaps tomorrow.
+end
+```
+
+See [language and architecture](docs/architecture.md), [roadmap](docs/roadmap.md), [benchmark procedure](docs/benchmarks.md), and [coverage](docs/testing.md). Original source, sample narrative and vector scenery are written independently; no Ren’Py code, assets, themes, or proprietary story content are used.
+
+## Platforms
+
+| Component | Initial milestone | Planned |
+|---|---|---|
+| Shared Rust runtime & CLI | Dialogue, choices, conditions, saves, rollback | Richer script and asset validation |
+| Web (Astro + Rust WASM) | Player and text editor, local saves and offline shell | Visual authoring, export, media, accessibility |
+| Windows/macOS/Linux | Cross-platform headless core CI | Native raw wgpu/winit player & editor |
+| iOS/Android | Shared Rust architecture | Swift/Metal and Kotlin hosts |
+| Optional server | Not required | Axum, ConnectRPC, SQLite |
+
+MIT licensed. Storyloom is an independent project and is not affiliated with Ren’Py.

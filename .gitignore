@@ -1,0 +1,8 @@
+/target/
+/web/node_modules/
+/web/dist/
+/web/.astro/
+/web/public/generated/
+/web/test-results/
+/web/playwright-report/
+*.profraw

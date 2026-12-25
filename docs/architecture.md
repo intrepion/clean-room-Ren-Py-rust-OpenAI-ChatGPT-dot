@@ -1,0 +1,23 @@
+# Architecture and glossary
+
+- A **story** is source text validated into named scenes.
+- A **scene** carries a background identifier and an ordered command list.
+- An **interaction** is a dialogue, choice group, or end screen; automatic instructions do not consume an interaction.
+- A **journal** records accepted player actions. A save consists of a format version, story fingerprint and journal. Replay restores identical deterministic state. The fingerprint detects ordinary mismatches, not malicious tampering.
+- **Rollback** removes the latest accepted action, replays the preceding journal, and makes the previous interaction available again.
+- A **host** renders a view and supplies input. The Rust runtime owns progression, conditions and choices, independently of wall-clock time. Future animation clocks must be fixed-step or derived from explicit time inputs.
+
+## Language v1
+| Command | Arguments | Behavior |
+|---|---|---|
+| scene | id, background | Declares a scene |
+| say | speaker, text | Waits for advance |
+| choice | text, scene | Adds a choice to a terminal group (1–16) |
+| set | key, value | Updates variable |
+| when | key, value, scene | Jumps if current variable equals value; otherwise continues |
+| go | scene | Unconditional terminal jump |
+| end | none | Terminates |
+
+Commands take a space followed by pipe-delimited fields. Lines starting with # are comments. Scene identifiers and variable names are restricted. Unresolved references, malformed fields and duplicate scenes are rejected. Story input is bounded at 128 KiB, automatic instructions at 1024 per transition and accepted actions at 1024 per game. A rejected action does not mutate state. Saves contain no executable code.
+
+The core and CLI have no third-party Rust dependencies. WASM exports bounded input/output buffers and a small command ABI, not generated JavaScript game logic. Browser DOM renders text as text, not HTML. The service worker precaches only this application's static assets under its registration scope. Browser storage is local; source and save are stored together.

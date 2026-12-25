@@ -1,0 +1,11 @@
+# Milestone roadmap
+
+1. Deterministic story parser, runtime, CLI, original demo, browser player and source editor; save/load, rollback, offline cache and CI.
+2. Authoring and content tooling: structured validation diagnostics, multi-file projects, project metadata, asset references, character and variable inspection, export/import, accessibility and localization.
+3. Rich presentation: image layers, sprite placement, original media, transitions, text pacing, dialogue history and configurable menus. Distinguish runtime events from host animation.
+4. Windows/macOS/Linux through raw wgpu + winit, shared render commands and input. Measure memory, startup, binary size, idle CPU and frame time on real systems before optimization.
+5. Swift + Metal iOS and Kotlin Android hosts with shared Rust runtime; touch, lifecycle, storage, accessibility, packaged exports and offline tests.
+6. Optional Axum/ConnectRPC/SQLite services for cloud sync and future collaboration; retain local-first behavior.
+7. Authoring polish, packaging/security/license reviews, reproducible benchmark matrix and release verification.
+
+Milestones are independently testable and may be refined as development reveals real needs.
