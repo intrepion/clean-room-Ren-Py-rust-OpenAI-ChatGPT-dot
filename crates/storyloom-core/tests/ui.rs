@@ -47,3 +47,24 @@ fn ui_commands_validate_and_default_to_classic() {
     assert_eq!(Theme::Rose.as_str(), "rose");
     assert!(Story::parse("scene start|room\ntheme classic\nend").is_ok());
 }
+
+#[test]
+fn panel_placement_replays_and_invalid_placement_is_rejected() {
+    use storyloom_core::PanelPlacement;
+    let source = "scene start|room\npanel top\nsay A|Top.\npanel bottom\nsay A|Bottom.\nend";
+    let mut e = Engine::new(Story::parse(source).unwrap()).unwrap();
+    assert_eq!(e.panel(), PanelPlacement::Top);
+    assert_eq!(e.panel().as_str(), "top");
+    e.apply(Action::Advance).unwrap();
+    assert_eq!(e.panel(), PanelPlacement::Bottom);
+    assert_eq!(e.panel().as_str(), "bottom");
+    e.rollback().unwrap();
+    assert_eq!(e.panel(), PanelPlacement::Top);
+    assert!(Story::parse("scene start|room\npanel middle\nend").is_err());
+    assert_eq!(
+        Engine::new(Story::parse("scene start|room\nend").unwrap())
+            .unwrap()
+            .panel(),
+        PanelPlacement::Bottom
+    );
+}

@@ -17,6 +17,7 @@
 | hide | character | Removes the character if present |
 | translate | locale, original text, translated text | Declares a language catalog entry; fallback to original, never changes choice IDs or replay |
 | theme | classic, midnight, rose | Sets the persistent portable dialogue/menu palette |
+| panel | top or bottom | Sets the persistent dialogue/choice panel position |
 | screen | title, prompt | Custom heading and prompt for the next choice interaction (80/320 UTF-8 bytes) |
 | transform | character, x%, y%, scale%, opacity% | Applies integer stage-relative placement and appearance to a visible sprite; show resets it |
 | transition | cut, fade, dissolve or slide; optional duration ms | Sets a bounded 0–2000 ms host animation hint for the next interaction |
@@ -44,3 +45,7 @@ The core and CLI have no third-party Rust dependencies. WASM exports bounded inp
 The editor tracks a named draft independently from the active playthrough. Projects are versioned JSON containing title, ordered files, and selected file. Up to 128 files are combined deterministically using LF separators. Files are never interpreted as filesystem paths. Parser line diagnostics map to the originating file. Drafts persist independently, including malformed source, and validation does not change the active story. The read-only inspector shows stable speaker/background lists and journal-dependent variables. A checkpoint contains exact playable source and SL1 journal; strict import matches active source and the Rust engine validates the journal. Resuming a local save restores its original source without overwriting an edited draft. See ADR 0002.
 
 Presentation and asset mappings: see [ADR 0003](adr/0003-stage-and-assets.md). Sprite placement, history and transition hints reconstruct from the exact same SL1 journal; PNG assets are separately bundled by the host.
+
+### Standalone bundles
+
+The export tool takes a bounded project snapshot, validates it through the shared project parser and runtime, and builds a distinct static directory. Authored strings are JSON text, not script or HTML. A SHA-256 of the exact project bytes scopes the exported game's browser saves. The regular workbench build directory is not used or overwritten. A native archive includes the exact project next to the executable, third-party notices, and a manifest; extracted validation compares explicit loading to automatic bundled loading with an unrelated current directory. No public deployment, signing or installation occurs. Bundled story data is not encrypted or DRM-protected.

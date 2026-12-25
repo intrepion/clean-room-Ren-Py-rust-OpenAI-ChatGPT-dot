@@ -1,5 +1,16 @@
 ---
+import { readFileSync, statSync } from 'node:fs';
+import { createHash } from 'node:crypto';
 const base = import.meta.env.BASE_URL.replace(/\/?$/, '/');
+const gamePath = process.env.STORYLOOM_GAME;
+if (gamePath && (statSync(gamePath).size > 4 * 1024 * 1024 || !statSync(gamePath).isFile())) throw new Error('Invalid game project file');
+const gameBytes = gamePath ? readFileSync(gamePath) : null;
+const game = gameBytes ? JSON.parse(gameBytes.toString('utf8')) : null;
+const gameId = gameBytes ? createHash('sha256').update(gameBytes).digest('hex') : '';
+// Escape "<" before embedding in a raw-text HTML script: authored strings
+// can contain markup, but must never close the script element.
+const gameJson = game ? JSON.stringify(game).replace(/</g, '\\u003c') : '';
+
 ---
 <!doctype html>
 <html lang="en">
@@ -7,11 +18,12 @@ const base = import.meta.env.BASE_URL.replace(/\/?$/, '/');
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
 <meta name="theme-color" content="#122b32" />
-<title>Storyloom — The Glass Lantern</title>
+<title>{game ? game.title : "Storyloom — The Glass Lantern"}</title>
 <meta name="description" content="An original offline-first visual novel engine written in Rust." />
 </head>
-<body data-base={base}>
-<header><a class="brand" href={base}><span class="mark" aria-hidden="true">✦</span> Storyloom</a><span class="tag">Independent visual novel engine</span><span id="offline" class="status">Loading runtime…</span></header>
+<body data-base={base} data-game={gameId}>
+{game && <script is:inline type="application/json" id="game-project" set:html={gameJson}></script>}
+<header><a class="brand" href={base}><span class="mark" aria-hidden="true">✦</span> {game ? game.title : "Storyloom"}</a><span class="tag">{game ? "A Storyloom game" : "Independent visual novel engine"}</span><span id="offline" class="status">Loading runtime…</span></header>
 <main>
   <section class="player" aria-label="Visual novel player">
     <div id="stage" class="stage" data-scene="harbor">
@@ -79,15 +91,16 @@ const base = import.meta.env.BASE_URL.replace(/\/?$/, '/');
     </details>
     <details id="history-panel" class="history-panel"><summary>Dialogue history</summary><p class="hint">Recent accepted interactions; roll back to change earlier decisions.</p><ol id="history-list"></ol></details>
   </section>
-  <aside><div class="eyebrow">AUTHOR WORKBENCH / 01</div><h1>The story is yours.</h1><p>Follow the lantern, explore different endings, or write a scene of your own. Everything runs locally in your browser.</p>
-    <details><summary>Edit story script</summary><p class="hint">The draft and the playing story are independent. Resume a saved playthrough without replacing your draft.</p><label for="draft-title">Project title</label><input id="draft-title" type="text" maxlength="120" value="The Glass Lantern" disabled /><label for="file-select">Source file (execution order)</label><select id="file-select" disabled></select><div class="editor-actions"><button id="add-file" disabled>Add file</button><button id="move-earlier" disabled>Move earlier</button><button id="move-later" disabled>Move later</button><button id="remove-file" disabled>Remove file</button></div><label for="file-name">File name</label><div class="editor-actions"><input id="file-name" type="text" maxlength="64" disabled /><button id="rename-file" disabled>Rename</button></div><label for="script">Storyloom source</label><textarea id="script" spellcheck="false" rows="15" disabled></textarea><div class="editor-actions"><button id="run" class="primary" disabled>Run current draft</button><button id="validate-draft" disabled>Validate draft</button><button id="sample" disabled>Restore sample</button><button id="restore-previous-draft" disabled>Restore previous draft</button></div><div class="editor-actions"><button id="export-project" disabled>Export project</button><label class="file-control" for="import-project">Import project<input type="file" id="import-project" accept=".json,application/json" disabled /></label></div><details id="assets-panel"><summary>Image assets</summary><p class="hint">Import PNG backgrounds and sprites, or local PCM WAV music, sounds and voice. They stay in your draft until you run it.</p><label for="asset-kind">Asset type</label><select id="asset-kind" disabled><option value="background">Background</option><option value="sprite">Sprite</option><option value="audio">Audio (PCM WAV)</option></select><label for="asset-id">Background, character or audio ID</label><input id="asset-id" maxlength="64" type="text" placeholder="harbor" disabled /><label for="asset-pose">Sprite pose (leave blank for backgrounds and audio)</label><input id="asset-pose" maxlength="64" type="text" placeholder="neutral" disabled /><label class="file-control" for="asset-file">Import or replace media<input type="file" id="asset-file" accept="image/png,.png" disabled /></label><ul id="asset-list"></ul></details><p id="draft-status" role="status" class="notice">Draft loading…</p><p class="hint">Commands: scene, say, choice, set, when, add, when-num, roll, go, show, hide, transform, transition, play, stop, theme, screen, translate, end. Fields are separated by pipes.</p></details>
-    <details><summary>Reading preferences</summary><label for="story-language">Story language</label><select id="story-language" disabled><option value="default">Original</option></select><label for="text-speed">Text speed</label><select id="text-speed" disabled><option value="instant">Instant</option><option value="readable">Readable</option><option value="slow">Slow</option></select><p class="hint">Continue reveals the full current line before advancing. Reduced-motion preference always reveals text immediately.</p></details><details><summary>Inspect playing story</summary><h2 class="eyebrow">Speakers</h2><ul id="inspect-speakers"></ul><h2 class="eyebrow">Background identifiers</h2><ul id="inspect-backgrounds"></ul><h2 class="eyebrow">Current variables</h2><ul id="inspect-variables"></ul></details><p class="hint">Keyboard: Enter or Space advances dialogue. Number keys select choices. Back restores the previous interaction.</p>
+  <aside><div class="eyebrow">{game ? "PLAYER / SETTINGS" : "AUTHOR WORKBENCH / 01"}</div><h1>{game ? game.title : "The story is yours."}</h1><p>{game ? "Play online or offline after the first load." : "Follow the lantern, explore different endings, or write a scene of your own. Everything runs locally in your browser."}</p>
+    <details hidden={!!game}><summary>Edit story script</summary><p class="hint">The draft and the playing story are independent. Resume a saved playthrough without replacing your draft.</p><label for="draft-title">Project title</label><input id="draft-title" type="text" maxlength="120" value="The Glass Lantern" disabled /><label for="file-select">Source file (execution order)</label><select id="file-select" disabled></select><div class="editor-actions"><button id="add-file" disabled>Add file</button><button id="move-earlier" disabled>Move earlier</button><button id="move-later" disabled>Move later</button><button id="remove-file" disabled>Remove file</button></div><label for="file-name">File name</label><div class="editor-actions"><input id="file-name" type="text" maxlength="64" disabled /><button id="rename-file" disabled>Rename</button></div><label for="script">Storyloom source</label><textarea id="script" spellcheck="false" rows="15" disabled></textarea><div class="editor-actions"><button id="run" class="primary" disabled>Run current draft</button><button id="validate-draft" disabled>Validate draft</button><button id="sample" disabled>Restore sample</button><button id="restore-previous-draft" disabled>Restore previous draft</button></div><div class="editor-actions"><button id="export-project" disabled>Export project</button><label class="file-control" for="import-project">Import project<input type="file" id="import-project" accept=".json,application/json" disabled /></label></div><details id="assets-panel"><summary>Image assets</summary><p class="hint">Import PNG backgrounds and sprites, or local PCM WAV music, sounds and voice. They stay in your draft until you run it.</p><label for="asset-kind">Asset type</label><select id="asset-kind" disabled><option value="background">Background</option><option value="sprite">Sprite</option><option value="audio">Audio (PCM WAV)</option></select><label for="asset-id">Background, character or audio ID</label><input id="asset-id" maxlength="64" type="text" placeholder="harbor" disabled /><label for="asset-pose">Sprite pose (leave blank for backgrounds and audio)</label><input id="asset-pose" maxlength="64" type="text" placeholder="neutral" disabled /><label class="file-control" for="asset-file">Import or replace media<input type="file" id="asset-file" accept="image/png,.png" disabled /></label><ul id="asset-list"></ul></details><p id="draft-status" role="status" class="notice">Draft loading…</p><p class="hint">Commands: scene, say, choice, set, when, add, when-num, roll, go, show, hide, transform, transition, play, stop, theme, panel, screen, translate, end. Fields are separated by pipes.</p></details>
+    <details><summary>Reading preferences</summary><label for="story-language">Story language</label><select id="story-language" disabled><option value="default">Original</option></select><label for="text-speed">Text speed</label><select id="text-speed" disabled><option value="instant">Instant</option><option value="readable">Readable</option><option value="slow">Slow</option></select><p class="hint">Continue reveals the full current line before advancing. Reduced-motion preference always reveals text immediately.</p></details><details hidden={!!game}><summary>Inspect playing story</summary><h2 class="eyebrow">Speakers</h2><ul id="inspect-speakers"></ul><h2 class="eyebrow">Background identifiers</h2><ul id="inspect-backgrounds"></ul><h2 class="eyebrow">Current variables</h2><ul id="inspect-variables"></ul></details><p class="hint">Keyboard: Enter or Space advances dialogue. Number keys select choices. Back restores the previous interaction.</p>
     <a href="https://github.com/intrepion/clean-room-Ren-Py-rust-OpenAI-ChatGPT-dot">Source &amp; documentation ↗</a>
   </aside>
 </main>
 <footer>STORYLOOM / A CLEAN-ROOM RUST PROJECT <span>Original text and vector scenery · No external assets</span></footer>
 <style is:global>
 :root{color-scheme:dark;--ink:#f4ede0;--muted:#9fb1aa;--paper:#eacb90;--panel:#152c32;background:#0b1c24;color:var(--ink);font-family:system-ui,sans-serif}*{box-sizing:border-box}body{margin:0}header,footer{padding:1.2rem clamp(1rem,4vw,4rem);display:flex;gap:1rem;align-items:center;border-bottom:1px solid #30434a}header .brand{font:700 1.6rem Georgia,serif;color:var(--paper);text-decoration:none}.mark{margin-right:.25rem}.tag,.status,footer,.eyebrow,.hint{font-size:.75rem;color:var(--muted);letter-spacing:.04em}.status{margin-left:auto;text-align:right}main{max-width:1550px;margin:auto;padding:clamp(1rem,4vw,4rem);display:grid;grid-template-columns:minmax(0,2.3fr) minmax(250px,1fr);gap:2rem;align-items:start}.player{min-width:0}.stage{position:relative;display:flex;align-items:flex-end;min-height:clamp(380px,49vw,650px);overflow:hidden;border:1px solid #4d6265;border-radius:16px;background:#203841;isolation:isolate}.scenery,.stage-shade{position:absolute;width:100%;height:100%;inset:0;z-index:-1}.custom-background{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;z-index:-1}.custom-sprite{width:100%;height:100%;object-fit:contain;object-position:bottom}.sprite-layer{position:absolute;inset:0;z-index:-1;pointer-events:none;overflow:hidden}.sprite{position:absolute;bottom:0;width:min(42%,320px);height:78%;display:grid;align-items:end;justify-items:center}.sprite svg{width:100%;height:100%;overflow:visible;filter:drop-shadow(0 6px 9px #131f27a0)}.sprite[data-slot=left]{left:4%}.sprite[data-slot=center]{left:50%;transform:translateX(-50%)}.sprite[data-slot=right]{right:4%}.sprite-name{position:absolute;top:4%;font-size:.7rem;letter-spacing:.12em;text-transform:uppercase;color:#f4e8d1;background:#152b32d0;border-radius:1rem;padding:.2rem .55rem;max-width:90%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.sprite:not([data-character=mira]) .coat{fill:#6d6d99}.sprite:not([data-character=mira]) .coat-shadow{fill:#484968}.sprite:not([data-character=mira]) .lapel{fill:#45475d}.sprite:not([data-character=mira]) .scarf{fill:#d5b870}.sprite:not([data-character=mira]) .hair{fill:#41323e}.sprite .mouth-smile,.sprite .mouth-thoughtful,.sprite .eyes-closed{display:none}.sprite[data-pose=smile] .mouth-neutral,.sprite[data-pose=thoughtful] .mouth-neutral,.sprite[data-pose=blink] .eyes-open{display:none}.sprite[data-pose=smile] .mouth-smile,.sprite[data-pose=thoughtful] .mouth-thoughtful,.sprite[data-pose=blink] .eyes-closed{display:block}.stage-shade{background:linear-gradient(0deg,#10222aBB,transparent 75%)}.scene-label{position:absolute;top:1rem;left:1.2rem;color:#e8d9ba;font-size:.68rem;letter-spacing:.18em}.tower-room{display:none}[data-scene=tower] .tower-room{display:block}[data-scene=tower] .pier,[data-scene=tower] .lighthouse{display:none}[data-scene=morning] .sky-top{stop-color:#6590a8}[data-scene=morning] .sky-bottom{stop-color:#f4ca92}[data-scene=morning] .sun{fill:#fff1c5}.dialogue{width:100%;margin:1.2rem;padding:1.25rem 1.5rem;background:#10242deb;border:1px solid #87a39b70;box-shadow:0 12px 40px #071d2870;border-radius:12px;min-height:170px;max-height:80%;overflow:auto}.speaker{color:var(--paper);font-weight:700;text-transform:uppercase;letter-spacing:.12em;font-size:.8rem}#line{font:clamp(1.12rem,2vw,1.5rem)/1.5 Georgia,serif;margin:.75rem 0 1rem;overflow-wrap:anywhere}.choices{display:grid;gap:.6rem}button{font:inherit;cursor:pointer;border:1px solid #607774;border-radius:7px;padding:.65rem 1rem;color:var(--ink);background:#203941;min-height:44px}button:hover:not(:disabled){border-color:var(--paper);background:#314b50}button:focus-visible,a:focus-visible,textarea:focus-visible,input:focus-visible,summary:focus-visible{outline:3px solid var(--paper);outline-offset:3px}button:disabled{opacity:.45;cursor:default}.primary{background:#eacb90;color:#182a30;border-color:#eacb90;font-weight:700}.primary:hover:not(:disabled){background:#ffdfa4}.controls,.editor-actions{display:flex;gap:.6rem;flex-wrap:wrap;margin-top:1rem}.portable-controls{display:flex;flex-wrap:wrap;gap:.6rem;align-items:center;margin-top:.6rem}.file-control{color:var(--paper);margin:0;display:grid;gap:.3rem;max-width:100%;overflow-wrap:anywhere}.file-control input{max-width:100%;font-size:.75rem;color:var(--muted)}#draft-title,#file-name,#file-select,#text-speed,#asset-kind,#asset-id,#asset-pose,#story-language{width:100%;font:inherit;background:#0d212b;color:var(--ink);border:1px solid #607774;padding:.65rem;border-radius:6px}.sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}.history-panel{border:1px solid #32484b;border-radius:10px;padding:1rem;background:var(--panel)}#history-list{max-height:18rem;overflow:auto;padding-left:1.6rem}#history-list li{line-height:1.5;margin:.6rem 0;overflow-wrap:anywhere}.notice{min-height:1.4em;color:var(--paper);font-size:.9rem;overflow-wrap:anywhere}aside{background:var(--panel);border:1px solid #32484b;border-radius:14px;padding:1.5rem}h1{font:normal 2.5rem/1.08 Georgia,serif;margin:.8rem 0;color:var(--paper)}aside p{line-height:1.6}details{border-top:1px solid #40565a;margin-top:1.4rem;padding-top:1rem}summary{cursor:pointer;color:var(--paper);font-weight:600}label{display:block;margin:1rem 0 .5rem;font-size:.85rem}textarea{width:100%;font:13px/1.5 monospace;background:#0d212b;color:var(--ink);border:1px solid #607774;padding:.8rem;border-radius:6px;resize:vertical}a{color:var(--paper)}footer{justify-content:space-between;border-top:1px solid #30434a;border-bottom:0}[hidden]{display:none!important}@media(max-width:800px){main{grid-template-columns:1fr;gap:1rem}.tag{display:none}.stage{min-height:440px}.dialogue{margin:.7rem;padding:1rem}.controls button{flex:1}footer{flex-direction:column;align-items:flex-start}}@media(prefers-reduced-motion:reduce){*{scroll-behavior:auto!important}}
+[data-panel=top].stage{align-items:flex-start}
 [data-theme=midnight] .dialogue{--paper:#c5d9ff;--ink:#f2f5ff;background:#101936ef;border-color:#8eacde}
 [data-theme=midnight] .dialogue button{background:#293e65;color:#f2f5ff;border-color:#9ab1dd}
 [data-theme=rose] .dialogue{--paper:#ffcbdc;--ink:#fff2f6;background:#3b1426ef;border-color:#d990ad}
@@ -98,6 +111,8 @@ import { StoryAudio, type Channel } from "../lib/audio";
 import { ASSET_LIMIT, AUDIO_LIMIT, assetKey, encodeBytes, readAssets, setImage, verifyAssets, type Asset } from "../lib/assets";
 const $ = (id: string) => document.getElementById(id)!;
 const base = document.body.dataset.base!;
+const gameId=document.body.dataset.game||"";
+const standalone=gameId.length>0;
 const status = $('offline');
 const notice = $('notice');
 const channelNames=['music','sound','voice'] as const;
@@ -111,7 +126,7 @@ const draftTitle = $('draft-title') as HTMLInputElement;
 const draftStatus = $('draft-status');
 const speedSelect = $('text-speed') as HTMLSelectElement;
 const historyPanel = $('history-panel') as HTMLDetailsElement;
-const speedKey='storyloom-v1-text-speed';
+const speedKey='storyloom-v1-text-speed'+(standalone?'-'+gameId:'');
 let typingText:string|null=null,typingFrame=0;
 const fileSelect = $('file-select') as HTMLSelectElement;
 const fileName = $('file-name') as HTMLInputElement;
@@ -147,7 +162,7 @@ function render(output:string,forward=false) {
  const focused=document.activeElement,oldChoices=$('choices');
  const playerFocus=focused===next||focused===back||oldChoices.contains(focused);
  const [kind, scene, rollback, ...details]=output.split('\n');
- const [theme,title,prompt]=call(15).split('\n');
+ const [theme,title,prompt,panel]=call(15).split('\n');
  const [locale,...locales]=call(16).split('\n');
  const language=$('story-language') as HTMLSelectElement;
  if(Array.from(language.options).map(option=>option.value).join('|')!==locales.join('|')){
@@ -155,6 +170,7 @@ function render(output:string,forward=false) {
  }
  language.value=locale;language.disabled=locales.length<=1;
  $('stage').dataset.theme=theme;
+ $('stage').dataset.panel=panel;
  $('stage').dataset.scene=scene;
  $('scene-label').textContent='STORYLOOM · '+scene.toUpperCase();
  $('speaker').textContent=kind==='dialogue'?details[0]:kind==='choices'?(title||'YOUR CHOICE'):'THE END';
@@ -166,7 +182,7 @@ function render(output:string,forward=false) {
   const target=kind==='choices'?choices.querySelector('button'):kind==='dialogue'?next:back.disabled?$('restart'):back;
   (target as HTMLButtonElement|null)?.focus({preventScroll:true});
  }
- updateInspector();
+ if(!standalone)updateInspector();
  updateStageVisual(forward);
  audio.sync(call(13),activeAssets,forward);
  if(historyPanel.open)updateHistory();
@@ -303,6 +319,7 @@ function readCheckpoint(data:unknown,requireFormat=false):Checkpoint{
  return {format:checkpointFormat,source:p.source,save:p.save,assets:readAssets(p.assets)};
 }
 function draftPersist(message='Draft saved on this device.'){
+ if(standalone)return;
  try{const data=project();if(encoder.encode(combinedSource(data.files)).length>SOURCE_LIMIT)throw new Error("Project source exceeds size limit.");localStorage.setItem(draftKey,JSON.stringify(data));draftStatus.textContent=message;}
  catch(e){draftStatus.textContent='Draft not saved: '+String(e);}
 }
@@ -328,7 +345,7 @@ function restorePreviousDraft(){
  if(!previousDraft)return;
  replaceDraft(previousDraft,'Previous draft restored; playthrough unchanged.');
 }
-function draftAction(work:()=>void){try{work();}catch(e){draftStatus.textContent=diagnostic(e,draftFiles);}}
+function draftAction(work:()=>void){if(standalone)return;try{work();}catch(e){draftStatus.textContent=diagnostic(e,draftFiles);}}
 function download(name:string,data:Project|Checkpoint){
  const url=URL.createObjectURL(new Blob([JSON.stringify(data,null,2)+'\n'],{type:'application/json'}));
  const a=document.createElement('a');a.href=url;a.download=name;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1000);
@@ -341,25 +358,33 @@ async function readFile(input:HTMLInputElement):Promise<unknown>{
 function resume(data:Checkpoint){
  const view=call(9,0,data.source+'\0'+data.save);active=data.source;activeAssets=data.assets.map(a=>({...a}));render(view);
 }
-const saveKey='storyloom-v1-save';
+const saveKey='storyloom-v1-save'+(standalone?'-'+gameId:'');
 async function init(){
- const [wasm,story] = await Promise.all([fetch(base+'generated/runtime.wasm'),fetch(base+'generated/sample.loom')]);
- if(!wasm.ok||!story.ok)throw new Error('Runtime assets unavailable.');
+ const [wasm,story] = await Promise.all([fetch(base+'generated/runtime.wasm'),standalone?Promise.resolve(null):fetch(base+'generated/sample.loom')]);
+ if(!wasm.ok||story&&!story.ok)throw new Error('Runtime assets unavailable.');
  const instance=await WebAssembly.instantiate(await wasm.arrayBuffer(),{});
- runtime=instance.instance.exports as unknown as Runtime;sample=await story.text();
+ runtime=instance.instance.exports as unknown as Runtime;if(story)sample=await story.text();
  try{const speed=localStorage.getItem(speedKey);if(speed==='instant'||speed==='readable'||speed==='slow')speedSelect.value=speed;}catch{}
  speedSelect.disabled=false;audioToggle.disabled=false;
+ if(standalone){
+  const data=readProject(JSON.parse($('game-project').textContent||''));
+  await verifyAssets(data.assets);activate(combinedSource(data.files),data.assets);
+  for(const id of ['save','load','restart','export-checkpoint'])($(id) as HTMLButtonElement).disabled=false;
+  checkpointFile.disabled=false;
+ }else{
  activate(sample);setDraft(sampleProject());
  try{const raw=localStorage.getItem(draftKey);if(raw){const data=readProject(JSON.parse(raw));await verifyAssets(data.assets);setDraft(data);}draftStatus.textContent='Draft ready.';}catch{draftStatus.textContent='Stored draft could not be opened; export any edits before leaving.';}
  try{const raw=localStorage.getItem(draftBackupKey);if(raw){const saved=readProject(JSON.parse(raw));await verifyAssets(saved.assets);previousDraft=saved;($('restore-previous-draft') as HTMLButtonElement).disabled=false;}}catch{}
- buttons.slice(2).forEach(b=>b.disabled=false);[script,draftTitle,projectFile,checkpointFile,fileSelect,fileName,assetKind,assetId,assetPose,assetFile].forEach(x=>x.disabled=false);displayFiles();status.textContent='Local runtime ready';
+ buttons.slice(2).forEach(b=>b.disabled=false);[script,draftTitle,projectFile,checkpointFile,fileSelect,fileName,assetKind,assetId,assetPose,assetFile].forEach(x=>x.disabled=false);displayFiles();
+ }
+ status.textContent='Local runtime ready';
  if('serviceWorker' in navigator){try{await navigator.serviceWorker.register(base+'sw.js',{scope:base});await navigator.serviceWorker.ready;status.textContent='Offline ready';}catch{status.textContent='Local runtime ready';}}
 }
 speedSelect.addEventListener('change',()=>{finishTyping();try{localStorage.setItem(speedKey,speedSelect.value);}catch{notice.textContent='Reading preference could not be saved.';}});
 historyPanel.addEventListener('toggle',()=>{if(runtime&&historyPanel.open)perform(updateHistory);});
 next.addEventListener('click',()=>act(1));back.addEventListener('click',()=>act(3));$('restart').addEventListener('click',()=>act(6));
 $('save').addEventListener('click',()=>perform(()=>{localStorage.setItem(saveKey,JSON.stringify({format:checkpointFormat,source:active,save:call(4),assets:activeAssets}));notice.textContent='Saved playthrough on this device.';}));
-$('load').addEventListener('click',async()=>{try{const raw=localStorage.getItem(saveKey);if(!raw)throw new Error('No saved story yet.');const data=readCheckpoint(JSON.parse(raw));await verifyAssets(data.assets);resume(data);notice.textContent='Saved playthrough restored; draft unchanged.';}catch(e){notice.textContent=String(e);}});
+$('load').addEventListener('click',async()=>{try{const raw=localStorage.getItem(saveKey);if(!raw)throw new Error('No saved story yet.');const data=readCheckpoint(JSON.parse(raw));await verifyAssets(data.assets);if(standalone&&(data.source!==active||JSON.stringify(data.assets)!==JSON.stringify(activeAssets)))throw new Error('Checkpoint does not match exported game revision or assets.');resume(data);notice.textContent=standalone?'Saved playthrough restored.':'Saved playthrough restored; draft unchanged.';}catch(e){notice.textContent=String(e);}});
 script.addEventListener('input',()=>{currentFile().source=script.value;draftPersist();});draftTitle.addEventListener('input',()=>draftPersist());
 fileSelect.addEventListener('change',()=>{activeFile=fileSelect.value;displayFiles();draftPersist();});
 $('add-file').addEventListener('click',()=>draftAction(()=>{if(draftFiles.length>=PROJECT_FILE_COUNT)throw new Error('Project file limit reached.');let i=2;while(draftFiles.some(f=>f.name.toLowerCase()==='scene-'+i+'.loom'))i++;activeFile='scene-'+i+'.loom';draftFiles.push({name:activeFile,source:''});displayFiles();draftPersist();}));
@@ -367,15 +392,15 @@ $('rename-file').addEventListener('click',()=>draftAction(()=>{const name=fileNa
 $('move-earlier').addEventListener('click',()=>moveFile(-1));$('move-later').addEventListener('click',()=>moveFile(1));
 $('remove-file').addEventListener('click',()=>{if(draftFiles.length<=1||!confirm('Remove '+activeFile+' from the draft?'))return;draftFiles=draftFiles.filter(f=>f.name!==activeFile);activeFile=draftFiles[0].name;displayFiles();draftPersist();});
 $('validate-draft').addEventListener('click',()=>draftAction(()=>{call(8,0,combinedSource(readProject(project()).files));draftStatus.textContent='Draft is valid.';}));
-$('run').addEventListener('click',()=>perform(()=>{try{const data=readProject(project());activate(combinedSource(data.files),data.assets);}catch(e){throw new Error(diagnostic(e,draftFiles));}draftPersist('Draft saved. Playing current draft.');notice.textContent='Story validated.';}));
-$('sample').addEventListener('click',()=>perform(()=>{replaceDraft(sampleProject(),'Sample draft restored.');activate(sample);notice.textContent='Sample restored.';}));
+$('run').addEventListener('click',()=>perform(()=>{if(standalone)return;try{const data=readProject(project());activate(combinedSource(data.files),data.assets);}catch(e){throw new Error(diagnostic(e,draftFiles));}draftPersist('Draft saved. Playing current draft.');notice.textContent='Story validated.';}));
+$('sample').addEventListener('click',()=>perform(()=>{if(standalone)return;replaceDraft(sampleProject(),'Sample draft restored.');activate(sample);notice.textContent='Sample restored.';}));
 $('restore-previous-draft').addEventListener('click',()=>draftAction(restorePreviousDraft));
 $('export-project').addEventListener('click',()=>draftAction(()=>{download('storyloom-project.json',readProject(project()));draftStatus.textContent='Project exported.';}));
-projectFile.addEventListener('change',async()=>{try{const parsed=readProject(await readFile(projectFile));await verifyAssets(parsed.assets);replaceDraft(parsed,'Project imported; current playthrough unchanged.');}catch(e){draftStatus.textContent=String(e);}});
+projectFile.addEventListener('change',async()=>{if(standalone)return;try{const parsed=readProject(await readFile(projectFile));await verifyAssets(parsed.assets);replaceDraft(parsed,'Project imported; current playthrough unchanged.');}catch(e){draftStatus.textContent=String(e);}});
 $('export-checkpoint').addEventListener('click',()=>perform(()=>{download('storyloom-checkpoint.json',{format:checkpointFormat,source:active,save:call(4),assets:activeAssets});notice.textContent='Checkpoint exported.';}));
 checkpointFile.addEventListener('change',async()=>{try{const data=readCheckpoint(await readFile(checkpointFile),true);if(data.source!==active||JSON.stringify(data.assets)!==JSON.stringify(activeAssets))throw new Error('Checkpoint does not match current story revision or assets.');render(call(5,0,data.save));notice.textContent='Checkpoint imported; draft unchanged.';}catch(e){notice.textContent=String(e);}});
 assetKind.addEventListener('change',()=>{assetFile.accept=assetKind.value==='audio'?'audio/wav,.wav':'image/png,.png';});
-assetFile.addEventListener('change',async()=>{const file=assetFile.files?.[0];assetFile.value='';if(!file)return;try{
+assetFile.addEventListener('change',async()=>{if(standalone)return;const file=assetFile.files?.[0];assetFile.value='';if(!file)return;try{
  const kind=assetKind.value as Asset['kind'],id=assetId.value.trim(),pose=kind==='sprite'?assetPose.value.trim():'';
  if(file.size>(kind==='audio'?AUDIO_LIMIT:ASSET_LIMIT))throw new Error('Media exceeds file size limit.');
  const asset={kind,id,pose,data:encodeBytes(new Uint8Array(await file.arrayBuffer()))};

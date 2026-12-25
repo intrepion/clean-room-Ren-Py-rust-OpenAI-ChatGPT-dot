@@ -183,8 +183,12 @@ impl Bridge {
             15 => {
                 let engine = self.engine.as_ref().ok_or("no story loaded")?;
                 let (title, prompt) = engine.screen().unwrap_or(("", ""));
-                self.output =
-                    format!("{}\n{title}\n{prompt}", engine.theme().as_str()).into_bytes();
+                self.output = format!(
+                    "{}\n{title}\n{prompt}\n{}",
+                    engine.theme().as_str(),
+                    engine.panel().as_str()
+                )
+                .into_bytes();
                 return Ok(());
             }
             16 => {
@@ -441,13 +445,13 @@ mod tests {
         b.input = b"scene start|room\ntheme midnight\nscreen Title|Prompt\nchoice Play|story\nscene story|room\ntheme rose\nend".to_vec();
         b.execute(0, 0).unwrap();
         b.execute(15, 0).unwrap();
-        assert_eq!(b.output, b"midnight\nTitle\nPrompt");
+        assert_eq!(b.output, b"midnight\nTitle\nPrompt\nbottom");
         b.execute(2, 0).unwrap();
         b.execute(15, 0).unwrap();
-        assert_eq!(b.output, b"rose\n\n");
+        assert_eq!(b.output, b"rose\n\n\nbottom");
         b.execute(3, 0).unwrap();
         b.execute(15, 0).unwrap();
-        assert_eq!(b.output, b"midnight\nTitle\nPrompt");
+        assert_eq!(b.output, b"midnight\nTitle\nPrompt\nbottom");
     }
     #[test]
     fn locale_wire_is_presentation_only() {

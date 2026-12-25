@@ -36,6 +36,8 @@ private fun boundedRead(stream: InputStream): ByteArray {
 class StoryActivity : Activity() {
     private lateinit var engine: NativeEngine
     private lateinit var saveFile: AtomicFile
+    private lateinit var root: LinearLayout
+    private lateinit var scroll: ScrollView
     private lateinit var stage: StageView
     private lateinit var story: LinearLayout
     private lateinit var status: TextView
@@ -55,11 +57,11 @@ class StoryActivity : Activity() {
         super.onCreate(savedInstanceState)
         engine = NativeEngine()
         saveFile = AtomicFile(File(filesDir, "storyloom-checkpoint.json"))
-        val root = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setPadding(dp(16), dp(16), dp(16), dp(16)) }
+        root = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setPadding(dp(16), dp(16), dp(16), dp(16)) }
         root.addView(TextView(this).apply { text = "Storyloom"; textSize = 22f })
         stage = StageView(this).apply { importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO }
         root.addView(stage, LinearLayout.LayoutParams(-1, dp(220)))
-        val scroll = ScrollView(this)
+        scroll = ScrollView(this)
         story = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
         scroll.addView(story)
         root.addView(scroll, LinearLayout.LayoutParams(-1, 0, 1f))
@@ -147,6 +149,13 @@ class StoryActivity : Activity() {
     }
     private fun render(value: JSONObject) {
         latest = value
+        val storyFirst = value.getString("panel") == "top"
+        val desiredStageIndex = if (storyFirst) 2 else 1
+        if (root.indexOfChild(stage) != desiredStageIndex) {
+            val params = stage.layoutParams
+            root.removeView(stage)
+            root.addView(stage, desiredStageIndex, params)
+        }
         stage.update(value, engine)
         story.removeAllViews()
         val theme = value.getString("theme")

@@ -32,6 +32,7 @@ jobs:
       - run: python3 scripts/test-package-native.py
       - run: python3 scripts/package-native.py --component cli
       - run: python3 scripts/package-native.py --component desktop
+      - run: python3 scripts/package-native.py --component desktop --project examples/standalone-project.json
       - run: python3 scripts/package-native.py --component sync
       - if: runner.os == 'Linux'
         run: |
@@ -92,6 +93,13 @@ jobs:
         working-directory: web
         env:
           STORYLOOM_BASE: /clean-room-Ren-Py-rust-OpenAI-ChatGPT-dot/
+      - run: python3 -B -m unittest discover -s scripts -p test_export_web_game.py
+      - run: python3 scripts/export-web-game.py --project examples/standalone-project.json --out target/exported-game --base /story/
+      - run: npx playwright test -c playwright-export.config.mjs
+        working-directory: web
+        env:
+          STORYLOOM_BASE: /story/
+          STORYLOOM_OUT_DIR: ${{ github.workspace }}/target/exported-game
       - run: wc -c web/dist/generated/runtime.wasm
       - uses: actions/upload-pages-artifact@184611a949513b20f61dfa428290541c8711cfdf # v5.0.1
         if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'

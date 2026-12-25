@@ -257,3 +257,34 @@ fn desktop_language_changes_labels_not_hit_targets() {
     assert_eq!(host.cycle_locale(), "default");
     fs::remove_file(save).unwrap();
 }
+
+#[test]
+fn authored_top_panel_moves_hit_targets_not_global_controls() {
+    let h = Host::new("scene start|room\npanel top\nsay A|Top.\nend").unwrap();
+    let classic = Layout::for_view(h.engine().view());
+    let top = Layout::for_engine(h.engine());
+    assert_eq!(top.panel.y, 16.);
+    let a = top
+        .buttons
+        .iter()
+        .find(|b| b.command == Command::Advance)
+        .unwrap();
+    assert_eq!(
+        top.hit(a.rect.x + 1., a.rect.y + 1.),
+        Some(Command::Advance)
+    );
+    assert_eq!(classic.buttons[0].rect, top.buttons[0].rect);
+    let menu =
+        Host::new("scene start|room\npanel top\nchoice Go|end\nscene end|room\nend").unwrap();
+    let choices = Layout::for_engine(menu.engine());
+    assert_eq!(choices.panel.y, 95.);
+    let a = choices
+        .buttons
+        .iter()
+        .find(|b| b.command == Command::Choose(0))
+        .unwrap();
+    assert_eq!(
+        choices.hit(a.rect.x + 1., a.rect.y + 1.),
+        Some(Command::Choose(0))
+    );
+}

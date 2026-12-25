@@ -16,6 +16,7 @@ struct AudioCues: Decodable, Equatable {
 struct StoryState: Decodable, Equatable {
     let locale: String
     let locales: [String]
+    let panel: String
     let theme: String
     let screenTitle: String
     let screenPrompt: String

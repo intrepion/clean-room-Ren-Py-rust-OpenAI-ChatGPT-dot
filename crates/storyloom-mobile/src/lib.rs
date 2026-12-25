@@ -46,7 +46,7 @@ impl Loaded {
             .collect::<Vec<_>>();
         let audio = self.engine.audio();
         let (title, prompt) = self.engine.screen().unwrap_or(("", ""));
-        json!({"locale":self.engine.locale(),"locales":self.engine.locales(),"theme":self.engine.theme().as_str(),"screenTitle":title,"screenPrompt":prompt,"audio":{"music":audio.music,"sound":audio.sound,"voice":audio.voice},"kind":kind,"speaker":speaker,"text":text,"choices":choices,
+        json!({"locale":self.engine.locale(),"locales":self.engine.locales(),"theme":self.engine.theme().as_str(),"panel":self.engine.panel().as_str(),"screenTitle":title,"screenPrompt":prompt,"audio":{"music":audio.music,"sound":audio.sound,"voice":audio.voice},"kind":kind,"speaker":speaker,"text":text,"choices":choices,
             "background":self.engine.background(),"canRollback":self.engine.can_rollback(),
             "transition":self.engine.transition().as_str(),"transitionDurationMs":self.engine.transition_duration_ms(),"sprites":sprites,
             "assetKeys":self.assets.iter().map(Asset::key).collect::<Vec<_>>()})
