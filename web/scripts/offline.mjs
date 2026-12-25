@@ -27,7 +27,16 @@ self.addEventListener('fetch', event => {
  event.respondWith(caches.open(cacheName).then(async cache => {
    const hit = await cache.match(event.request);
    if(hit) return hit;
-   if(event.request.mode === 'navigate') return (await cache.match('./index.html')) || fetch(event.request);
+   if(event.request.mode === 'navigate') {
+     // A directory URL and its index.html are the same static page. Resolve
+     // the selected sample rather than falling back to the workbench offline.
+     if(url.pathname.endsWith('/')) {
+       const page = new URL(url.pathname + 'index.html', url.origin);
+       const document = await cache.match(page.href);
+       if(document) return document;
+     }
+     return (await cache.match('./index.html')) || fetch(event.request);
+   }
    return fetch(event.request);
  }));
 });

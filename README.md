@@ -2,9 +2,34 @@
 
 An original clean-room visual novel engine inspired by the experience of creating and playing branching stories in Ren’Py, not a port or a compatibility layer.
 
-**[Play The Glass Lantern on GitHub Pages](https://intrepion.github.io/clean-room-Ren-Py-rust-OpenAI-ChatGPT-dot/)** (available after the first successful Pages deployment).
+**[Play The Glass Lantern / author workbench](https://intrepion.github.io/clean-room-Ren-Py-rust-OpenAI-ChatGPT-dot/)** · **[Play The Winter Signal](https://intrepion.github.io/clean-room-Ren-Py-rust-OpenAI-ChatGPT-dot/samples/winter-signal/)** (20–30 minutes per route).
 
 Storyloom starts with a small deterministic Rust interpreter and an offline-first browser player. Write dialogue and branching choices across multiple ordered source files, validate scripts with file/line diagnostics, inspect story metadata and variables, export/import project and checkpoint JSON, and save or roll back without overwriting your draft. Stage characters in three slots with pose and transition hints, map your own bounded PNG artwork to backgrounds and sprites, and choose a reading speed or revisit dialogue history.
+
+## Full-length sample: The Winter Signal
+
+An original winter railway mystery in four chapters. Ada Vale returns to a
+closed station and must decide how to preserve its disputed history. Three
+endings are affected by relationships, inventory, documentary evidence, and
+a two-part signal exercise with deterministic chance. The sample includes
+six original backgrounds, three characters in seven sprite poses, scene
+transitions, sprite transforms, changing menu themes and panel positions,
+an optional original winter soundscape and four sound effects, and a
+Spanish (Mexico) preview of the opening, choices, and endings. The complete
+story is English; untranslated dialogue falls back to English. There is no
+full voice track. The railway board is a fictional disconnected teaching
+model, not a real-world railway procedure.
+
+Play it independently from The Glass Lantern; each player has its own
+saved-playthrough slot, and the sample works offline after first load.
+Use the editable project link on either public player to download the
+portable JSON and import it into the workbench, native desktop or mobile
+player. Its source and regenerable original graphics/audio are under
+[examples/winter-signal](examples/winter-signal/README.md).
+The shared-runtime test exhaustively reaches all 384 non-looping choice
+paths, 4,414–4,575 dialogue words and 127–132 interactions per path. At
+160–220 words/minute plus choices, 20–30 minutes is an estimate, not a
+measured human playthrough time.
 
 ## Presentation
 
@@ -65,7 +90,7 @@ Extract and launch the included executable with its `storyloom-game.json` beside
 
 ## Audio playback
 
-Story authors can import original or licensed local canonical PCM16 WAV files (mono/stereo, 8–48 kHz, 44-byte header without metadata chunks). In the browser choose Audio (PCM WAV) in the asset workbench; assign an ID, then write `play music|theme`, `play sound|bell`, `play voice|line-one`, or `stop music`. Audio ships inside portable project/checkpoint JSON; use the explicit audio enable control (desktop M). Music loops; effects and voice are one-interaction cues, with one-shot replays suppressed on rollback, save restore and enabling audio. Browser channel volumes are independent. Native players use fixed channel levels (music/effects 70%, voice 100%) and stop on loss of focus/background. Missing assets or devices do not prevent story progression. Maximum 1 MiB per WAV, 2 MiB audio total, with a 4 MiB portable JSON cap; large media libraries and compressed formats are not yet supported. Browser writes can fail at storage quota; export files to preserve your work. Desktop playback uses playback-only rodio; Linux builds require ALSA development headers. No external audio assets are included.
+Story authors can import original or licensed local canonical PCM16 WAV files (mono/stereo, 8–48 kHz, 44-byte header without metadata chunks). In the browser choose Audio (PCM WAV) in the asset workbench; assign an ID, then write `play music|theme`, `play sound|bell`, `play voice|line-one`, or `stop music`. Audio ships inside portable project/checkpoint JSON; use the explicit audio enable control (desktop M). Music loops; effects and voice are one-interaction cues, with one-shot replays suppressed on rollback, save restore and enabling audio. Browser channel volumes are independent. Native players use fixed channel levels (music/effects 70%, voice 100%) and stop on loss of focus/background. Missing assets or devices do not prevent story progression. Maximum 1 MiB per WAV, 2 MiB audio total, with a 4 MiB portable JSON cap; large media libraries and compressed formats are not yet supported. Browser writes can fail at storage quota; export files to preserve your work. Desktop playback uses playback-only rodio; Linux builds require ALSA development headers. No externally sourced audio assets are included; the full-length sample includes original synthesized ambience and effects.
 
 ## Run locally
 

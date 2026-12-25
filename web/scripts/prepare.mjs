@@ -1,6 +1,11 @@
 import { execFileSync } from 'node:child_process';
-import { mkdir, copyFile } from 'node:fs/promises';
+import {buildProject} from '../../examples/winter-signal/build-project.mjs';
+import { mkdir, copyFile, rm, writeFile } from 'node:fs/promises';
 execFileSync('cargo', ['build','--locked','--release','--target','wasm32-unknown-unknown','-p','storyloom-wasm'], {cwd:'..',stdio:'inherit'});
 await mkdir('public/generated',{recursive:true});
 await copyFile('../target/wasm32-unknown-unknown/release/storyloom_wasm.wasm','public/generated/runtime.wasm');
 await copyFile('../examples/glass-lantern-stage.loom','public/generated/sample.loom');
+// Only the public workbench build includes the original full-length sample.
+const winter='public/generated/winter-signal.json';
+if(process.env.STORYLOOM_GAME) await rm(winter,{force:true});
+else await writeFile(winter,buildProject());

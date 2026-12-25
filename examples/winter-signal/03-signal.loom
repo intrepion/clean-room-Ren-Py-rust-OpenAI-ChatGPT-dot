@@ -1,0 +1,125 @@
+# Chapter three: a bounded inventory and deterministic chance minigame.
+scene shed_entry|shed
+hide eli
+show nessa|neutral|left
+show eli|neutral|right
+transition slide|500
+theme midnight
+say Narrator|The signal house is attached to the station by a short covered walkway. It is smaller than the photographs suggest. Inside, the training board is fixed to a stand beneath a row of tools. The original wires to the outdoor signals are long since removed. Instead, three tiny colored lamps sit in a circuit that runs from a school science battery.
+say Eli|Right. This is a demonstration, not an operating signal. The old mechanical interlock is represented by these wooden blocks. We can show the order of lights and tell the story of the log. Nobody is going near the railway track.
+say Nessa|It was always my favorite lesson. When apprentices understood that one light was waiting for another, they stopped treating the red lamp as a personal insult.
+say Narrator|She lifts a cloth from the demonstration board. Three small circles face you. Above the circles somebody has painted a silver star, another silver star, and a yellow sun. The letters ATTEND, WAIT, ACCEPT are written underneath in a child's careful capitals. The paint is chipped around the screws.
+say Ada|My aunt made this, didn't she?
+say Nessa|She painted it. The apprentices made the board. She used to tell them that a rule was worth learning if it explained who the rule protected. They used to groan when she said it, and then repeat the exact phrase to the next group a year later.
+say Narrator|On the board's back is a tiny paper pocket. It holds several little diagrams, and a list of the names of the people who repaired it. The last name is your aunt's. She repaired things long after the station stopped accepting trains. She had decided that the skills were worth preserving even if the jobs had disappeared.
+say Eli|The board has two positions for the brass pieces. When we have enough pieces it will run the full lamp sequence. If it has only one, we can still try a partial sequence. Either way, showing the limitations honestly is better than making a spectacle.
+when-num pins|ge|2|full_kit
+go partial_kit
+scene full_kit|shed
+say Ada|I have both pieces. One from the clock, one from the tray. Here.
+say Narrator|You place the two brass disks beside each other. They almost match, except for the scratched initials and a little crescent worn into the second disk. Eli checks their fit and gives you an approving nod.
+go kit_menu
+scene partial_kit|shed
+say Ada|I only have the first disk. I looked for the dispatch slip instead of the hardware.
+say Nessa|That was a reasonable decision. We can make a place for a loose piece without pretending we found the original.
+say Eli|There is a spare demonstration token in this tin, but it's rough. We can use it for the exercise or keep the evidence pieces separate and do the shorter demonstration.
+go kit_menu
+scene kit_menu|shed
+screen Assemble the winter board|Choose how to spend your time. A careful test may cost a piece but can earn a stronger signal.
+choice Fit the pieces and test the board.|assemble
+choice Preserve the pieces and document the original board.|preserve
+scene assemble|shed
+when-num pins|ge|2|assemble_two
+go assemble_one
+scene assemble_two|shed
+add pins|-1
+add signal|2
+play sound|click
+say Narrator|You use one disk in the demonstration socket and keep the other in its envelope. Eli aligns the wooden model before turning on the small battery. Two lamps glow in sequence. It is unexpectedly beautiful, the concentrated light against all the rough wood.
+go calibration
+scene assemble_one|shed
+add signal|1
+add pins|-1
+play sound|click
+say Narrator|You hand over your brass disk for the training socket. Eli uses the visibly marked spare token in the other position. He writes down exactly what was substituted. One lamp glows, then the second flickers; the board can show its principle without pretending to be completely restored.
+go calibration
+scene preserve|shed
+add evidence|1
+add signal|1
+say Narrator|You keep the brass pieces in their envelopes and photograph the board instead. Eli holds a card with the date and the words disconnected training circuit. Nessa describes the lamp sequence without touching anything. The demonstration will be quieter, but the evidence remains exactly as you found it.
+go calibration
+scene calibration|shed
+show eli|thoughtful|right
+transform eli|-8|-2|110|100
+transition dissolve|450
+say Eli|Before we go, try the apprentice question. Imagine a small lamp board with three symbols. The first star means a request. The second means the request is waiting for an acknowledgement. Only the sun means the acknowledgement has arrived. The mistake is to see the second star and decide that nobody ever sent the first.
+say Nessa|It sounds almost silly when you reduce it to a board. But most of the disputes I remember started with two people interpreting the middle of a process as the end.
+say Narrator|Eli puts three painted cards on the workbench. This is not a test of rail operations; it is a toy exercise built by somebody who knew how to teach. Your aunt has written answers under the boards in her round, upright handwriting. You turn the answers down against the table.
+screen Signal exercise · one of two|Which symbol can you display when a request has been sent but the acknowledgement has not arrived?
+choice The second star: the request is waiting.|cal_good
+choice The sun: everything must be finished.|cal_bad
+scene cal_good|shed
+add signal|2
+say Eli|Right. That is the difference the survey compressed out of existence. The request was not the same thing as its acceptance.
+go chance
+scene cal_bad|shed
+say Nessa|Not quite. The sun needs the acknowledgement. It doesn't follow merely because the person waiting wants it to. Try remembering the gap, not the light.
+say Ada|And in the ledger, the gap is the entire story.
+go chance
+scene chance|shed
+# The archive's ordering and the selected extra search rotate the cards.
+# The deterministic die and offset together cover all three card patterns.
+roll pattern|3
+when-num deck|eq|0|pattern_dispatch
+when-num deck|eq|1|rotate_one
+go rotate_two
+scene rotate_two|shed
+add pattern|1
+go rotate_one
+scene rotate_one|shed
+add pattern|1
+when-num pattern|gt|3|rotate_wrap
+go pattern_dispatch
+scene rotate_wrap|shed
+add pattern|-3
+go pattern_dispatch
+scene pattern_dispatch|shed
+when-num pattern|eq|1|pattern_a
+when-num pattern|eq|2|pattern_b
+go pattern_c
+scene pattern_a|shed
+say Eli|I'll shuffle the exercise cards. Here is the first pattern: star, star, sun. Which symbol comes last?
+screen Signal exercise · two of two|Remember the three-card order.
+choice Sun.|pattern_correct
+choice Star.|pattern_miss
+scene pattern_b|shed
+say Eli|I'll shuffle the exercise cards. Here is the pattern: sun, star, star. Which symbol comes last?
+screen Signal exercise · two of two|Remember the three-card order.
+choice Star.|pattern_correct
+choice Sun.|pattern_miss
+scene pattern_c|shed
+say Eli|I'll shuffle the exercise cards. Here is the pattern: star, sun, star. Which symbol comes last?
+screen Signal exercise · two of two|Remember the three-card order.
+choice Star.|pattern_correct
+choice Sun.|pattern_miss
+scene pattern_correct|shed
+add signal|1
+play sound|chime
+show eli|smile|right
+say Eli|Excellent. The little pattern was the whole exercise. You don't have to be perfect to make an archive useful; you have to be willing to check what you think you saw.
+go shed_close
+scene pattern_miss|shed
+say Eli|That's all right. Let's leave the cards in their original order and write the correct answer on the exercise sheet. A mistake you can revisit is a part of learning, not a reason to put the cards away.
+go shed_close
+scene shed_close|shed
+panel bottom
+say Narrator|You find yourself holding the corner of the demonstration board while Eli draws a neat diagram of it. A tiny snowflake falls through a crack in the roof and lands at the edge of the silver star. It melts without leaving a mark. Something about this ordinary little event makes the whole room feel very old and very alive.
+say Nessa|The council chair is coming to the station for a final inspection before tomorrow's vote. She wants a box of documents and a short explanation. We don't owe her a perfect museum, or a performance of grief. We owe her enough information to make a better decision.
+say Ada|What happens if she says no?
+say Nessa|Then we ask her to explain why. If we lose, we lose in the open. I spent forty years getting passengers from one place to another. I still believe a clear answer is kinder than a locked door.
+say Narrator|She takes out an old signal whistle and lets you look at it. It is not going to summon a train or convince a committee; she has carried it since her first night shift, because it sits comfortably in her pocket. She places it beside the box of evidence. A few minutes later the clock in the office begins to tick.
+say Ada|I thought it was stopped.
+say Eli|I fixed the spring yesterday. I left the hands where they were. Today I wound it. They should be moving toward midnight now.
+say Narrator|You stare through the walkway window toward the station. The clock is visible as a pale circle through the blowing snow. For eleven years you had imagined the stopped hands as a verdict. It turns out there was a spring, and the spring could be repaired.
+say Nessa|Your aunt would have hated the fuss we made about it. She would have asked why we hadn't polished the glass.
+go meeting
