@@ -12,28 +12,78 @@ pub const PROJECT_FILE_COUNT: usize = 128;
 pub const FILE_LIMIT: usize = 4 * 1024 * 1024;
 const ASSET_LIMIT: usize = 256 * 1024;
 const TOTAL_ASSET_LIMIT: usize = 512 * 1024;
+const AUDIO_LIMIT: usize = 1024 * 1024;
+const TOTAL_AUDIO_LIMIT: usize = 2 * 1024 * 1024;
 pub type Result<T> = std::result::Result<T, String>;
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Asset {
     pub kind: String,
     pub id: String,
     pub pose: String,
-    png: Vec<u8>,
+    bytes: Vec<u8>,
 }
 impl Asset {
     pub fn key(&self) -> String {
         format!("{}|{}|{}", self.kind, self.id, self.pose)
     }
-    /// Original bounded, validated PNG bytes for native host decoding.
-    pub fn png_bytes(&self) -> &[u8] {
-        &self.png
+    /// Original bounded, validated bytes for native host decoding.
+    pub fn bytes(&self) -> &[u8] {
+        &self.bytes
+    }
+    pub fn wave_info(&self) -> Result<WaveInfo> {
+        if self.kind != "audio" {
+            return Err("not an audio asset".into());
+        }
+        wave_info(&self.bytes)
     }
     pub fn decode(&self) -> Result<Image> {
-        decode_png(&self.png)
+        decode_png(&self.bytes)
     }
     fn json(&self) -> Value {
-        json!({"kind":self.kind,"id":self.id,"pose":self.pose,"data":BASE64_STANDARD.encode(&self.png)})
+        json!({"kind":self.kind,"id":self.id,"pose":self.pose,"data":BASE64_STANDARD.encode(&self.bytes)})
     }
+}
+/// Canonical RIFF PCM16 WAV (44-byte header, mono or stereo).
+/// Deliberately excludes metadata chunks, compressed formats and malformed/trailing data.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct WaveInfo {
+    pub channels: u16,
+    pub sample_rate: u32,
+}
+fn wave_info(bytes: &[u8]) -> Result<WaveInfo> {
+    let header = bytes.get(..44).ok_or("truncated PCM WAV")?;
+    let u16_at = |i: usize| u16::from_le_bytes([header[i], header[i + 1]]);
+    let u32_at =
+        |i: usize| u32::from_le_bytes([header[i], header[i + 1], header[i + 2], header[i + 3]]);
+    if &header[..4] != b"RIFF"
+        || &header[8..16] != b"WAVEfmt "
+        || u32_at(4) as usize != bytes.len() - 8
+        || u32_at(16) != 16
+        || u16_at(20) != 1
+        || u16_at(34) != 16
+        || &header[36..40] != b"data"
+    {
+        return Err("unsupported PCM WAV header".into());
+    }
+    let channels = u16_at(22);
+    let sample_rate = u32_at(24);
+    if !(1..=2).contains(&channels) || !(8000..=48000).contains(&sample_rate) {
+        return Err("unsupported WAV channels or sample rate".into());
+    }
+    let block = channels * 2;
+    let payload = bytes.len() - 44;
+    if u16_at(32) != block
+        || u32_at(28) != sample_rate * u32::from(block)
+        || u32_at(40) as usize != payload
+        || payload == 0
+        || !payload.is_multiple_of(block as usize)
+    {
+        return Err("invalid PCM WAV length or alignment".into());
+    }
+    Ok(WaveInfo {
+        channels,
+        sample_rate,
+    })
 }
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Image {
@@ -148,46 +198,64 @@ fn assets(value: Option<&Value>) -> Result<Vec<Asset>> {
         return Ok(Vec::new());
     };
     let list = value.as_array().ok_or("invalid asset collection")?;
-    if list.len() > 16 {
+    if list.len() > 128 {
         return Err("too many assets".into());
     }
     let mut out = Vec::new();
     let mut keys = BTreeSet::new();
     let mut total = 0;
+    let mut audio_total = 0;
+    let mut image_count = 0;
     for entry in list {
         let kind = string(entry, "kind")?;
         let id = string(entry, "id")?;
         let pose = string(entry, "pose")?;
         let data = string(entry, "data")?;
         if !valid_id(id)
-            || !matches!(kind, "background" | "sprite")
-            || (kind == "background" && !pose.is_empty())
+            || !matches!(kind, "background" | "sprite" | "audio")
+            || (matches!(kind, "background" | "audio") && !pose.is_empty())
             || (kind == "sprite" && !valid_id(pose))
         {
             return Err("invalid asset metadata".into());
         }
-        if data.len() > ASSET_LIMIT.div_ceil(3) * 4 {
+        let cap = if kind == "audio" {
+            AUDIO_LIMIT
+        } else {
+            ASSET_LIMIT
+        };
+        if data.len() > cap.div_ceil(3) * 4 {
             return Err("asset exceeds size limit".into());
         }
-        let png = BASE64_STANDARD.decode(data).map_err(|_| "invalid base64")?;
+        let bytes = BASE64_STANDARD.decode(data).map_err(|_| "invalid base64")?;
         // STANDARD checks padding and noncanonical trailing bits; cap the rounded decoded size.
-        if png.len() > ASSET_LIMIT {
+        if bytes.len() > cap {
             return Err("invalid asset encoding".into());
         }
-        total += png.len();
-        if total > TOTAL_ASSET_LIMIT {
-            return Err("project PNG budget exceeded".into());
+        if kind == "audio" {
+            audio_total += bytes.len();
+            if audio_total > TOTAL_AUDIO_LIMIT {
+                return Err("project audio budget exceeded".into());
+            }
+            wave_info(&bytes)?;
+        } else {
+            image_count += 1;
+            total += bytes.len();
+            if image_count > 16 || total > TOTAL_ASSET_LIMIT {
+                return Err("project PNG budget exceeded".into());
+            }
         }
         let a = Asset {
             kind: kind.into(),
             id: id.into(),
             pose: pose.into(),
-            png,
+            bytes,
         };
         if !keys.insert(a.key()) {
             return Err("duplicate asset mapping".into());
         }
-        a.decode()?;
+        if kind != "audio" {
+            a.decode()?;
+        }
         out.push(a);
     }
     out.sort_by_key(Asset::key);
