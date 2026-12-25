@@ -8,7 +8,7 @@ use std::{
     time::{Duration, Instant},
 };
 use storyloom_desktop::{Canvas, Command, Host, Layout};
-use storyloom_project::{Checkpoint, FILE_LIMIT, Project, SOURCE_LIMIT, read_text};
+use storyloom_project::{Checkpoint, FILE_LIMIT, MediaBundle, Project, SOURCE_LIMIT, read_text};
 use wgpu::*;
 use winit::{
     application::ApplicationHandler,
@@ -548,11 +548,12 @@ fn run() -> Result<(), String> {
     let mut explicit_save = false;
     while let Some(arg) = args.next() {
         match arg.as_str(){
-        "--story"|"--project"|"--checkpoint"=>{
+        "--story"|"--project"|"--bundle"|"--checkpoint"=>{
             if host.is_some(){return Err("choose one story, project or checkpoint".into());}
             let path=PathBuf::from(args.next().ok_or("missing input path")?);
             host=Some(match arg.as_str(){
                 "--story"=>Host::new(&read_text(&path,SOURCE_LIMIT)?)?,
+                "--bundle"=>Host::from_bundle(MediaBundle::open(&path)?)?,
                 "--project"=>Host::from_project(Project::parse(&read_text(&path,FILE_LIMIT)?)?)?,
                 _=>Host::from_checkpoint(Checkpoint::parse(&read_text(&path,FILE_LIMIT)?)?)?,
             });
@@ -560,7 +561,7 @@ fn run() -> Result<(), String> {
         "--save"=>{save=PathBuf::from(args.next().ok_or("missing save path")?); explicit_save=true;},
         "--validate"=>validate=true,
         "--smoke-window"=>smoke=true,"--idle-smoke"=>idle_smoke=true,"--render-smoke"=>render=true,"--headless-replay"=>replay=true,
-        _=>return Err("usage: storyloom-desktop [--story FILE | --project FILE | --checkpoint FILE] [--save FILE] [--headless-replay | --render-smoke | --smoke-window | --idle-smoke | --validate]".into()),
+        _=>return Err("usage: storyloom-desktop [--story FILE | --project FILE | --bundle FILE | --checkpoint FILE] [--save FILE] [--headless-replay | --render-smoke | --smoke-window | --idle-smoke | --validate]".into()),
     }
     }
     if [smoke, idle_smoke, render, replay, validate]

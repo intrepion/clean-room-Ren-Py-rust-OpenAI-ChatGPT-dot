@@ -68,3 +68,33 @@ fn validates_complete_portable_project() {
             .success()
     );
 }
+
+#[test]
+fn validates_binary_library_without_opening_a_window() {
+    let path =
+        std::env::temp_dir().join(format!("storyloom-cli-library-{}.slb", std::process::id()));
+    for (source, success) in [
+        ("scene start|room\nend", true),
+        ("scene start|room\ngo start", false),
+    ] {
+        let m = format!(
+            r#"{{"format":"storyloom-media-v1","project":{{"format":"storyloom-project-v2","title":"Library","activeFile":"s.loom","files":[{{"name":"s.loom","source":"{}"}}]}},"blobs":[],"assets":[]}}"#,
+            source.replace('\n', "\\n")
+        );
+        let mut b = b"SLB1".to_vec();
+        b.extend((m.len() as u32).to_be_bytes());
+        b.extend(m.as_bytes());
+        std::fs::write(&path, b).unwrap();
+        let result = call(&["validate-bundle", path.to_str().unwrap()]);
+        assert_eq!(result.status.success(), success);
+        if success {
+            assert!(String::from_utf8_lossy(&result.stdout).contains("Bundle valid"));
+        }
+    }
+    std::fs::remove_file(&path).unwrap();
+    assert!(
+        !call(&["validate-bundle", path.to_str().unwrap()])
+            .status
+            .success()
+    );
+}

@@ -6,7 +6,9 @@ use std::{
     path::Path,
 };
 use storyloom_core::{Action, Engine, Story, View};
-use storyloom_project::{Asset, Checkpoint, FILE_LIMIT, Project, read_text};
+use storyloom_project::{
+    Asset, Checkpoint, FILE_LIMIT, MediaBundle, MediaCheckpoint, Project, read_text,
+};
 
 pub const WIDTH: f32 = 960.;
 pub const HEIGHT: f32 = 540.;
@@ -190,6 +192,7 @@ impl Layout {
     }
 }
 pub struct Host {
+    bundle_revision: Option<String>,
     source: String,
     assets: Vec<Asset>,
     engine: Engine,
@@ -203,6 +206,12 @@ impl Host {
     pub fn from_project(project: Project) -> Result<Self, String> {
         Self::with_content(&project.source, project.assets)
     }
+    pub fn from_bundle(bundle: MediaBundle) -> Result<Self, String> {
+        let revision = bundle.revision().to_owned();
+        let mut host = Self::from_project(bundle.into_project())?;
+        host.bundle_revision = Some(revision);
+        Ok(host)
+    }
     pub fn from_checkpoint(checkpoint: Checkpoint) -> Result<Self, String> {
         let mut host = Self::with_content(&checkpoint.source, checkpoint.assets)?;
         host.engine
@@ -214,6 +223,7 @@ impl Host {
         let story = Story::parse(source).map_err(|e| e.to_string())?;
         let engine = Engine::new(story).map_err(|e| e.to_string())?;
         Ok(Self {
+            bundle_revision: None,
             source: source.into(),
             assets,
             engine,
@@ -293,7 +303,9 @@ impl Host {
                 .map_err(|e| e.to_string())?,
             Command::Back => self.engine.rollback().map_err(|e| e.to_string())?,
             Command::Save => {
-                let token = if save.extension().is_some_and(|ext| ext == "json") {
+                let token = if let Some(revision) = &self.bundle_revision {
+                    MediaCheckpoint::for_revision(revision, &self.engine.save())?.json()
+                } else if save.extension().is_some_and(|ext| ext == "json") {
                     self.checkpoint().json()
                 } else {
                     self.engine.save()
@@ -303,7 +315,12 @@ impl Host {
             }
             Command::Load => {
                 let token = read_text(save, FILE_LIMIT)?;
-                if token.trim_start().starts_with('{') {
+                if let Some(revision) = &self.bundle_revision {
+                    let checkpoint = MediaCheckpoint::parse(&token)?;
+                    self.engine
+                        .restore(checkpoint.save_for(revision)?)
+                        .map_err(|e| e.to_string())?;
+                } else if token.trim_start().starts_with('{') {
                     let checkpoint = Checkpoint::parse(&token)?;
                     if checkpoint.source != self.source || checkpoint.assets != self.assets {
                         return Err(
