@@ -52,6 +52,8 @@ jobs:
         working-directory: web
       - run: npm audit --audit-level=moderate
         working-directory: web
+      - run: npm run test:assets
+        working-directory: web
       - run: npx playwright install --with-deps chromium
         working-directory: web
       - run: npm run build && npm test

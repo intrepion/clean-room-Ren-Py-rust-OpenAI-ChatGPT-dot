@@ -1,6 +1,6 @@
 //! Small WebAssembly bridge. Browser code never implements story logic.
 use std::cell::RefCell;
-use storyloom_core::{Action, Engine, Story, View};
+use storyloom_core::{Action, Engine, HistoryEntry, Story, View};
 
 // Source (128 KiB) plus the bounded replay journal and separator.
 const MAX_INPUT: usize = 132 * 1024;
@@ -112,6 +112,36 @@ impl Bridge {
                 }
                 for (key, value) in engine.variables() {
                     output.push_str(&format!("V\t{key}\t{value}\n"));
+                }
+                self.output = output.into_bytes();
+                return Ok(());
+            }
+            11 => {
+                let engine = self.engine.as_ref().ok_or("no story loaded")?;
+                let mut output = engine.transition().as_str().to_owned();
+                for (slot, sprite) in engine.sprites() {
+                    output.push_str(&format!(
+                        "\n{}|{}|{}",
+                        slot.as_str(),
+                        sprite.character,
+                        sprite.pose
+                    ));
+                }
+                self.output = output.into_bytes();
+                return Ok(());
+            }
+            12 => {
+                let engine = self.engine.as_ref().ok_or("no story loaded")?;
+                let mut output = String::new();
+                for entry in engine.history((arg as usize).min(32)) {
+                    match entry {
+                        HistoryEntry::Dialogue { speaker, text } => {
+                            output.push_str(&format!("dialogue\n{speaker}\n{text}\n"))
+                        }
+                        HistoryEntry::Choice { text } => {
+                            output.push_str(&format!("choice\n\n{text}\n"))
+                        }
+                    }
                 }
                 self.output = output.into_bytes();
                 return Ok(());
@@ -273,5 +303,53 @@ mod tests {
             String::from_utf8_lossy(&b.output),
             "S\tMira\nB\tharbor\nB\ttower\n"
         );
+    }
+
+    #[test]
+    fn stage_view_is_deterministic() {
+        let source = "scene start|harbor\nshow mira|neutral|left\ntransition fade\nsay Mira|Hi\nshow mira|smile|right\nsay Mira|Again\nend";
+        let mut b = Bridge {
+            input: source.as_bytes().to_vec(),
+            ..Default::default()
+        };
+        assert!(b.execute(11, 0).is_err());
+        b.execute(0, 0).unwrap();
+        b.execute(11, 0).unwrap();
+        assert_eq!(
+            String::from_utf8_lossy(&b.output),
+            "fade\nleft|mira|neutral"
+        );
+        b.execute(1, 0).unwrap();
+        b.execute(11, 0).unwrap();
+        assert_eq!(String::from_utf8_lossy(&b.output), "cut\nright|mira|smile");
+        b.execute(3, 0).unwrap();
+        b.execute(11, 0).unwrap();
+        assert_eq!(
+            String::from_utf8_lossy(&b.output),
+            "fade\nleft|mira|neutral"
+        );
+    }
+
+    #[test]
+    fn history_view_is_bounded_and_tracks_accepted_actions() {
+        let source = "scene start|bg\nsay Mira|Hi\nchoice Go|end\nscene end|bg\nend";
+        let mut b = Bridge {
+            input: source.as_bytes().to_vec(),
+            ..Default::default()
+        };
+        assert!(b.execute(12, 32).is_err());
+        b.execute(0, 0).unwrap();
+        b.execute(1, 0).unwrap();
+        b.execute(2, 0).unwrap();
+        b.execute(12, 32).unwrap();
+        assert_eq!(
+            String::from_utf8_lossy(&b.output),
+            "dialogue\nMira\nHi\nchoice\n\nGo\n"
+        );
+        b.execute(12, 1).unwrap();
+        assert_eq!(String::from_utf8_lossy(&b.output), "choice\n\nGo\n");
+        b.execute(3, 0).unwrap();
+        b.execute(12, 32).unwrap();
+        assert_eq!(String::from_utf8_lossy(&b.output), "dialogue\nMira\nHi\n");
     }
 }

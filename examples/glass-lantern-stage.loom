@@ -1,0 +1,45 @@
+# The Glass Lantern — original Storyloom demonstration.
+scene start|harbor
+transition fade
+say Narrator|The lighthouse has been dark for three nights. Tonight a single lantern flickers on the pier.
+show mira|thoughtful|left
+say Mira|The tide is turning. Did you bring the letter?
+choice Give Mira the letter|letter
+choice Ask about the lighthouse|question
+scene letter|harbor
+show mira|smile|left
+set trust|yes
+say Mira|I recognize this seal. Come with me.
+go tower
+scene question|harbor
+show mira|thoughtful|left
+set trust|no
+say Mira|Someone is sending signals through the fog. I need to find out who.
+go tower
+scene tower|tower
+transition dissolve
+say Narrator|A spiral stair leads to a glass room above the sea.
+when trust|yes|trust
+go doubt
+scene trust|tower
+show mira|smile|right
+say Mira|You can help me light the lantern. We can guide the boats home together.
+choice Light the beacon|beacon
+choice Wait for dawn|dawn
+scene doubt|tower
+show mira|thoughtful|right
+say Mira|Look. The horizon is empty. What do you think we should do?
+choice Light the beacon|beacon
+choice Wait for dawn|dawn
+scene beacon|morning
+transition fade
+say Narrator|Gold spills across the waves. Somewhere beyond the fog, a bell answers.
+show mira|smile|center
+say Mira|They found their way home.
+end
+scene dawn|morning
+transition fade
+say Narrator|The fog lifts slowly. The lighthouse remains dark, but the harbor is safe.
+show mira|neutral|center
+say Mira|Tomorrow, we'll learn who left that lantern.
+end

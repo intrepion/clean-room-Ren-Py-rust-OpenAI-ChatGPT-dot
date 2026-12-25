@@ -13,6 +13,9 @@
 | scene | id, background | Declares a scene |
 | say | speaker, text | Waits for advance |
 | choice | text, scene | Adds a choice to a terminal group (1–16) |
+| show | character, pose, slot | Places/moves a sprite in left, center or right |
+| hide | character | Removes the character if present |
+| transition | cut, fade or dissolve | Sets the next visible interaction’s host animation hint |
 | set | key, value | Updates variable |
 | when | key, value, scene | Jumps if current variable equals value; otherwise continues |
 | go | scene | Unconditional terminal jump |
@@ -24,3 +27,5 @@ The core and CLI have no third-party Rust dependencies. WASM exports bounded inp
 
 ## Durable authoring
 The editor tracks a named draft independently from the active playthrough. Projects are versioned JSON containing title, ordered files, and selected file. Up to 32 files are combined deterministically using LF separators. Files are never interpreted as filesystem paths. Parser line diagnostics map to the originating file. Drafts persist independently, including malformed source, and validation does not change the active story. The read-only inspector shows stable speaker/background lists and journal-dependent variables. A checkpoint contains exact playable source and SL1 journal; strict import matches active source and the Rust engine validates the journal. Resuming a local save restores its original source without overwriting an edited draft. See ADR 0002.
+
+Presentation and asset mappings: see [ADR 0003](adr/0003-stage-and-assets.md). Sprite placement, history and transition hints reconstruct from the exact same SL1 journal; PNG assets are separately bundled by the host.
