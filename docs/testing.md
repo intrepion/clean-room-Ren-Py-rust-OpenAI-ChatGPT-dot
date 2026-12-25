@@ -19,3 +19,7 @@ The Rust bridge is covered by unit and integration tests, including invalid inpu
 ## Local checkpoint sync
 
 Tests cover official ConnectRPC/Axum JSON request responses, missing/wrong token, conflict, invalid checkpoint and full slot limit, exact SQLite reopen and two concurrent writers with only one commit. The coverage run also launches the instrumented binary on an ephemeral loopback port, checks errors, actual HTTP requests, serial reads, exact restart, and the explicit transfer tool's no-overwrite behavior. Generated protobuf code is not authored Rust and is excluded from the source counters. The server floor is 96.98% line and 100% branch; remaining lines include defensive SQLite/system failure handlers and task join/constant-valid construction errors.
+
+## Packaging and authoring polish
+
+Package tests reject modified bytes, unsafe paths and missing upstream notice text, and verify deterministic member ordering/compression. All three native QA packages execute from isolated extraction (Linux sync receives actual HTTP requests). Exact pinned license fallback files supplement published crate notices. Browser tests verify replaced drafts can be restored after an offline reload, refuse replacement if local backup storage fails, and keep active playthrough separate.
