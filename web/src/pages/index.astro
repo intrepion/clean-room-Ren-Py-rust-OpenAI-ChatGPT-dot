@@ -72,7 +72,7 @@ const base = import.meta.env.BASE_URL.replace(/\/?$/, '/');
     <details id="history-panel" class="history-panel"><summary>Dialogue history</summary><p class="hint">Recent accepted interactions; roll back to change earlier decisions.</p><ol id="history-list"></ol></details>
   </section>
   <aside><div class="eyebrow">AUTHOR WORKBENCH / 01</div><h1>The story is yours.</h1><p>Follow the lantern, explore different endings, or write a scene of your own. Everything runs locally in your browser.</p>
-    <details><summary>Edit story script</summary><p class="hint">The draft and the playing story are independent. Resume a saved playthrough without replacing your draft.</p><label for="draft-title">Project title</label><input id="draft-title" type="text" maxlength="120" value="The Glass Lantern" disabled /><label for="file-select">Source file (execution order)</label><select id="file-select" disabled></select><div class="editor-actions"><button id="add-file" disabled>Add file</button><button id="move-earlier" disabled>Move earlier</button><button id="move-later" disabled>Move later</button><button id="remove-file" disabled>Remove file</button></div><label for="file-name">File name</label><div class="editor-actions"><input id="file-name" type="text" maxlength="64" disabled /><button id="rename-file" disabled>Rename</button></div><label for="script">Storyloom source</label><textarea id="script" spellcheck="false" rows="15" disabled></textarea><div class="editor-actions"><button id="run" class="primary" disabled>Run current draft</button><button id="validate-draft" disabled>Validate draft</button><button id="sample" disabled>Restore sample</button></div><div class="editor-actions"><button id="export-project" disabled>Export project</button><label class="file-control" for="import-project">Import project<input type="file" id="import-project" accept=".json,application/json" disabled /></label></div><details id="assets-panel"><summary>Image assets</summary><p class="hint">Import small PNGs for background IDs and sprite character/pose combinations. They stay in your draft until you run it.</p><label for="asset-kind">Asset type</label><select id="asset-kind" disabled><option value="background">Background</option><option value="sprite">Sprite</option></select><label for="asset-id">Background or character ID</label><input id="asset-id" maxlength="64" type="text" placeholder="harbor" disabled /><label for="asset-pose">Sprite pose (leave blank for backgrounds)</label><input id="asset-pose" maxlength="64" type="text" placeholder="neutral" disabled /><label class="file-control" for="asset-file">Import or replace PNG<input type="file" id="asset-file" accept="image/png,.png" disabled /></label><ul id="asset-list"></ul></details><p id="draft-status" role="status" class="notice">Draft loading…</p><p class="hint">Commands: scene, say, choice, set, when, go, show, hide, transition, end. Fields are separated by pipes.</p></details>
+    <details><summary>Edit story script</summary><p class="hint">The draft and the playing story are independent. Resume a saved playthrough without replacing your draft.</p><label for="draft-title">Project title</label><input id="draft-title" type="text" maxlength="120" value="The Glass Lantern" disabled /><label for="file-select">Source file (execution order)</label><select id="file-select" disabled></select><div class="editor-actions"><button id="add-file" disabled>Add file</button><button id="move-earlier" disabled>Move earlier</button><button id="move-later" disabled>Move later</button><button id="remove-file" disabled>Remove file</button></div><label for="file-name">File name</label><div class="editor-actions"><input id="file-name" type="text" maxlength="64" disabled /><button id="rename-file" disabled>Rename</button></div><label for="script">Storyloom source</label><textarea id="script" spellcheck="false" rows="15" disabled></textarea><div class="editor-actions"><button id="run" class="primary" disabled>Run current draft</button><button id="validate-draft" disabled>Validate draft</button><button id="sample" disabled>Restore sample</button><button id="restore-previous-draft" disabled>Restore previous draft</button></div><div class="editor-actions"><button id="export-project" disabled>Export project</button><label class="file-control" for="import-project">Import project<input type="file" id="import-project" accept=".json,application/json" disabled /></label></div><details id="assets-panel"><summary>Image assets</summary><p class="hint">Import small PNGs for background IDs and sprite character/pose combinations. They stay in your draft until you run it.</p><label for="asset-kind">Asset type</label><select id="asset-kind" disabled><option value="background">Background</option><option value="sprite">Sprite</option></select><label for="asset-id">Background or character ID</label><input id="asset-id" maxlength="64" type="text" placeholder="harbor" disabled /><label for="asset-pose">Sprite pose (leave blank for backgrounds)</label><input id="asset-pose" maxlength="64" type="text" placeholder="neutral" disabled /><label class="file-control" for="asset-file">Import or replace PNG<input type="file" id="asset-file" accept="image/png,.png" disabled /></label><ul id="asset-list"></ul></details><p id="draft-status" role="status" class="notice">Draft loading…</p><p class="hint">Commands: scene, say, choice, set, when, go, show, hide, transition, end. Fields are separated by pipes.</p></details>
     <details><summary>Reading preferences</summary><label for="text-speed">Text speed</label><select id="text-speed" disabled><option value="instant">Instant</option><option value="readable">Readable</option><option value="slow">Slow</option></select><p class="hint">Continue reveals the full current line before advancing. Reduced-motion preference always reveals text immediately.</p></details><details><summary>Inspect playing story</summary><h2 class="eyebrow">Speakers</h2><ul id="inspect-speakers"></ul><h2 class="eyebrow">Background identifiers</h2><ul id="inspect-backgrounds"></ul><h2 class="eyebrow">Current variables</h2><ul id="inspect-variables"></ul></details><p class="hint">Keyboard: Enter or Space advances dialogue. Number keys select choices. Back restores the previous interaction.</p>
     <a href="https://github.com/intrepion/clean-room-Ren-Py-rust-OpenAI-ChatGPT-dot">Source &amp; documentation ↗</a>
   </aside>
@@ -106,6 +106,8 @@ const assetId=$('asset-id') as HTMLInputElement;
 const assetPose=$('asset-pose') as HTMLInputElement;
 let draftAssets:Asset[] = [], activeAssets:Asset[] = [];
 const draftKey = 'storyloom-v1-draft';
+const draftBackupKey = 'storyloom-v1-draft-backup';
+let previousDraft:Project|null=null;
 const SOURCE_LIMIT = 128*1024, INPUT_LIMIT = 132*1024, FILE_LIMIT = 2*1024*1024;
 const projectFormat = 'storyloom-project-v3', checkpointFormat = 'storyloom-checkpoint-v1';
 type Project = {format:string;title:string;files:StoryFile[];activeFile:string;assets:Asset[]};
@@ -269,6 +271,27 @@ function draftPersist(message='Draft saved on this device.'){
  catch(e){draftStatus.textContent='Draft not saved: '+String(e);}
 }
 function setDraft(data:Project){draftTitle.value=data.title;draftFiles=data.files.map(f=>({...f}));activeFile=data.activeFile;draftAssets=data.assets.map(a=>({...a}));displayFiles();showAssetList();}
+function replaceDraft(nextDraft:Project,message:string){
+ const backup=readProject(project());
+ // Store both drafts before replacing the editor. If the second write fails,
+ // restore the earlier backup (the original current draft remains intact).
+ let oldBackup:string|null=null,backupWritten=false;
+ try{
+  oldBackup=localStorage.getItem(draftBackupKey);
+  localStorage.setItem(draftBackupKey,JSON.stringify(backup));backupWritten=true;
+  localStorage.setItem(draftKey,JSON.stringify(nextDraft));
+ }catch{
+  if(backupWritten){try{if(oldBackup===null)localStorage.removeItem(draftBackupKey);else localStorage.setItem(draftBackupKey,oldBackup);}catch{}}
+  throw new Error('Could not preserve the current draft. Export it before replacing it.');
+ }
+ previousDraft=backup;setDraft(nextDraft);
+ ($('restore-previous-draft') as HTMLButtonElement).disabled=false;
+ draftStatus.textContent=message;
+}
+function restorePreviousDraft(){
+ if(!previousDraft)return;
+ replaceDraft(previousDraft,'Previous draft restored; playthrough unchanged.');
+}
 function draftAction(work:()=>void){try{work();}catch(e){draftStatus.textContent=diagnostic(e,draftFiles);}}
 function download(name:string,data:Project|Checkpoint){
  const url=URL.createObjectURL(new Blob([JSON.stringify(data,null,2)+'\n'],{type:'application/json'}));
@@ -292,6 +315,7 @@ async function init(){
  speedSelect.disabled=false;
  activate(sample);setDraft(sampleProject());
  try{const raw=localStorage.getItem(draftKey);if(raw){const data=readProject(JSON.parse(raw));await verifyAssets(data.assets);setDraft(data);}draftStatus.textContent='Draft ready.';}catch{draftStatus.textContent='Stored draft could not be opened; export any edits before leaving.';}
+ try{const raw=localStorage.getItem(draftBackupKey);if(raw){const saved=readProject(JSON.parse(raw));await verifyAssets(saved.assets);previousDraft=saved;($('restore-previous-draft') as HTMLButtonElement).disabled=false;}}catch{}
  buttons.slice(2).forEach(b=>b.disabled=false);[script,draftTitle,projectFile,checkpointFile,fileSelect,fileName,assetKind,assetId,assetPose,assetFile].forEach(x=>x.disabled=false);displayFiles();status.textContent='Local runtime ready';
  if('serviceWorker' in navigator){try{await navigator.serviceWorker.register(base+'sw.js',{scope:base});await navigator.serviceWorker.ready;status.textContent='Offline ready';}catch{status.textContent='Local runtime ready';}}
 }
@@ -308,9 +332,10 @@ $('move-earlier').addEventListener('click',()=>moveFile(-1));$('move-later').add
 $('remove-file').addEventListener('click',()=>{if(draftFiles.length<=1||!confirm('Remove '+activeFile+' from the draft?'))return;draftFiles=draftFiles.filter(f=>f.name!==activeFile);activeFile=draftFiles[0].name;displayFiles();draftPersist();});
 $('validate-draft').addEventListener('click',()=>draftAction(()=>{call(8,0,combinedSource(readProject(project()).files));draftStatus.textContent='Draft is valid.';}));
 $('run').addEventListener('click',()=>perform(()=>{try{const data=readProject(project());activate(combinedSource(data.files),data.assets);}catch(e){throw new Error(diagnostic(e,draftFiles));}draftPersist('Draft saved. Playing current draft.');notice.textContent='Story validated.';}));
-$('sample').addEventListener('click',()=>perform(()=>{activate(sample);setDraft(sampleProject());draftPersist('Sample draft restored.');notice.textContent='Sample restored.';}));
+$('sample').addEventListener('click',()=>perform(()=>{replaceDraft(sampleProject(),'Sample draft restored.');activate(sample);notice.textContent='Sample restored.';}));
+$('restore-previous-draft').addEventListener('click',()=>draftAction(restorePreviousDraft));
 $('export-project').addEventListener('click',()=>draftAction(()=>{download('storyloom-project.json',readProject(project()));draftStatus.textContent='Project exported.';}));
-projectFile.addEventListener('change',async()=>{try{const parsed=readProject(await readFile(projectFile));await verifyAssets(parsed.assets);setDraft(parsed);draftPersist('Project imported; current playthrough unchanged.');}catch(e){draftStatus.textContent=String(e);}});
+projectFile.addEventListener('change',async()=>{try{const parsed=readProject(await readFile(projectFile));await verifyAssets(parsed.assets);replaceDraft(parsed,'Project imported; current playthrough unchanged.');}catch(e){draftStatus.textContent=String(e);}});
 $('export-checkpoint').addEventListener('click',()=>perform(()=>{download('storyloom-checkpoint.json',{format:checkpointFormat,source:active,save:call(4),assets:activeAssets});notice.textContent='Checkpoint exported.';}));
 checkpointFile.addEventListener('change',async()=>{try{const data=readCheckpoint(await readFile(checkpointFile),true);if(data.source!==active||JSON.stringify(data.assets)!==JSON.stringify(activeAssets))throw new Error('Checkpoint does not match current story revision or assets.');render(call(5,0,data.save));notice.textContent='Checkpoint imported; draft unchanged.';}catch(e){notice.textContent=String(e);}});
 assetFile.addEventListener('change',async()=>{const file=assetFile.files?.[0];assetFile.value='';if(!file)return;try{

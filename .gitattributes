@@ -1,0 +1,2 @@
+# Preserve the exact upstream license bytes from pinned revisions.
+licenses/upstream/** -text -whitespace

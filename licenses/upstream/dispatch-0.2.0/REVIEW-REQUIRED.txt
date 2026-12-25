@@ -1,0 +1,6 @@
+dispatch 0.2.0
+Cargo metadata declares MIT.
+Repository: https://github.com/SSheldon/rust-dispatch
+Exact source commit: 82d6c7a5b75dc0c71c3f46f87bb6c16a476f7748
+The published crate and exact upstream commit tree contain no standalone license text or copyright notice.
+This QA package includes the declared SPDX metadata and source link only. Resolve the copyright/license notice before distributing an official release. Do not treat this as a substitute for the original notice.

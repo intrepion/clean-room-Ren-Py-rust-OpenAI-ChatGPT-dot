@@ -89,3 +89,7 @@ python3 scripts/sync-client.py get demo recovered-checkpoint.json
 ```
 
 The first revision is 1; pass that revision to update the same slot. A stale revision is rejected without replacing data, and Get writes only to a new path. Open the downloaded checkpoint in any compatible player. The server listens **only on 127.0.0.1**, requires the token for all RPCs, and does not provide accounts, CORS, TLS, or remote hosting. Do not proxy it to the public internet. No client auto-connects or uploads content.
+
+### Development QA packages
+
+Build and verify the CLI, native desktop player and optional sync server archives separately using the [release checklist](docs/release-checklist.md). Each package contains a SHA-256 inventory, original sample and target-specific license notices. These are development artifacts; no official release has been published. In the browser author workbench, restoring the sample or importing another project now preserves the prior draft locally; Restore previous draft switches back without changing the active playthrough.

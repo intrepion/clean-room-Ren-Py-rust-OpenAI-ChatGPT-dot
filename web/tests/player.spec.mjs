@@ -303,3 +303,45 @@ test('keyboard focus follows removed player controls without stealing editor foc
  await page.evaluate(()=>document.getElementById('restart').click());
  await expect(page.locator('#script')).toBeFocused();
 });
+
+test('replacing a draft preserves the previous draft across offline reload',async({page,context})=>{
+ await page.goto('./');
+ await expect(page.locator('#next')).toBeEnabled();
+ await page.getByText('Edit story script').click();
+ const source='scene start|harbor\nsay Mira|My own draft.\nend';
+ await page.locator('#script').fill(source);
+ await page.locator('#draft-title').fill('Draft to keep');
+ await page.locator('#sample').click();
+ await expect(page.locator('#line')).toContainText('lighthouse has been dark');
+ await expect(page.locator('#restore-previous-draft')).toBeEnabled();
+ await expect(page.locator('#draft-title')).toHaveValue('The Glass Lantern');
+ await expect(page.locator('#offline')).toHaveText('Offline ready');
+ await page.evaluate(async()=>{await navigator.serviceWorker.ready;if(!navigator.serviceWorker.controller)await new Promise(resolve=>navigator.serviceWorker.addEventListener('controllerchange',resolve,{once:true}));});
+ await context.setOffline(true);await page.reload();
+ await page.getByText('Edit story script').click();
+ await page.locator('#restore-previous-draft').click();
+ await expect(page.locator('#draft-title')).toHaveValue('Draft to keep');
+ await expect(page.locator('#script')).toHaveValue(source);
+ await expect(page.locator('#line')).toContainText('lighthouse has been dark');
+ await page.locator('#restore-previous-draft').click();
+ await expect(page.locator('#draft-title')).toHaveValue('The Glass Lantern');
+});
+
+test('draft replacement stops when local backup cannot be saved',async({page})=>{
+ await page.goto('./');await expect(page.locator('#next')).toBeEnabled();
+ await page.getByText('Edit story script').click();
+ const source='scene start|harbor\nsay Mira|Keep my draft.\nend';
+ await page.locator('#script').fill(source);await page.locator('#run').click();
+ await expect(page.locator('#line')).toHaveText('Keep my draft.');
+ await page.evaluate(()=>{
+  const original=Storage.prototype.setItem;
+  Storage.prototype.setItem=function(key,value){
+   if(key==='storyloom-v1-draft-backup')throw new DOMException('Synthetic quota error','QuotaExceededError');
+   return original.call(this,key,value);
+  };
+ });
+ await page.locator('#sample').click();
+ await expect(page.locator('#notice')).toContainText('Could not preserve the current draft');
+ await expect(page.locator('#script')).toHaveValue(source);
+ await expect(page.locator('#line')).toHaveText('Keep my draft.');
+});
