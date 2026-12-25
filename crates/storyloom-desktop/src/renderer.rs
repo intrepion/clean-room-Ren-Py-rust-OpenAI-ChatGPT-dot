@@ -1,5 +1,5 @@
 use std::collections::HashMap;
-use storyloom_core::{Slot, Transform, Transition, View};
+use storyloom_core::{Slot, Theme, Transform, Transition, View};
 use storyloom_desktop::{Canvas, HEIGHT, Host, Layout, WIDTH};
 use storyloom_project::Asset;
 use wgpu::*;
@@ -446,10 +446,24 @@ impl Mesh {
         self.animate_stage(effect);
         let layout = Layout::for_view(host.engine().view());
         let p = layout.panel;
-        self.rect(p.x, p.y, p.w, p.h, [0.012, 0.032, 0.044, 0.96]);
+        let (panel, button, accent) = match host.engine().theme() {
+            Theme::Classic => ([0.012, 0.032, 0.044, 0.96], [0.07, 0.16, 0.19, 1.], GOLD),
+            Theme::Midnight => (
+                [0.025, 0.045, 0.13, 0.96],
+                [0.08, 0.14, 0.28, 1.],
+                [0.57, 0.75, 1., 1.],
+            ),
+            Theme::Rose => (
+                [0.14, 0.025, 0.065, 0.96],
+                [0.28, 0.07, 0.15, 1.],
+                [1., 0.63, 0.78, 1.],
+            ),
+        };
+        let screen = host.engine().screen();
+        self.rect(p.x, p.y, p.w, p.h, panel);
         match host.engine().view() {
             View::Dialogue { speaker, text } => {
-                self.text(atlas, speaker, [40., p.y + 4.], (21., GOLD, 880.));
+                self.text(atlas, speaker, [40., p.y + 4.], (21., accent, 880.));
                 let lines = Self::wrap(atlas, text, 23., 735.);
                 let offset = host.scroll().min(lines.len().saturating_sub(3));
                 for (i, line) in lines.iter().skip(offset).take(3).enumerate() {
@@ -465,23 +479,42 @@ impl Mesh {
                         atlas,
                         "PgUp / PgDn: read more",
                         [40., p.y + 121.],
-                        (14., GOLD, 730.),
+                        (14., accent, 730.),
                     );
                 }
             }
             View::Choices(items) => {
                 self.text(
                     atlas,
-                    "YOUR CHOICE — arrows + Enter or click",
+                    screen.map_or("YOUR CHOICE — arrows + Enter or click", |(title, _)| {
+                        title
+                    }),
                     [40., p.y + 3.],
-                    (20., GOLD, 880.),
+                    (20., accent, 880.),
                 );
                 if let Some(i) = host.selected_choice() {
-                    self.rect(20., 12., 920., 83., [0.012, 0.032, 0.044, 0.96]);
+                    self.rect(20., 12., 920., 83., panel);
+                    if let Some((_, prompt)) = screen {
+                        let lines = Self::wrap(atlas, prompt, 14., 890.);
+                        for (j, line) in lines.iter().take(3).enumerate() {
+                            self.text(
+                                atlas,
+                                line,
+                                [32., 14. + j as f32 * 15.],
+                                (14., accent, 890.),
+                            );
+                        }
+                    }
                     let lines = Self::wrap(atlas, &items[i].text, 18., 890.);
-                    let offset = host.scroll().min(lines.len().saturating_sub(3));
-                    for (j, line) in lines.iter().skip(offset).take(3).enumerate() {
-                        self.text(atlas, line, [32., 15. + j as f32 * 23.], (18., INK, 890.));
+                    let rows = if screen.is_some() { 1 } else { 3 };
+                    let offset = host.scroll().min(lines.len().saturating_sub(rows));
+                    for (j, line) in lines.iter().skip(offset).take(rows).enumerate() {
+                        let y = if screen.is_some() {
+                            66.
+                        } else {
+                            15. + j as f32 * 23.
+                        };
+                        self.text(atlas, line, [32., y], (18., INK, 890.));
                     }
                 }
             }
@@ -489,27 +522,21 @@ impl Mesh {
                 atlas,
                 "THE END - Back or restart to explore another path.",
                 [40., p.y + 25.],
-                (24., GOLD, 880.),
+                (24., accent, 880.),
             ),
         }
         for b in layout.buttons {
             let r = b.rect;
             let selected = matches!(b.command,storyloom_desktop::Command::Choose(i) if Some(i)==host.selected_choice());
             if selected {
-                self.rect(r.x, r.y, r.w, r.h, GOLD);
-                self.rect(
-                    r.x + 2.,
-                    r.y + 2.,
-                    r.w - 4.,
-                    r.h - 4.,
-                    [0.07, 0.16, 0.19, 1.],
-                );
+                self.rect(r.x, r.y, r.w, r.h, accent);
+                self.rect(r.x + 2., r.y + 2., r.w - 4., r.h - 4., button);
             } else {
-                self.rect(r.x, r.y, r.w, r.h, [0.07, 0.16, 0.19, 1.]);
+                self.rect(r.x, r.y, r.w, r.h, button);
             }
             self.text(atlas, &b.label, [r.x + 9., r.y + 6.], (18., INK, r.w - 18.));
         }
-        self.text(atlas, notice, [610., 500.], (15., GOLD, 330.));
+        self.text(atlas, notice, [610., 500.], (15., accent, 330.));
         self.finish_geometry();
     }
 }

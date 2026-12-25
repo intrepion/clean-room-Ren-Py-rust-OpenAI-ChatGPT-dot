@@ -195,6 +195,31 @@ impl AudioChannel {
         }
     }
 }
+/// Portable high-contrast dialogue and menu palettes, independent of player settings.
+#[derive(Debug, Default, Clone, Copy, PartialEq, Eq)]
+pub enum Theme {
+    #[default]
+    Classic,
+    Midnight,
+    Rose,
+}
+impl Theme {
+    pub fn as_str(self) -> &'static str {
+        match self {
+            Self::Classic => "classic",
+            Self::Midnight => "midnight",
+            Self::Rose => "rose",
+        }
+    }
+    fn parse(name: &str) -> Result<Self, Error> {
+        match name {
+            "classic" => Ok(Self::Classic),
+            "midnight" => Ok(Self::Midnight),
+            "rose" => Ok(Self::Rose),
+            _ => Err(error("invalid theme")),
+        }
+    }
+}
 #[derive(Debug, Clone)]
 enum Command {
     Say(String, String),
@@ -209,6 +234,8 @@ enum Command {
     Hide(String),
     Transition(Transition, u16),
     Transform(String, Transform),
+    Theme(Theme),
+    Screen(String, String),
     When(String, String, String),
     Go(String),
     End,
@@ -396,6 +423,14 @@ impl Story {
                         )
                     }
                     "hide" if identifier(rest) => Command::Hide(rest.into()),
+                    "theme" => Command::Theme(Theme::parse(rest)?),
+                    "screen" => {
+                        let [title, prompt] = fields(rest)?;
+                        if title.len() > 80 || prompt.len() > 320 {
+                            return Err(error("screen text exceeds bounds"));
+                        }
+                        Command::Screen(title.into(), prompt.into())
+                    }
                     "transform" => {
                         let [character, x, y, scale, opacity] = fields(rest)?;
                         if !identifier(character) {
@@ -501,6 +536,8 @@ struct State {
     sprites: BTreeMap<Slot, Sprite>,
     transition: Transition,
     transition_ms: u16,
+    theme: Theme,
+    screen: Option<(String, String)>,
 }
 impl State {
     fn number(&self, key: &str) -> Result<i64, Error> {
@@ -550,6 +587,14 @@ impl State {
                         .find(|sprite| sprite.character == *character)
                         .ok_or_else(|| error("cannot transform a hidden sprite"))?;
                     sprite.transform = *transform;
+                    self.pc += 1;
+                }
+                Command::Theme(theme) => {
+                    self.theme = *theme;
+                    self.pc += 1;
+                }
+                Command::Screen(title, prompt) => {
+                    self.screen = Some((title.clone(), prompt.clone()));
                     self.pc += 1;
                 }
                 Command::Transition(transition, ms) => {
@@ -619,6 +664,8 @@ impl Engine {
             sprites: BTreeMap::new(),
             transition: Transition::Cut,
             transition_ms: 0,
+            theme: Theme::default(),
+            screen: None,
         };
         state.settle(&story)?;
         Ok(Self {
@@ -654,6 +701,15 @@ impl Engine {
             .sprites
             .iter()
             .map(|(slot, sprite)| (*slot, sprite))
+    }
+    pub fn theme(&self) -> Theme {
+        self.state.theme
+    }
+    pub fn screen(&self) -> Option<(&str, &str)> {
+        self.state
+            .screen
+            .as_ref()
+            .map(|(title, prompt)| (title.as_str(), prompt.as_str()))
     }
     pub fn audio(&self) -> &AudioState {
         &self.state.audio
@@ -693,6 +749,7 @@ impl Engine {
         let mut next = self.state.clone();
         next.transition = Transition::Cut;
         next.transition_ms = 0;
+        next.screen = None;
         next.audio.sound = None;
         next.audio.voice = None;
         match (self.view(), action) {

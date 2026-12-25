@@ -14,6 +14,9 @@ struct AudioCues: Decodable, Equatable {
     let voice: String?
 }
 struct StoryState: Decodable, Equatable {
+    let theme: String
+    let screenTitle: String
+    let screenPrompt: String
     let audio: AudioCues
     let kind: String
     let speaker: String
