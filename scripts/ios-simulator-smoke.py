@@ -6,38 +6,64 @@ APP = ROOT / "target/ios-simulator/Storyloom.app"
 BUNDLE = "com.intrepion.storyloom"
 
 def run(*args, timeout=30):
-    return subprocess.run(["xcrun", "simctl", *args], check=True, text=True,
-                          capture_output=True, timeout=timeout).stdout.strip()
-
-devices = json.loads(run("list", "devices", "available", "-j"))["devices"]
-phones = [d for runtime in sorted(devices, reverse=True) for d in devices[runtime]
-          if d["name"].startswith("iPhone") and d["isAvailable"]]
-if not phones:
-    raise SystemExit("No available iPhone simulator")
-device = phones[0]
-udid = device["udid"]
-booted_here = device["state"] != "Booted"
-try:
-    if booted_here:
-        run("boot", udid, timeout=120)
-    run("bootstatus", udid, "-b", timeout=240)
-    run("install", udid, str(APP), timeout=90)
-    container = pathlib.Path(run("get_app_container", udid, BUNDLE, "data"))
-    receipt = container / "Documents" / "metal-smoke.txt"
-    receipt.unlink(missing_ok=True)
-    print(run("launch", udid, BUNDLE, "--storyloom-ci-smoke", timeout=90), flush=True)
-    deadline = time.monotonic() + 45
-    while time.monotonic() < deadline:
-        if receipt.exists() and receipt.read_text() == "metal-frame-completed":
-            print("iOS simulator: actual MTKView command buffer completed")
-            break
-        time.sleep(0.5)
-    else:
-        raise SystemExit("No verified Metal frame from installed simulator application")
-finally:
+    print(f"simctl {args[0]} (timeout {timeout}s)", flush=True)
     try:
-        run("terminate", udid, BUNDLE)
-    except subprocess.SubprocessError:
-        pass
-    if booted_here:
-        run("shutdown", udid, timeout=90)
+        return subprocess.run(["xcrun", "simctl", *args], check=True, text=True,
+                              capture_output=True, timeout=timeout).stdout.strip()
+    except subprocess.SubprocessError as error:
+        print(f"simctl {args[0]} failed: {error}", flush=True)
+        if error.stderr:
+            print(error.stderr, flush=True)
+        raise
+
+
+def discover_devices():
+    # CoreSimulatorService may take longer to initialize on a fresh hosted runner.
+    # Retry only the read-only discovery timeout, never a failed app assertion.
+    for attempt in range(1, 4):
+        try:
+            return json.loads(run("list", "devices", "available", "-j", timeout=90))["devices"]
+        except subprocess.TimeoutExpired:
+            if attempt == 3:
+                raise
+            print(f"Simulator discovery timed out (attempt {attempt}/3); retrying", flush=True)
+            time.sleep(2)
+
+
+def main():
+    devices = discover_devices()
+    phones = [d for runtime in sorted(devices, reverse=True) for d in devices[runtime]
+              if d["name"].startswith("iPhone") and d["isAvailable"]]
+    if not phones:
+        raise SystemExit("No available iPhone simulator")
+    device = phones[0]
+    udid = device["udid"]
+    booted_here = device["state"] != "Booted"
+    try:
+        if booted_here:
+            run("boot", udid, timeout=120)
+        run("bootstatus", udid, "-b", timeout=240)
+        run("install", udid, str(APP), timeout=90)
+        container = pathlib.Path(run("get_app_container", udid, BUNDLE, "data"))
+        receipt = container / "Documents" / "metal-smoke.txt"
+        receipt.unlink(missing_ok=True)
+        print(run("launch", udid, BUNDLE, "--storyloom-ci-smoke", timeout=90), flush=True)
+        deadline = time.monotonic() + 45
+        while time.monotonic() < deadline:
+            if receipt.exists() and receipt.read_text() == "metal-frame-completed":
+                print("iOS simulator: actual MTKView command buffer completed")
+                break
+            time.sleep(0.5)
+        else:
+            raise SystemExit("No verified Metal frame from installed simulator application")
+    finally:
+        try:
+            run("terminate", udid, BUNDLE)
+        except subprocess.SubprocessError:
+            pass
+        if booted_here:
+            run("shutdown", udid, timeout=90)
+
+
+if __name__ == "__main__":
+    main()
