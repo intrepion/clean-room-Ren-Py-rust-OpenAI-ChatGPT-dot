@@ -6,7 +6,13 @@ struct StageSprite: Decodable, Equatable {
     let character: String
     let pose: String
 }
+struct AudioCues: Decodable, Equatable {
+    let music: String?
+    let sound: String?
+    let voice: String?
+}
 struct StoryState: Decodable, Equatable {
+    let audio: AudioCues
     let kind: String
     let speaker: String
     let text: String

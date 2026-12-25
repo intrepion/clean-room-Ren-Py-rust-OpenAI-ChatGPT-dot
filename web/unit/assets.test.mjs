@@ -36,3 +36,21 @@ test('animated PNG control chunk is explicitly rejected',()=>{
  const bytes=new Uint8Array(prefix.length+control.length);bytes.set(prefix);bytes.set(control,prefix.length);
  assert.throws(()=>decodePng(encodeBytes(bytes)),/Animated PNG/);
 });
+
+function wave(){
+ const b=new Uint8Array(46),v=new DataView(b.buffer);
+ for(const [offset,text] of [[0,'RIFF'],[8,'WAVEfmt '],[36,'data']])b.set(new TextEncoder().encode(text),offset);
+ v.setUint32(4,38,true);v.setUint32(16,16,true);v.setUint16(20,1,true);v.setUint16(22,1,true);v.setUint32(24,22050,true);v.setUint32(28,44100,true);v.setUint16(32,2,true);v.setUint16(34,16,true);v.setUint32(40,2,true);return b;
+}
+test('canonical PCM WAV assets use separate bounded budget',async()=>{
+ const {decodeWave}=await import('../src/lib/assets.ts');
+ const data=encodeBytes(wave()),audio={kind:'audio',id:'cue',pose:'',data};
+ assert.deepEqual(decodeWave(data),wave());
+ assert.deepEqual(readAssets([sample,audio]),[audio,sample]);
+ for(const offset of [0,4,8,16,20,22,24,28,32,34,36,40]){
+  const b=wave();b[offset]=0xff;if(offset===24) new DataView(b.buffer).setUint32(24,0,true);
+  assert.throws(()=>decodeWave(encodeBytes(b)));
+ }
+ assert.throws(()=>readAssets([{...audio,pose:'bad'}]));
+ assert.throws(()=>decodeWave(encodeBytes(new Uint8Array(2))));
+});

@@ -22,7 +22,10 @@ jobs:
       - run: cargo test --locked --workspace
       - run: cargo build --locked --release -p storyloom
       - run: cargo run --locked -p storyloom -- validate examples/glass-lantern.loom
+      - if: runner.os == 'Linux'
+        run: sudo apt-get update && sudo apt-get install -y libasound2-dev libegl1 libgl1-mesa-dri
       - run: cargo clippy --locked --release -p storyloom-desktop --all-targets --features native -- -D warnings
+      - run: cargo test --locked --release -p storyloom-desktop --features native --bin storyloom-desktop
       - run: cargo build --locked --release -p storyloom-desktop --features native
       - run: cargo run --locked --release -p storyloom-desktop --features native -- --headless-replay
       - run: cargo build --locked --release -p storyloom-sync
@@ -30,8 +33,6 @@ jobs:
       - run: python3 scripts/package-native.py --component cli
       - run: python3 scripts/package-native.py --component desktop
       - run: python3 scripts/package-native.py --component sync
-      - if: runner.os == 'Linux'
-        run: sudo apt-get update && sudo apt-get install -y libegl1 libgl1-mesa-dri
       - if: runner.os == 'Linux'
         run: |
           cargo run --locked --release -p storyloom-desktop --features native -- --render-smoke

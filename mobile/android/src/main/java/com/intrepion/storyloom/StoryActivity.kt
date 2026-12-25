@@ -41,6 +41,15 @@ class StoryActivity : Activity() {
     private lateinit var status: TextView
     private lateinit var back: Button
     private var pendingExport: ByteArray? = null
+    private val audio = StoryAudio()
+    private var latest: JSONObject? = null
+    private lateinit var audioStatus: TextView
+    private fun updateAudio(forward: Boolean) {
+        try {
+            latest?.let { audio.sync(it, engine, forward) }
+            audioStatus.text = ""
+        } catch (e: Exception) { audioStatus.text = "Audio: ${e.message}" }
+    }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -71,6 +80,14 @@ class StoryActivity : Activity() {
             } catch (e: Exception) { status.text = e.message }
         })
         root.addView(controls)
+        val audioToggle=Button(this).apply { text="Enable audio"; setOnClickListener {
+            audio.enabled=!audio.enabled
+            text=if(audio.enabled) "Disable audio" else "Enable audio"
+            if(audio.enabled) updateAudio(false) else { audio.clear(); audioStatus.text="" }
+        } }
+        root.addView(audioToggle)
+        audioStatus=TextView(this)
+        root.addView(audioStatus)
         status = TextView(this).apply { accessibilityLiveRegion = View.ACCESSIBILITY_LIVE_REGION_POLITE }
         root.addView(status)
         setContentView(root)
@@ -91,7 +108,9 @@ class StoryActivity : Activity() {
     private fun replace(op: Int, input: ByteArray = byteArrayOf()) {
         val value = JSONObject(engine.state(op, input = input))
         stage.clear()
+        audio.clear()
         render(value)
+        updateAudio(op == 0 || op == 7)
     }
     private fun save() {
         val output = saveFile.startWrite()
@@ -107,10 +126,12 @@ class StoryActivity : Activity() {
         try {
             render(JSONObject(engine.state(op, arg)))
             save()
+            updateAudio(op == 1 || op == 2 || op == 6)
             status.text = ""
         } catch (e: Exception) { status.text = e.message }
     }
     private fun render(value: JSONObject) {
+        latest = value
         stage.update(value, engine)
         story.removeAllViews()
         when (value.getString("kind")) {
@@ -128,6 +149,9 @@ class StoryActivity : Activity() {
         }
         back.isEnabled = value.getBoolean("canRollback")
     }
+    override fun onPause() { audio.clear(); super.onPause() }
+    override fun onResume() { super.onResume(); if (::audioStatus.isInitialized) updateAudio(false) }
+    override fun onDestroy() { audio.clear(); super.onDestroy() }
     @Deprecated("Uses the platform document picker without external dependencies")
     override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
         super.onActivityResult(requestCode, resultCode, data)
