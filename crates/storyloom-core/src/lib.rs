@@ -23,11 +23,67 @@ pub struct Choice {
     pub text: String,
     target: String,
 }
+/// Ordered, bounded stage positions.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
+pub enum Slot {
+    Left,
+    Center,
+    Right,
+}
+impl Slot {
+    pub fn as_str(self) -> &'static str {
+        match self {
+            Self::Left => "left",
+            Self::Center => "center",
+            Self::Right => "right",
+        }
+    }
+    fn parse(s: &str) -> Result<Self, Error> {
+        match s {
+            "left" => Ok(Self::Left),
+            "center" => Ok(Self::Center),
+            "right" => Ok(Self::Right),
+            _ => Err(error("invalid sprite slot")),
+        }
+    }
+}
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Sprite {
+    pub character: String,
+    pub pose: String,
+}
+/// Host animation hint only; simulation never depends on wall-clock time.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Transition {
+    Cut,
+    Fade,
+    Dissolve,
+}
+impl Transition {
+    pub fn as_str(self) -> &'static str {
+        match self {
+            Self::Cut => "cut",
+            Self::Fade => "fade",
+            Self::Dissolve => "dissolve",
+        }
+    }
+    fn parse(s: &str) -> Result<Self, Error> {
+        match s {
+            "cut" => Ok(Self::Cut),
+            "fade" => Ok(Self::Fade),
+            "dissolve" => Ok(Self::Dissolve),
+            _ => Err(error("invalid transition")),
+        }
+    }
+}
 #[derive(Debug, Clone)]
 enum Command {
     Say(String, String),
     Choices(Vec<Choice>),
     Set(String, String),
+    Show(Slot, Sprite),
+    Hide(String),
+    Transition(Transition),
     When(String, String, String),
     Go(String),
     End,
@@ -155,6 +211,21 @@ impl Story {
                         }
                         Command::When(key.into(), value.into(), target.into())
                     }
+                    "show" => {
+                        let [id, pose, slot] = fields(rest)?;
+                        if !identifier(id) || !identifier(pose) {
+                            return Err(error("invalid sprite character or pose"));
+                        }
+                        Command::Show(
+                            Slot::parse(slot)?,
+                            Sprite {
+                                character: id.into(),
+                                pose: pose.into(),
+                            },
+                        )
+                    }
+                    "hide" if identifier(rest) => Command::Hide(rest.into()),
+                    "transition" => Command::Transition(Transition::parse(rest)?),
                     "go" if identifier(rest) => Command::Go(rest.into()),
                     "end" if rest.is_empty() => Command::End,
                     _ => return Err(error("unknown or invalid command")),
@@ -215,9 +286,14 @@ struct State {
     scene: String,
     pc: usize,
     variables: BTreeMap<String, String>,
+    sprites: BTreeMap<Slot, Sprite>,
+    transition: Transition,
 }
 impl State {
-    fn jump(&mut self, target: &str) {
+    fn jump(&mut self, story: &Story, target: &str) {
+        if story.scenes[&self.scene].bg != story.scenes[target].bg {
+            self.sprites.clear();
+        }
         self.scene = target.into();
         self.pc = 0;
     }
@@ -228,14 +304,28 @@ impl State {
         for _ in 0..MAX_AUTO {
             match self.command(story) {
                 Command::Say(..) | Command::Choices(_) | Command::End => return Ok(()),
-                Command::Go(target) => self.jump(target),
+                Command::Go(target) => self.jump(story, target),
+                Command::Show(slot, sprite) => {
+                    self.sprites
+                        .retain(|_, old| old.character != sprite.character);
+                    self.sprites.insert(*slot, sprite.clone());
+                    self.pc += 1;
+                }
+                Command::Hide(character) => {
+                    self.sprites.retain(|_, old| old.character != *character);
+                    self.pc += 1;
+                }
+                Command::Transition(transition) => {
+                    self.transition = *transition;
+                    self.pc += 1;
+                }
                 Command::Set(key, value) => {
                     self.variables.insert(key.clone(), value.clone());
                     self.pc += 1;
                 }
                 Command::When(key, value, target) => {
                     if self.variables.get(key) == Some(value) {
-                        self.jump(target);
+                        self.jump(story, target);
                     } else {
                         self.pc += 1;
                     }
@@ -258,6 +348,8 @@ impl Engine {
             scene: "start".into(),
             pc: 0,
             variables: BTreeMap::new(),
+            sprites: BTreeMap::new(),
+            transition: Transition::Cut,
         };
         state.settle(&story)?;
         Ok(Self {
@@ -287,6 +379,16 @@ impl Engine {
             .iter()
             .map(|(key, value)| (key.as_str(), value.as_str()))
     }
+    /// Sprites ordered left to right for deterministic rendering.
+    pub fn sprites(&self) -> impl Iterator<Item = (Slot, &Sprite)> {
+        self.state
+            .sprites
+            .iter()
+            .map(|(slot, sprite)| (*slot, sprite))
+    }
+    pub fn transition(&self) -> Transition {
+        self.state.transition
+    }
     pub fn can_rollback(&self) -> bool {
         !self.actions.is_empty()
     }
@@ -295,13 +397,14 @@ impl Engine {
             return Err(error("story interaction limit reached"));
         }
         let mut next = self.state.clone();
+        next.transition = Transition::Cut;
         match (self.view(), action) {
             (View::Dialogue { .. }, Action::Advance) => next.pc += 1,
             (View::Choices(items), Action::Choose(index)) => {
                 let item = items
                     .get(index)
                     .ok_or_else(|| error("choice out of range"))?;
-                next.jump(&item.target);
+                next.jump(&self.story, &item.target);
             }
             _ => return Err(error("action not available")),
         }
