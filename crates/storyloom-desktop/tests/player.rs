@@ -110,3 +110,86 @@ fn error_paths_preserve_state_and_existing_save() {
     assert_eq!(host.engine().save(), old);
     fs::remove_file(save).unwrap();
 }
+
+#[test]
+fn portable_checkpoint_and_project_share_save_revision() {
+    use storyloom_project::{Checkpoint, Project};
+    let p = Project {
+        title: "Test".into(),
+        source: SOURCE.into(),
+        assets: Vec::new(),
+    };
+    let mut h = Host::from_project(p).unwrap();
+    h.dispatch(Command::Advance, &path()).unwrap();
+    let mut save = path();
+    save.set_extension("json");
+    h.dispatch(Command::Save, &save).unwrap();
+    let cp = Checkpoint::parse(&fs::read_to_string(&save).unwrap()).unwrap();
+    let restored = Host::from_checkpoint(cp.clone()).unwrap();
+    assert_eq!(restored.engine().save(), h.engine().save());
+    h.dispatch(Command::Choose(0), &save).unwrap();
+    h.dispatch(Command::Load, &save).unwrap();
+    assert_eq!(h.engine().save(), cp.save);
+    let wrong = Checkpoint {
+        source: "scene start|room\nend".into(),
+        ..cp.clone()
+    };
+    fs::write(&save, wrong.json()).unwrap();
+    assert!(h.dispatch(Command::Load, &save).is_err());
+    assert_eq!(h.engine().save(), cp.save);
+    assert!(Host::from_checkpoint(wrong).is_err());
+    fs::remove_file(save).unwrap();
+}
+
+#[test]
+fn portable_invalid_revision_or_image_is_transactional() {
+    use storyloom_project::{Checkpoint, Project};
+    let save = path();
+    let project=Project::parse(r#"{"format":"storyloom-project-v3","title":"Art","activeFile":"story.loom","files":[{"name":"story.loom","source":"scene start|harbor\nend"}],"assets":[{"kind":"background","id":"harbor","pose":"","data":"iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR4nGNgZGL+DwABFAEG1rmmRQAAAABJRU5ErkJggg=="}]}"#).unwrap();
+    let mut host = Host::from_project(project).unwrap();
+    assert_eq!(host.assets().len(), 1);
+    let original = host.checkpoint();
+    fs::write(&save, "{bad json").unwrap();
+    assert!(host.dispatch(Command::Load, &save).is_err());
+    let mut no_art = original.clone();
+    no_art.assets.clear();
+    fs::write(&save, no_art.json()).unwrap();
+    assert!(host.dispatch(Command::Load, &save).is_err());
+    let mut wrong_save = original.clone();
+    wrong_save.save = "SL1:0000000000000000:".into();
+    fs::write(&save, wrong_save.json()).unwrap();
+    assert!(host.dispatch(Command::Load, &save).is_err());
+    assert_eq!(host.checkpoint(), original);
+    assert!(
+        Host::from_checkpoint(Checkpoint {
+            source: "bad".into(),
+            save: original.save.clone(),
+            assets: Vec::new()
+        })
+        .is_err()
+    );
+    fs::remove_file(save).unwrap();
+}
+
+#[test]
+fn keyboard_focus_wraps_and_primary_chooses() {
+    let save = path();
+    let mut h = Host::new(SOURCE).unwrap();
+    assert_eq!(h.selected_choice(), None);
+    assert_eq!(h.primary(), Command::Advance);
+    assert!(h.dispatch(Command::FocusNext, &save).is_err());
+    assert!(!h.focus_choice(0));
+    h.dispatch(h.primary(), &save).unwrap();
+    assert_eq!(h.selected_choice(), Some(0));
+    assert!(!h.focus_choice(0));
+    assert!(!h.focus_choice(9));
+    h.dispatch(Command::FocusPrevious, &save).unwrap();
+    assert_eq!(h.primary(), Command::Choose(1));
+    h.dispatch(Command::FocusNext, &save).unwrap();
+    assert_eq!(h.primary(), Command::Choose(0));
+    assert!(h.focus_choice(1));
+    h.dispatch(h.primary(), &save).unwrap();
+    assert_eq!(h.engine().view(), View::End);
+    h.dispatch(Command::Back, &save).unwrap();
+    assert_eq!(h.selected_choice(), Some(0));
+}

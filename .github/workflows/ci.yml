@@ -28,7 +28,9 @@ jobs:
       - if: runner.os == 'Linux'
         run: sudo apt-get update && sudo apt-get install -y libegl1 libgl1-mesa-dri
       - if: runner.os == 'Linux'
-        run: cargo run --locked --release -p storyloom-desktop --features native -- --render-smoke
+        run: |
+          cargo run --locked --release -p storyloom-desktop --features native -- --render-smoke
+          python3 scripts/desktop-smoke.py
         env:
           WGPU_BACKEND: gl
           LIBGL_ALWAYS_SOFTWARE: '1'

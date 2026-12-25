@@ -288,3 +288,18 @@ test('portable checkpoint rejects same source with different image revision',asy
  await expect(page.locator('#line')).toContainText('tide is turning');
  await expect(page.locator('#custom-background')).toBeVisible();
 });
+
+test('keyboard focus follows removed player controls without stealing editor focus',async({page})=>{
+ await page.goto('./');await expect(page.locator('#next')).toBeEnabled();
+ await page.locator('#next').focus();await page.keyboard.press('Enter');await expect(page.locator('#next')).toBeFocused();
+ await page.keyboard.press('Enter');await expect(page.getByRole('button',{name:'Give Mira the letter'})).toBeFocused();
+ await page.keyboard.press('Tab');await expect(page.getByRole('button',{name:'Ask about the lighthouse'})).toBeFocused();
+ await page.keyboard.press('Space');await expect(page.locator('#next')).toBeFocused();
+ await expect(page.locator('#line')).toContainText('sending signals');
+ await page.locator('#back').focus();await page.keyboard.press('Enter');await expect(page.locator('#choices button').first()).toBeVisible();await expect(page.locator('#back')).toBeFocused();
+ await page.keyboard.press('Enter');await expect(page.locator('#back')).toBeFocused();
+ await page.keyboard.press('Enter');await expect(page.locator('#next')).toBeFocused();
+ await page.getByText('Edit story script').click();await page.locator('#script').focus();
+ await page.evaluate(()=>document.getElementById('restart').click());
+ await expect(page.locator('#script')).toBeFocused();
+});

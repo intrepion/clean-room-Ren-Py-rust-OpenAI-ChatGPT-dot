@@ -12,7 +12,11 @@
     "branches": 100
   },
   "storyloom-desktop": {
-    "lines": 99.43,
+    "lines": 99.57,
+    "branches": 100
+  },
+  "storyloom-project": {
+    "lines": 99.53,
     "branches": 100
   }
 }

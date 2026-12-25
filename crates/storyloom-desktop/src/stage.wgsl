@@ -16,3 +16,5 @@ struct Output {
  let alpha = textureSample(atlas,atlas_sampler,in.uv).r;
  return vec4<f32>(in.color.rgb,in.color.a*alpha);
 }
+
+@fragment fn fs_image(in: Output) -> @location(0) vec4<f32> { return textureSample(atlas,atlas_sampler,in.uv) * in.color; }

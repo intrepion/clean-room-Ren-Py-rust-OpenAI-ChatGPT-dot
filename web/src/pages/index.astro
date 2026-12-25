@@ -123,6 +123,8 @@ function call(op:number, arg=0, input?:string) {
   return output;
 }
 function render(output:string) {
+ const focused=document.activeElement,oldChoices=$('choices');
+ const playerFocus=focused===next||focused===back||oldChoices.contains(focused);
  const [kind, scene, rollback, ...details]=output.split('\n');
  $('stage').dataset.scene=scene;
  $('scene-label').textContent='STORYLOOM · '+scene.toUpperCase();
@@ -131,6 +133,10 @@ function render(output:string) {
  const choices=$('choices');choices.replaceChildren();
  next.hidden=kind!=='dialogue';next.disabled=kind!=='dialogue';back.disabled=rollback!=='1';
  if(kind==='choices')details.forEach((text,i)=>{const button=document.createElement('button');button.textContent=text;button.addEventListener('click',()=>act(2,i));choices.append(button);});
+ if(playerFocus&&focused instanceof HTMLButtonElement&&(!focused.isConnected||focused.hidden||focused.disabled)){
+  const target=kind==='choices'?choices.querySelector('button'):kind==='dialogue'?next:back.disabled?$('restart'):back;
+  (target as HTMLButtonElement|null)?.focus({preventScroll:true});
+ }
  updateInspector();
  updateStageVisual();
  if(historyPanel.open)updateHistory();

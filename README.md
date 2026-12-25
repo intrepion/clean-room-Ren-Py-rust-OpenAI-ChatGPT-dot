@@ -48,7 +48,7 @@ See [language and architecture](docs/architecture.md), [roadmap](docs/roadmap.md
 |---|---|---|
 | Shared Rust runtime & CLI | Dialogue, choices, conditions, saves, rollback | Richer script and asset validation |
 | Web (Astro + Rust WASM) | Player and multi-file editor, separate saves/drafts, PNG assets, sprite layers, transitions and reading controls | Expanded media, localization and visual authoring |
-| Windows/macOS/Linux | Cross-platform headless core CI | Native raw wgpu/winit player & editor |
+| Windows/macOS/Linux | Raw wgpu/winit native player, portable project/checkpoint playback, cross-platform CI | Native authoring and additional presentation controls |
 | iOS/Android | Shared Rust architecture | Swift/Metal and Kotlin hosts |
 | Optional server | Not required | Axum, ConnectRPC, SQLite |
 
@@ -61,4 +61,4 @@ cargo run --locked --release -p storyloom-desktop --features native
 cargo run --locked --release -p storyloom-desktop --features native -- --story examples/glass-lantern-stage.loom --save my-story.save
 ```
 
-Enter/Space advances; click choices or press digits (1–9, 0 for choice ten), Backspace rolls back, Page Up/Down scrolls longer dialogue, F5 saves, F9 loads, R restarts and Esc closes. The saved SL1 token is valid only against the exact story source. Native uses one shared Rust simulation with GPU-rendered stage/UI, no idle redraw loop. Browser PNG project bundles and text pacing are not yet native; see ADR 0004.
+Enter/Space advances; click choices or press digits (1–9, 0 for choice ten), Backspace rolls back, Page Up/Down scrolls longer dialogue, F5 saves, F9 loads, R restarts and Esc closes. The saved SL1 token is valid only against the exact story source. Native uses one shared Rust simulation with GPU-rendered stage/UI, no idle redraw loop. Use `--project FILE` for exported browser project JSON, or `--checkpoint FILE` to open a portable saved playthrough with its exact PNG mappings. By default F5 writes storyloom-checkpoint.json; an explicitly named .save file writes the raw SL1 token. In choices, arrow keys or mouse hover select a choice and show its full preview, Enter selects it, and Page Up/Down scrolls longer labels. Native currently renders settled scene state without animated transitions or text pacing; see ADR 0004.

@@ -1,11 +1,12 @@
 //! Portable, deterministic desktop input/layout and save handling.
 //! Native window and GPU code is kept behind the opt-in native feature.
 use std::{
-    fs::{self, File, OpenOptions},
-    io::{Read, Write},
+    fs::{self, OpenOptions},
+    io::Write,
     path::Path,
 };
 use storyloom_core::{Action, Engine, Story, View};
+use storyloom_project::{Asset, Checkpoint, FILE_LIMIT, Project, read_text};
 
 pub const WIDTH: f32 = 960.;
 pub const HEIGHT: f32 = 540.;
@@ -19,6 +20,8 @@ pub enum Command {
     Restart,
     PageUp,
     PageDown,
+    FocusNext,
+    FocusPrevious,
 }
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct Rect {
@@ -162,19 +165,47 @@ impl Layout {
     }
 }
 pub struct Host {
+    source: String,
+    assets: Vec<Asset>,
     story: Story,
     engine: Engine,
     scroll: usize,
+    selected: usize,
 }
 impl Host {
     pub fn new(source: &str) -> Result<Self, String> {
+        Self::with_content(source, Vec::new())
+    }
+    pub fn from_project(project: Project) -> Result<Self, String> {
+        Self::with_content(&project.source, project.assets)
+    }
+    pub fn from_checkpoint(checkpoint: Checkpoint) -> Result<Self, String> {
+        let mut host = Self::with_content(&checkpoint.source, checkpoint.assets)?;
+        host.engine =
+            Engine::load(host.story.clone(), &checkpoint.save).map_err(|e| e.to_string())?;
+        Ok(host)
+    }
+    fn with_content(source: &str, assets: Vec<Asset>) -> Result<Self, String> {
         let story = Story::parse(source).map_err(|e| e.to_string())?;
         let engine = Engine::new(story.clone()).map_err(|e| e.to_string())?;
         Ok(Self {
+            source: source.into(),
+            assets,
             story,
             engine,
             scroll: 0,
+            selected: 0,
         })
+    }
+    pub fn assets(&self) -> &[Asset] {
+        &self.assets
+    }
+    pub fn checkpoint(&self) -> Checkpoint {
+        Checkpoint {
+            source: self.source.clone(),
+            save: self.engine.save(),
+            assets: self.assets.clone(),
+        }
     }
     pub fn engine(&self) -> &Engine {
         &self.engine
@@ -182,8 +213,41 @@ impl Host {
     pub fn scroll(&self) -> usize {
         self.scroll
     }
+    pub fn selected_choice(&self) -> Option<usize> {
+        match self.engine.view() {
+            View::Choices(items) => Some(self.selected.min(items.len() - 1)),
+            _ => None,
+        }
+    }
+    pub fn primary(&self) -> Command {
+        self.selected_choice()
+            .map_or(Command::Advance, Command::Choose)
+    }
+    pub fn focus_choice(&mut self, index: usize) -> bool {
+        if let View::Choices(items) = self.engine.view()
+            && index < items.len()
+            && index != self.selected
+        {
+            self.selected = index;
+            self.scroll = 0;
+            return true;
+        }
+        false
+    }
     pub fn dispatch(&mut self, command: Command, save: &Path) -> Result<(), String> {
         match command {
+            Command::FocusNext | Command::FocusPrevious => {
+                let View::Choices(items) = self.engine.view() else {
+                    return Err("no choices to focus".into());
+                };
+                let index = if command == Command::FocusNext {
+                    (self.selected + 1) % items.len()
+                } else {
+                    (self.selected + items.len() - 1) % items.len()
+                };
+                self.focus_choice(index);
+                return Ok(());
+            }
             Command::Advance => self
                 .engine
                 .apply(Action::Advance)
@@ -194,21 +258,32 @@ impl Host {
                 .map_err(|e| e.to_string())?,
             Command::Back => self.engine.rollback().map_err(|e| e.to_string())?,
             Command::Save => {
-                write_save(save, &self.engine.save()).map_err(|e| e.to_string())?;
+                let token = if save.extension().is_some_and(|ext| ext == "json") {
+                    self.checkpoint().json()
+                } else {
+                    self.engine.save()
+                };
+                write_save(save, &token).map_err(|e| e.to_string())?;
                 return Ok(());
             }
             Command::Load => {
-                let mut token = String::new();
-                File::open(save)
-                    .map_err(|e| e.to_string())?
-                    .take(1101)
-                    .read_to_string(&mut token)
-                    .map_err(|e| e.to_string())?;
-                if token.len() > 1100 {
-                    return Err("save exceeds size limit".into());
+                let token = read_text(save, FILE_LIMIT)?;
+                if token.trim_start().starts_with('{') {
+                    let checkpoint = Checkpoint::parse(&token)?;
+                    if checkpoint.source != self.source || checkpoint.assets != self.assets {
+                        return Err(
+                            "checkpoint does not match current story revision or assets".into()
+                        );
+                    }
+                    self.engine = Engine::load(self.story.clone(), &checkpoint.save)
+                        .map_err(|e| e.to_string())?;
+                } else {
+                    if token.len() > 1100 {
+                        return Err("save exceeds size limit".into());
+                    }
+                    self.engine =
+                        Engine::load(self.story.clone(), &token).map_err(|e| e.to_string())?;
                 }
-                self.engine =
-                    Engine::load(self.story.clone(), &token).map_err(|e| e.to_string())?;
             }
             Command::Restart => {
                 self.engine = Engine::new(self.story.clone()).map_err(|e| e.to_string())?
@@ -223,6 +298,7 @@ impl Host {
             }
         }
         self.scroll = 0;
+        self.selected = 0;
         Ok(())
     }
 }

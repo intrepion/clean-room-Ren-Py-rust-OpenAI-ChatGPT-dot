@@ -15,6 +15,12 @@ export function decodePng(data:string):Uint8Array {
  if(bytes.length<33||![137,80,78,71,13,10,26,10].every((b,i)=>bytes[i]===b)||String.fromCharCode(...bytes.slice(12,16))!=='IHDR')throw new Error('Invalid PNG header.');
  const view=new DataView(bytes.buffer);const width=view.getUint32(16),height=view.getUint32(20);
  if(view.getUint32(8)!==13||!width||!height||width>2048||height>2048||width*height>4_194_304)throw new Error('PNG dimensions exceed 2048 by 2048.');
+ for(let i=8;i+12<=bytes.length;){
+  const length=view.getUint32(i);
+  if(length>bytes.length-i-12)break;
+  if(String.fromCharCode(...bytes.slice(i+4,i+8))==='acTL')throw new Error('Animated PNG is not supported.');
+  i+=length+12;
+ }
  return bytes;
 }
 export function readAssets(value:unknown):Asset[]{
