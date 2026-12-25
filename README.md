@@ -53,3 +53,12 @@ See [language and architecture](docs/architecture.md), [roadmap](docs/roadmap.md
 | Optional server | Not required | Axum, ConnectRPC, SQLite |
 
 MIT licensed. Storyloom is an independent project and is not affiliated with Ren’Py.
+
+### Native desktop player (first slice)
+
+```sh
+cargo run --locked --release -p storyloom-desktop --features native
+cargo run --locked --release -p storyloom-desktop --features native -- --story examples/glass-lantern-stage.loom --save my-story.save
+```
+
+Enter/Space advances; click choices or press digits (1–9, 0 for choice ten), Backspace rolls back, Page Up/Down scrolls longer dialogue, F5 saves, F9 loads, R restarts and Esc closes. The saved SL1 token is valid only against the exact story source. Native uses one shared Rust simulation with GPU-rendered stage/UI, no idle redraw loop. Browser PNG project bundles and text pacing are not yet native; see ADR 0004.
