@@ -61,3 +61,53 @@ fn malformed_presentation_commands_rejected() {
         );
     }
 }
+
+#[test]
+fn explicit_cut_and_stage_wire_names() {
+    let e = Engine::new(
+        Story::parse("scene start|room\ntransition cut\nshow mira|blink|center\nhide missing\nend")
+            .unwrap(),
+    )
+    .unwrap();
+    assert_eq!(e.transition().as_str(), "cut");
+    assert_eq!(e.sprites().next().unwrap().0.as_str(), "center");
+    assert_eq!(Transition::Dissolve.as_str(), "dissolve");
+}
+
+#[test]
+fn history_contains_only_accepted_interactions_and_replays_exactly() {
+    use storyloom_core::HistoryEntry;
+    let story=Story::parse("scene start|room\nsay A|Hi\nchoice Go|there\nchoice Stay|here\nscene there|room\nsay B|Go\nend\nscene here|room\nend").unwrap();
+    let mut e = Engine::new(story.clone()).unwrap();
+    assert_eq!(e.history(100).count(), 0);
+    assert!(e.apply(Action::Choose(1)).is_err());
+    e.apply(Action::Advance).unwrap();
+    e.apply(Action::Choose(0)).unwrap();
+    assert_eq!(
+        e.history(100).collect::<Vec<_>>(),
+        vec![
+            HistoryEntry::Dialogue {
+                speaker: "A",
+                text: "Hi"
+            },
+            HistoryEntry::Choice { text: "Go" }
+        ]
+    );
+    assert_eq!(
+        e.history(1).collect::<Vec<_>>(),
+        vec![HistoryEntry::Choice { text: "Go" }]
+    );
+    let restored = Engine::load(story, &e.save()).unwrap();
+    assert_eq!(
+        restored.history(100).collect::<Vec<_>>(),
+        e.history(100).collect::<Vec<_>>()
+    );
+    e.rollback().unwrap();
+    assert_eq!(
+        e.history(100).collect::<Vec<_>>(),
+        vec![HistoryEntry::Dialogue {
+            speaker: "A",
+            text: "Hi"
+        }]
+    );
+}

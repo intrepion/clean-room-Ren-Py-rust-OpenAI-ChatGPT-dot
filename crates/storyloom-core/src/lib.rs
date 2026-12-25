@@ -105,14 +105,21 @@ fn identifier(s: &str) -> bool {
             .all(|c| c.is_ascii_alphanumeric() || c == b'_' || c == b'-')
 }
 fn fields<const N: usize>(s: &str) -> Result<[&str; N], Error> {
-    let values: Vec<_> = s.split('|').map(str::trim).collect();
-    if values.len() != N || values.iter().any(|s| s.is_empty()) {
-        return Err(error(format!(
-            "expected {N} nonempty pipe-separated fields"
-        )));
+    let invalid = || error(format!("expected {N} nonempty pipe-separated fields"));
+    let mut parts = s.split('|').map(str::trim);
+    let mut values = [""; N];
+    for value in &mut values {
+        *value = parts
+            .next()
+            .filter(|v| !v.is_empty())
+            .ok_or_else(&invalid)?;
     }
-    values.try_into().map_err(|_| error("wrong field count"))
+    if parts.next().is_some() {
+        return Err(invalid());
+    }
+    Ok(values)
 }
+
 fn terminal(command: &Command) -> bool {
     matches!(command, Command::Go(_) | Command::Choices(_) | Command::End)
 }
@@ -281,6 +288,18 @@ pub enum View<'a> {
     Choices(&'a [Choice]),
     End,
 }
+/// A past accepted interaction, borrowed from immutable story text.
+#[derive(Debug, PartialEq, Eq)]
+pub enum HistoryEntry<'a> {
+    Dialogue { speaker: &'a str, text: &'a str },
+    Choice { text: &'a str },
+}
+#[derive(Debug, Clone)]
+struct RecordedAction {
+    action: Action,
+    scene: String,
+    pc: usize,
+}
 #[derive(Clone, Debug)]
 struct State {
     scene: String,
@@ -340,7 +359,7 @@ pub struct Engine {
     story: Story,
     state: State,
     // Replay journal is the single source of truth for portable saves.
-    actions: Vec<Action>,
+    actions: Vec<RecordedAction>,
 }
 impl Engine {
     pub fn new(story: Story) -> Result<Self, Error> {
@@ -389,6 +408,25 @@ impl Engine {
     pub fn transition(&self) -> Transition {
         self.state.transition
     }
+    /// Bounded recent accepted interactions, oldest first. No text copies.
+    pub fn history(&self, limit: usize) -> impl Iterator<Item = HistoryEntry<'_>> {
+        self.actions[self.actions.len().saturating_sub(limit)..]
+            .iter()
+            .map(|record| {
+                match (
+                    &self.story.scenes[&record.scene].commands[record.pc],
+                    record.action,
+                ) {
+                    (Command::Say(speaker, text), Action::Advance) => {
+                        HistoryEntry::Dialogue { speaker, text }
+                    }
+                    (Command::Choices(items), Action::Choose(index)) => HistoryEntry::Choice {
+                        text: &items[index].text,
+                    },
+                    _ => unreachable!("accepted journal entry"),
+                }
+            })
+    }
     pub fn can_rollback(&self) -> bool {
         !self.actions.is_empty()
     }
@@ -409,8 +447,12 @@ impl Engine {
             _ => return Err(error("action not available")),
         }
         next.settle(&self.story)?;
+        self.actions.push(RecordedAction {
+            action,
+            scene: self.state.scene.clone(),
+            pc: self.state.pc,
+        });
         self.state = next;
-        self.actions.push(action);
         Ok(())
     }
     pub fn rollback(&mut self) -> Result<(), Error> {
@@ -419,7 +461,7 @@ impl Engine {
         }
         let mut rebuilt = Self::new(self.story.clone())?;
         for action in &self.actions[..self.actions.len() - 1] {
-            rebuilt.apply(*action)?;
+            rebuilt.apply(action.action)?;
         }
         *self = rebuilt;
         Ok(())
@@ -428,9 +470,9 @@ impl Engine {
     pub fn save(&self) -> String {
         let mut result = format!("SL1:{:016x}:", self.story.fingerprint);
         for action in &self.actions {
-            let encoded = match action {
+            let encoded = match action.action {
                 Action::Advance => 'a',
-                Action::Choose(i) => char::from(b'A' + *i as u8),
+                Action::Choose(i) => char::from(b'A' + i as u8),
             };
             result.push(encoded);
         }

@@ -7,7 +7,8 @@
     "prepare:runtime": "node scripts/prepare.mjs",
     "build": "npm run prepare:runtime && astro build && node scripts/offline.mjs",
     "dev": "npm run prepare:runtime && astro dev",
-    "test": "playwright test"
+    "test": "playwright test",
+    "test:assets": "node --test unit/*.test.mjs"
   },
   "dependencies": {
     "astro": "7.5.3"
