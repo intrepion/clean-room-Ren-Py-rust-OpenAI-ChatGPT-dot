@@ -2,8 +2,10 @@
 use std::collections::BTreeMap;
 use std::fmt;
 
-const MAX_SOURCE: usize = 128 * 1024;
-const MAX_ACTIONS: usize = 1024;
+pub const MAX_SOURCE: usize = 512 * 1024;
+pub const MAX_ACTIONS: usize = 32 * 1024;
+/// Maximum ASCII SL1 token, including its 21-byte version/fingerprint header.
+pub const MAX_SAVE: usize = 21 + MAX_ACTIONS;
 const MAX_AUTO: usize = 1024;
 
 #[derive(Debug, Clone, PartialEq, Eq)]

@@ -7,8 +7,9 @@ use std::{
     path::Path,
 };
 
-pub const SOURCE_LIMIT: usize = 128 * 1024;
-pub const FILE_LIMIT: usize = 2 * 1024 * 1024;
+pub use storyloom_core::MAX_SOURCE as SOURCE_LIMIT;
+pub const PROJECT_FILE_COUNT: usize = 128;
+pub const FILE_LIMIT: usize = 4 * 1024 * 1024;
 const ASSET_LIMIT: usize = 256 * 1024;
 const TOTAL_ASSET_LIMIT: usize = 512 * 1024;
 pub type Result<T> = std::result::Result<T, String>;
@@ -207,7 +208,7 @@ impl Project {
                     .get("files")
                     .and_then(Value::as_array)
                     .ok_or("missing files")?;
-                if files.is_empty() || files.len() > 32 {
+                if files.is_empty() || files.len() > PROJECT_FILE_COUNT {
                     return Err("invalid file count".into());
                 }
                 let active = string(&data, "activeFile")?;
@@ -262,7 +263,7 @@ impl Checkpoint {
         let save = string(&data, "save")?;
         let fields: Vec<_> = save.split(':').collect();
         if source.len() > SOURCE_LIMIT
-            || save.len() > 1100
+            || save.len() > storyloom_core::MAX_SAVE
             || fields.len() != 3
             || fields[0] != "SL1"
             || fields[1].len() != 16

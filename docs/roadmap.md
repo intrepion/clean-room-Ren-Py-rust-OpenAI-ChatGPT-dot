@@ -9,3 +9,15 @@
 7. Authoring polish, packaging/security/license reviews, reproducible benchmark matrix and release verification.
 
 Milestones are independently testable and may be refined as development reveals real needs.
+
+## Production feature expansion (one coherent change set)
+
+The seven additional work areas target useful production features, not complete Ren'Py API compatibility. Each has a reproducible acceptance test and a documented remaining limit.
+
+1. Longer stories and checkpoints: >128 KiB and >1,024 actions, ordered chapters, exact save/export/rollback on every host and local sync; bounded inputs and measured replay.
+2. Richer deterministic story logic: checked numeric operations and comparisons, inventory/state-driven choices, data-only interactions and minigame primitives; rollback and rejected actions preserve state.
+3. Audio: portable author-supplied audio, distinct music/effects/voice channels, controls and save/rollback-safe cue behavior. No media bundled without rights.
+4. Presentation: portable transforms, animation/transition rules and reduced-motion behavior; native hosts converge on browser behavior without wall-clock-dependent story progression.
+5. UI: customizable accessible menus, dialogue, colors, placement and interactive screens, with bounded declarative configuration.
+6. Localization: stable narrative text identifiers, separate translations and language switching without invalidating source identity or saves; missing strings fall back deterministically.
+7. Standalone export: reproducible per-story player packages with validated inputs and notices; no official release or commercial store publication without separate approval.

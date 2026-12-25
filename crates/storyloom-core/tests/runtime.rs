@@ -1,4 +1,4 @@
-use storyloom_core::{Action, Engine, Story, View};
+use storyloom_core::{Action, Engine, MAX_ACTIONS, MAX_SOURCE, Story, View};
 
 const SAMPLE: &str = "scene start|harbor\nsay Ada|Hello.\nchoice Stay|stay\nchoice Leave|leave\nscene stay|harbor\nset visited|yes\nsay Ada|Welcome home.\nend\nscene leave|hill\nsay Ada|Goodbye.\nend\n";
 
@@ -112,7 +112,7 @@ fn rejected_actions_and_cycles_leave_original_state() {
 
 #[test]
 fn limits_and_bad_save_bytes() {
-    assert!(Story::parse(&"x".repeat(128 * 1024 + 1)).is_err());
+    assert!(Story::parse(&"x".repeat(MAX_SOURCE + 1)).is_err());
     let mut many = "scene start|room\n".to_string();
     for _ in 0..17 {
         many.push_str("choice A|start\n");
@@ -124,8 +124,14 @@ fn limits_and_bad_save_bytes() {
     for suffix in ["P", "z", "é"] {
         assert!(Engine::load(story.clone(), &(save.clone() + suffix)).is_err());
     }
-    assert!(Engine::load(story.clone(), &(save + "a".repeat(1025).as_str())).is_err());
-    for _ in 0..1024 {
+    assert!(
+        Engine::load(
+            story.clone(),
+            &(save + "a".repeat(MAX_ACTIONS + 1).as_str())
+        )
+        .is_err()
+    );
+    for _ in 0..MAX_ACTIONS {
         game.apply(Action::Advance).unwrap();
     }
     assert!(game.apply(Action::Advance).is_err());
@@ -219,4 +225,28 @@ fn replay_save_property_across_generated_action_sequences() {
             assert_eq!(restored.save(), a.save());
         }
     }
+}
+
+#[test]
+fn longer_story_and_journal_roundtrip() {
+    let mut source = String::from("scene start|room\n");
+    for i in 0..4000 {
+        source.push_str(&format!(
+            "say A|Line {i:04} - a longer chapter with room for branching prose.\n"
+        ));
+    }
+    source.push_str("end\n");
+    assert!(source.len() > 128 * 1024);
+    let story = Story::parse(&source).unwrap();
+    let mut game = Engine::new(story.clone()).unwrap();
+    for _ in 0..3500 {
+        game.apply(Action::Advance).unwrap();
+    }
+    let saved = game.save();
+    let mut restored = Engine::load(story, &saved).unwrap();
+    assert_eq!(restored.view(), game.view());
+    assert_eq!(restored.save(), saved);
+    restored.rollback().unwrap();
+    restored.apply(Action::Advance).unwrap();
+    assert_eq!(restored.save(), saved);
 }

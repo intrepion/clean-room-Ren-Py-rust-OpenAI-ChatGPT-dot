@@ -105,7 +105,7 @@ fn error_paths_preserve_state_and_existing_save() {
     fs::remove_dir(&save).unwrap();
     fs::write(&save, [0xff]).unwrap();
     assert!(host.dispatch(Command::Load, &save).is_err());
-    fs::write(&save, "x".repeat(1101)).unwrap();
+    fs::write(&save, "x".repeat(storyloom_core::MAX_SAVE + 1)).unwrap();
     assert!(host.dispatch(Command::Load, &save).is_err());
     assert_eq!(host.engine().save(), old);
     fs::remove_file(save).unwrap();
@@ -192,4 +192,29 @@ fn keyboard_focus_wraps_and_primary_chooses() {
     assert_eq!(h.engine().view(), View::End);
     h.dispatch(Command::Back, &save).unwrap();
     assert_eq!(h.selected_choice(), Some(0));
+}
+
+#[test]
+fn long_desktop_save_and_rollback() {
+    let source = format!(
+        "scene start|room\nsay A|first\nsay A|second\ngo start\n#{}",
+        "x".repeat(160000)
+    );
+    let save = path();
+    let mut host = Host::new(&source).unwrap();
+    for _ in 0..4097 {
+        host.dispatch(Command::Advance, &save).unwrap();
+    }
+    host.dispatch(Command::Save, &save).unwrap();
+    let raw = fs::read_to_string(&save).unwrap();
+    assert!(raw.starts_with("SL1:"));
+    assert!(raw.len() > 1100);
+    let mut reopened = Host::new(&source).unwrap();
+    reopened.dispatch(Command::Load, &save).unwrap();
+    assert_eq!(reopened.engine().save(), raw);
+    assert_eq!(reopened.engine().view(), host.engine().view());
+    reopened.dispatch(Command::Back, &save).unwrap();
+    reopened.dispatch(Command::Advance, &save).unwrap();
+    assert_eq!(reopened.engine().save(), raw);
+    fs::remove_file(save).unwrap();
 }

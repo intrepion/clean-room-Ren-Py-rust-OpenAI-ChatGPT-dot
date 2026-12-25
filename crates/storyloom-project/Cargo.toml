@@ -6,6 +6,7 @@ rust-version.workspace = true
 license.workspace = true
 
 [dependencies]
+storyloom-core = { path = "../storyloom-core" }
 serde_json = "=1.0.157"
 base64 = "=0.23.1"
 png = "=0.18.1"

@@ -52,14 +52,17 @@ fn valid_projects_and_end_and_invalid_inputs() {
     assert!(s.execute(7, 0, b"{}").is_err());
     assert!(s.execute(8, 0, b"background|room|").is_err());
     assert!(s.execute(8, 0, b"\xff").is_err());
-    assert!(s.execute(5, 0, &vec![0; 2 * 1024 * 1024 + 1]).is_err());
+    assert!(
+        s.execute(5, 0, &vec![0; storyloom_project::FILE_LIMIT + 1])
+            .is_err()
+    );
     assert_eq!(scene(&mut s, 9, 0, &[]), end);
 }
 
 #[test]
 fn c_bridge_owns_bounded_buffers_and_reports_errors() {
     use storyloom_mobile::*;
-    assert!(sl_input_buffer(2 * 1024 * 1024 + 1).is_null());
+    assert!(sl_input_buffer(storyloom_project::FILE_LIMIT + 1).is_null());
     assert_eq!(sl_execute(9, 0), 1);
     assert!(sl_output_len() > 0);
     // C, Swift and JNI copy the output before making another operation.
@@ -102,4 +105,28 @@ fn png_and_invalid_replacements_are_transactional() {
     assert!(s.execute(8, 0, b"background|wrong|").is_err());
     scene(&mut s, 1, 0, &[]);
     assert!(s.execute(1, 0, &[]).is_err());
+}
+
+#[test]
+fn mobile_accepts_long_story_checkpoint_and_rolls_back() {
+    let source = format!(
+        "scene start|room\nsay A|First\nsay A|Second\ngo start\n#{}",
+        "x".repeat(200_000)
+    );
+    let mut engine =
+        storyloom_core::Engine::new(storyloom_core::Story::parse(&source).unwrap()).unwrap();
+    for _ in 0..4097 {
+        engine.apply(storyloom_core::Action::Advance).unwrap();
+    }
+    let save = storyloom_project::Checkpoint {
+        source,
+        save: engine.save(),
+        assets: vec![],
+    }
+    .json();
+    let mut session = Session::default();
+    assert_eq!(scene(&mut session, 5, 0, save.as_bytes())["text"], "Second");
+    assert_eq!(scene(&mut session, 3, 0, &[])["text"], "First");
+    assert_eq!(scene(&mut session, 1, 0, &[])["text"], "Second");
+    assert_eq!(session.execute(4, 0, &[]).unwrap(), save.as_bytes());
 }

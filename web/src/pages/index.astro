@@ -108,7 +108,7 @@ let draftAssets:Asset[] = [], activeAssets:Asset[] = [];
 const draftKey = 'storyloom-v1-draft';
 const draftBackupKey = 'storyloom-v1-draft-backup';
 let previousDraft:Project|null=null;
-const SOURCE_LIMIT = 128*1024, INPUT_LIMIT = 132*1024, FILE_LIMIT = 2*1024*1024;
+const SOURCE_LIMIT = 512*1024, SAVE_LIMIT = 32*1024+21, INPUT_LIMIT = SOURCE_LIMIT+SAVE_LIMIT+1, FILE_LIMIT = 4*1024*1024, PROJECT_FILE_COUNT = 128;
 const projectFormat = 'storyloom-project-v3', checkpointFormat = 'storyloom-checkpoint-v1';
 type Project = {format:string;title:string;files:StoryFile[];activeFile:string;assets:Asset[]};
 type Checkpoint = {format?:string;source:string;save:string;assets:Asset[]};
@@ -228,7 +228,7 @@ function readProject(data:unknown):Project {
  if(!data||typeof data!=='object')throw new Error('Invalid project file.');
  const raw=data as Partial<Project>&{source?:unknown};
  const p=raw.format==='storyloom-project-v1'&&typeof raw.source==='string'?{format:projectFormat,title:raw.title,files:[{name:'story.loom',source:raw.source}],activeFile:'story.loom',assets:[]}:raw.format==='storyloom-project-v2'?{...raw,format:projectFormat,assets:[]}:raw;
- if(p.format!==projectFormat||typeof p.title!=='string'||!p.title.isWellFormed()||p.title.length>120||!Array.isArray(p.files)||p.files.length<1||p.files.length>32||typeof p.activeFile!=='string')throw new Error('Invalid project file.');
+ if(p.format!==projectFormat||typeof p.title!=='string'||!p.title.isWellFormed()||p.title.length>120||!Array.isArray(p.files)||p.files.length<1||p.files.length>PROJECT_FILE_COUNT||typeof p.activeFile!=='string')throw new Error('Invalid project file.');
  const names=new Set<string>();
  for(const f of p.files){
   if(!f||typeof f.name!=='string'||!validFileName(f.name)||typeof f.source!=='string'||!f.source.isWellFormed()||names.has(f.name.toLowerCase()))throw new Error('Invalid or duplicate source file name.');
@@ -246,7 +246,7 @@ function displayFiles(){
  ($('move-earlier') as HTMLButtonElement).disabled=index===0;
  ($('move-later') as HTMLButtonElement).disabled=index===draftFiles.length-1;
  ($('remove-file') as HTMLButtonElement).disabled=draftFiles.length===1;
- ($('add-file') as HTMLButtonElement).disabled=draftFiles.length>=32;
+ ($('add-file') as HTMLButtonElement).disabled=draftFiles.length>=PROJECT_FILE_COUNT;
 }
 function diagnostic(e:unknown,files:StoryFile[]):string{
  const message=e instanceof Error?e.message:String(e);const match=/^line (\d+): (.*)$/s.exec(message);
@@ -263,7 +263,7 @@ function moveFile(offset:number){
 function readCheckpoint(data:unknown,requireFormat=false):Checkpoint{
  if(!data||typeof data!=='object')throw new Error('Invalid checkpoint.');
  const p=data as Partial<Checkpoint>;
- if((requireFormat?p.format!==checkpointFormat:p.format!==undefined&&p.format!==checkpointFormat)||typeof p.source!=='string'||!p.source.isWellFormed()||typeof p.save!=='string'||encoder.encode(p.source).length>SOURCE_LIMIT||p.save.length>1100||!/^SL1:[0-9a-f]{16}:[aA-P]*$/.test(p.save))throw new Error('Invalid checkpoint format.');
+ if((requireFormat?p.format!==checkpointFormat:p.format!==undefined&&p.format!==checkpointFormat)||typeof p.source!=='string'||!p.source.isWellFormed()||typeof p.save!=='string'||encoder.encode(p.source).length>SOURCE_LIMIT||p.save.length>SAVE_LIMIT||!/^SL1:[0-9a-f]{16}:[aA-P]*$/.test(p.save))throw new Error('Invalid checkpoint format.');
  return {format:checkpointFormat,source:p.source,save:p.save,assets:readAssets(p.assets)};
 }
 function draftPersist(message='Draft saved on this device.'){
@@ -326,7 +326,7 @@ $('save').addEventListener('click',()=>perform(()=>{localStorage.setItem(saveKey
 $('load').addEventListener('click',async()=>{try{const raw=localStorage.getItem(saveKey);if(!raw)throw new Error('No saved story yet.');const data=readCheckpoint(JSON.parse(raw));await verifyAssets(data.assets);resume(data);notice.textContent='Saved playthrough restored; draft unchanged.';}catch(e){notice.textContent=String(e);}});
 script.addEventListener('input',()=>{currentFile().source=script.value;draftPersist();});draftTitle.addEventListener('input',()=>draftPersist());
 fileSelect.addEventListener('change',()=>{activeFile=fileSelect.value;displayFiles();draftPersist();});
-$('add-file').addEventListener('click',()=>draftAction(()=>{if(draftFiles.length>=32)throw new Error('Project file limit reached.');let i=2;while(draftFiles.some(f=>f.name.toLowerCase()==='scene-'+i+'.loom'))i++;activeFile='scene-'+i+'.loom';draftFiles.push({name:activeFile,source:''});displayFiles();draftPersist();}));
+$('add-file').addEventListener('click',()=>draftAction(()=>{if(draftFiles.length>=PROJECT_FILE_COUNT)throw new Error('Project file limit reached.');let i=2;while(draftFiles.some(f=>f.name.toLowerCase()==='scene-'+i+'.loom'))i++;activeFile='scene-'+i+'.loom';draftFiles.push({name:activeFile,source:''});displayFiles();draftPersist();}));
 $('rename-file').addEventListener('click',()=>draftAction(()=>{const name=fileName.value.trim();if(!validFileName(name)||draftFiles.some(f=>f.name!==activeFile&&f.name.toLowerCase()===name.toLowerCase()))throw new Error('Invalid or duplicate .loom file name.');currentFile().name=name;activeFile=name;displayFiles();draftPersist();}));
 $('move-earlier').addEventListener('click',()=>moveFile(-1));$('move-later').addEventListener('click',()=>moveFile(1));
 $('remove-file').addEventListener('click',()=>{if(draftFiles.length<=1||!confirm('Remove '+activeFile+' from the draft?'))return;draftFiles=draftFiles.filter(f=>f.name!==activeFile);activeFile=draftFiles[0].name;displayFiles();draftPersist();});

@@ -20,7 +20,7 @@ import java.io.ByteArrayOutputStream
 import java.io.File
 import java.io.InputStream
 
-private const val FILE_LIMIT = 2 * 1024 * 1024
+private const val FILE_LIMIT = 4 * 1024 * 1024
 private fun boundedRead(stream: InputStream): ByteArray {
     val out = ByteArrayOutputStream()
     val buffer = ByteArray(8192)
