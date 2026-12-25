@@ -149,18 +149,29 @@ class StoryActivity : Activity() {
         latest = value
         stage.update(value, engine)
         story.removeAllViews()
+        val theme = value.getString("theme")
+        story.setBackgroundColor(when(theme) {
+            "midnight" -> Color.rgb(15, 25, 56)
+            "rose" -> Color.rgb(59, 20, 38)
+            else -> Color.TRANSPARENT
+        })
+        fun label(content: String, size: Float) = TextView(this).apply {
+            text = content; textSize = size
+            if (theme != "classic") setTextColor(Color.WHITE)
+        }
         when (value.getString("kind")) {
             "dialogue" -> {
-                story.addView(TextView(this).apply { text = value.getString("speaker"); textSize = 20f })
-                story.addView(TextView(this).apply { text = value.getString("text"); textSize = 18f })
+                story.addView(label(value.getString("speaker"), 20f))
+                story.addView(label(value.getString("text"), 18f))
                 story.addView(button("Continue") { act(1) })
             }
             "choices" -> {
                 val choices = value.getJSONArray("choices")
-                story.addView(TextView(this).apply { text = "Choose a path"; textSize = 20f })
+                story.addView(label(value.getString("screenTitle").ifEmpty { "Choose a path" }, 20f))
+                if (value.getString("screenPrompt").isNotEmpty()) story.addView(label(value.getString("screenPrompt"), 18f))
                 for (i in 0 until choices.length()) story.addView(button(choices.getString(i)) { act(2, i) })
             }
-            else -> story.addView(TextView(this).apply { text = "The End"; textSize = 24f })
+            else -> story.addView(label("The End", 24f))
         }
         back.isEnabled = value.getBoolean("canRollback")
     }

@@ -174,6 +174,13 @@ impl Bridge {
                 self.output = output.into_bytes();
                 return Ok(());
             }
+            15 => {
+                let engine = self.engine.as_ref().ok_or("no story loaded")?;
+                let (title, prompt) = engine.screen().unwrap_or(("", ""));
+                self.output =
+                    format!("{}\n{title}\n{prompt}", engine.theme().as_str()).into_bytes();
+                return Ok(());
+            }
             _ => return Err("unknown operation".into()),
         }
         self.render()
@@ -406,5 +413,20 @@ mod tests {
         b.execute(1, 0).unwrap();
         b.execute(14, 0).unwrap();
         assert_eq!(b.output, b"0\nleft|10|-20|150|75");
+    }
+    #[test]
+    fn screen_wire_state_replays() {
+        let mut b = Bridge::default();
+        assert!(b.execute(15, 0).is_err());
+        b.input = b"scene start|room\ntheme midnight\nscreen Title|Prompt\nchoice Play|story\nscene story|room\ntheme rose\nend".to_vec();
+        b.execute(0, 0).unwrap();
+        b.execute(15, 0).unwrap();
+        assert_eq!(b.output, b"midnight\nTitle\nPrompt");
+        b.execute(2, 0).unwrap();
+        b.execute(15, 0).unwrap();
+        assert_eq!(b.output, b"rose\n\n");
+        b.execute(3, 0).unwrap();
+        b.execute(15, 0).unwrap();
+        assert_eq!(b.output, b"midnight\nTitle\nPrompt");
     }
 }

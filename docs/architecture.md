@@ -15,6 +15,8 @@
 | choice | text, scene | Adds a choice to a terminal group (1–16) |
 | show | character, pose, slot | Places/moves a sprite in left, center or right |
 | hide | character | Removes the character if present |
+| theme | classic, midnight, rose | Sets the persistent portable dialogue/menu palette |
+| screen | title, prompt | Custom heading and prompt for the next choice interaction (80/320 UTF-8 bytes) |
 | transform | character, x%, y%, scale%, opacity% | Applies integer stage-relative placement and appearance to a visible sprite; show resets it |
 | transition | cut, fade, dissolve or slide; optional duration ms | Sets a bounded 0–2000 ms host animation hint for the next interaction |
 | play | music/sound/voice, asset identifier | Sets persistent music or current-interaction effect/voice cue |

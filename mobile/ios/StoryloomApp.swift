@@ -138,12 +138,18 @@ struct CheckpointDocument: FileDocument {
                             Text(stage.text).font(.body)
                             Button("Continue") { act(1) }.buttonStyle(.borderedProminent)
                         } else if stage.kind == "choices" {
-                            Text("Choose a path").font(.headline)
+                            Text(stage.screenTitle.isEmpty ? "Choose a path" : stage.screenTitle).font(.headline)
+                            if !stage.screenPrompt.isEmpty { Text(stage.screenPrompt) }
                             ForEach(Array(stage.choices.enumerated()), id: \.offset) { index, label in
                                 Button(label) { act(2, argument: UInt32(index)) }.buttonStyle(.borderedProminent)
                             }
                         } else { Text("The End").font(.title) }
                     }.frame(maxWidth: .infinity, alignment: .leading)
+                    .padding(stage.theme == "classic" ? 0 : 12)
+                    .foregroundStyle(stage.theme == "classic" ? Color.primary : Color.white)
+                    .background(stage.theme == "rose" ? Color(red: 0.23, green: 0.08, blue: 0.15) :
+                                stage.theme == "midnight" ? Color(red: 0.06, green: 0.10, blue: 0.22) : Color.clear)
+                    .tint(stage.theme == "rose" ? .pink : .blue)
                 }
                 HStack {
                     Button("Back") { act(3) }.disabled(!stage.canRollback)

@@ -10,6 +10,27 @@ Storyloom starts with a small deterministic Rust interpreter and an offline-firs
 
 Use `transform mira|10|-5|120|80` to offset a visible sprite by stage percentages, scale it to 120%, and set its opacity to 80%. Use `transition slide|500` for a 500 ms reveal, or `transition fade`, `transition dissolve`, and `transition cut` for defaults. The interpreter stores settled transforms and bounded duration hints (up to 2000 ms); hosts animate only the scenery and sprites, never story progression. Fade/dissolve are opacity reveals rather than full previous-scene composites. No animation is replayed on save restore or rollback.
 
+## Custom menus and screens
+
+Start a story with a custom menu or introduce an interactive screen at any branch. `theme midnight`, `theme rose`, and `theme classic` select built-in accessible palettes. `screen Main menu|Choose a route.` sets the title and prompt on the next set of choices; each choice uses normal deterministic routing and can lead to credits, settings within the story, inventory decisions, or a minigame. Example:
+
+```text
+scene start|harbor
+theme midnight
+screen Main menu|Choose a route.
+choice Play|play
+choice Credits|credits
+scene play|harbor
+theme classic
+say Mira|Welcome.
+end
+scene credits|harbor
+say Author|An original story.
+go start
+```
+
+The theme persists across interactions; the screen label resets on an accepted action. Save/rollback reconstruct both. This is a bounded declarative UI, not a general-purpose widget scripting language.
+
 ## Audio playback
 
 Story authors can import original or licensed local canonical PCM16 WAV files (mono/stereo, 8–48 kHz, 44-byte header without metadata chunks). In the browser choose Audio (PCM WAV) in the asset workbench; assign an ID, then write `play music|theme`, `play sound|bell`, `play voice|line-one`, or `stop music`. Audio ships inside portable project/checkpoint JSON; use the explicit audio enable control (desktop M). Music loops; effects and voice are one-interaction cues, with one-shot replays suppressed on rollback, save restore and enabling audio. Browser channel volumes are independent. Native players use fixed channel levels (music/effects 70%, voice 100%) and stop on loss of focus/background. Missing assets or devices do not prevent story progression. Maximum 1 MiB per WAV, 2 MiB audio total, with a 4 MiB portable JSON cap; large media libraries and compressed formats are not yet supported. Browser writes can fail at storage quota; export files to preserve your work. Desktop playback uses playback-only rodio; Linux builds require ALSA development headers. No external audio assets are included.

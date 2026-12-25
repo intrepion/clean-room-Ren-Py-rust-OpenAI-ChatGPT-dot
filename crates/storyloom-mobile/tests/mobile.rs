@@ -175,3 +175,18 @@ fn mobile_transform_snapshot_is_portable() {
         serde_json::json!({"x":10,"y":-20,"scale":150,"opacity":75})
     );
 }
+
+#[test]
+fn mobile_ui_snapshot_replays() {
+    let source = "scene start|room\ntheme midnight\nscreen Title|Prompt\nchoice Play|story\nscene story|room\ntheme rose\nend";
+    let p = serde_json::json!({"format":"storyloom-project-v1","title":"Menu","source":source});
+    let mut session = Session::default();
+    let state = scene(&mut session, 7, 0, p.to_string().as_bytes());
+    assert_eq!(state["theme"], "midnight");
+    assert_eq!(state["screenTitle"], "Title");
+    assert_eq!(state["screenPrompt"], "Prompt");
+    let next = scene(&mut session, 2, 0, &[]);
+    assert_eq!(next["theme"], "rose");
+    assert_eq!(next["screenTitle"], "");
+    assert_eq!(scene(&mut session, 3, 0, &[]), state);
+}
