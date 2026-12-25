@@ -22,9 +22,12 @@ async fn call(app: axum::Router, method: &str, body: Value, token: Option<&str>)
         .await
         .unwrap();
     let status = response.status().as_u16();
-    let payload = to_bytes(response.into_body(), 4 * 1024 * 1024)
-        .await
-        .unwrap();
+    let payload = to_bytes(
+        response.into_body(),
+        2 * storyloom_project::FILE_LIMIT + 4096,
+    )
+    .await
+    .unwrap();
     (status, serde_json::from_slice(&payload).unwrap())
 }
 #[tokio::test]
@@ -128,4 +131,37 @@ async fn database_failure_is_not_leaked_and_unauthenticated_put_is_rejected() {
     )
     .await;
     assert_eq!(error["code"], "unauthenticated");
+}
+
+#[tokio::test]
+async fn long_checkpoint_roundtrip() {
+    let app = SyncService::new(Store::memory().unwrap(), TOKEN.into())
+        .unwrap()
+        .router();
+    let source = format!(
+        "scene start|room\nsay A|hello\ngo start\n#{}",
+        "x".repeat(235_000)
+    );
+    let mut engine = Engine::new(Story::parse(&source).unwrap()).unwrap();
+    for _ in 0..4096 {
+        engine.apply(storyloom_core::Action::Advance).unwrap();
+    }
+    let checkpoint = Checkpoint {
+        source,
+        save: engine.save(),
+        assets: vec![],
+    }
+    .json();
+    let (status, record) = call(
+        app.clone(),
+        "Put",
+        json!({"slot":"long","expectedRevision":"0","checkpointJson":checkpoint}),
+        Some(TOKEN),
+    )
+    .await;
+    assert_eq!(status, 200);
+    assert_eq!(record["checkpointJson"], checkpoint);
+    let (status, read) = call(app, "Get", json!({"slot":"long"}), Some(TOKEN)).await;
+    assert_eq!(status, 200);
+    assert_eq!(read, record);
 }

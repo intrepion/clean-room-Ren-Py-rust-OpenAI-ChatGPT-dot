@@ -29,8 +29,8 @@ struct CheckpointDocument: FileDocument {
     private func readBounded(_ url: URL) throws -> Data {
         let handle = try FileHandle(forReadingFrom: url)
         defer { try? handle.close() }
-        let bytes = try handle.read(upToCount: 2 * 1024 * 1024 + 1) ?? Data()
-        guard bytes.count <= 2 * 1024 * 1024 else { throw StoryFailure(message: "File exceeds size limit") }
+        let bytes = try handle.read(upToCount: 4 * 1024 * 1024 + 1) ?? Data()
+        guard bytes.count <= 4 * 1024 * 1024 else { throw StoryFailure(message: "File exceeds size limit") }
         return bytes
     }
     private func replace(_ op: UInt32, input: Data = Data()) throws {

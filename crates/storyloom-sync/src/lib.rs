@@ -160,7 +160,13 @@ impl SyncService {
         let rpc = connectrpc::Router::new().add_service(Arc::new(self));
         axum::Router::new()
             .route("/health", axum::routing::get(|| async { "OK" }))
-            .fallback_service(rpc.into_axum_service())
+            .fallback_service(
+                rpc.into_axum_service().with_limits(
+                    connectrpc::Limits::default()
+                        .with_max_message_size(2 * FILE_LIMIT + 4096)
+                        .with_max_request_body_size(2 * FILE_LIMIT + 4096),
+                ),
+            )
     }
 }
 fn rpc_error(e: StoreError) -> ConnectError {

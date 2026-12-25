@@ -92,7 +92,7 @@ fn reject_invalid_structures_and_assets() {
         ),
         (
             "files",
-            json!([{"name":"start.loom","source":"x".repeat(128*1024+1)}]),
+            json!([{"name":"start.loom","source":"x".repeat(storyloom_project::SOURCE_LIMIT+1)}]),
         ),
         ("assets", json!({})),
     ] {
@@ -122,7 +122,7 @@ fn reject_invalid_structures_and_assets() {
     assert!(Project::parse(&project(json!(vec![valid; 17])).to_string()).is_err());
     assert!(Project::parse("bad").is_err());
     assert!(Project::parse("{}").is_err());
-    assert!(Project::parse(&" ".repeat(2 * 1024 * 1024 + 1)).is_err());
+    assert!(Project::parse(&" ".repeat(storyloom_project::FILE_LIMIT + 1)).is_err());
     for token in [
         "bad",
         "SL1:0123456789abcdef:z",
@@ -257,8 +257,8 @@ fn rejects_missing_fields_and_limits_without_executing_source() {
         "{}".into(),
         json!({"format":3,"source":"x","save":"SL1:0123456789abcdef:"}).to_string(),
         json!({"source":"x"}).to_string(),
-        json!({"source":"x".repeat(128*1024+1),"save":"SL1:0123456789abcdef:"}).to_string(),
-        json!({"source":"x","save":format!("SL1:0123456789abcdef:{}","a".repeat(1101))})
+        json!({"source":"x".repeat(storyloom_project::SOURCE_LIMIT+1),"save":"SL1:0123456789abcdef:"}).to_string(),
+        json!({"source":"x","save":format!("SL1:0123456789abcdef:{}","a".repeat(storyloom_core::MAX_ACTIONS + 1))})
             .to_string(),
         json!({"source":"x","save":"SL2:0123456789abcdef:"}).to_string(),
         json!({"source":"x","save":"SL1:0123456789abcdef:","assets":null}).to_string(),
@@ -344,5 +344,47 @@ fn bounded_dimensions_and_truncated_idat() {
             .to_string()
         )
         .is_err()
+    );
+}
+
+#[test]
+fn larger_project_and_checkpoint_limits_are_consistent() {
+    let files = (0..128)
+        .map(|i| {
+            json!({
+                "name": format!("chapter-{i}.loom"),
+                "source": format!("# chapter {i}\n{}", "x".repeat(1400))
+            })
+        })
+        .collect::<Vec<_>>();
+    let mut p = json!({"format":"storyloom-project-v3","title":"Long novel","activeFile":"chapter-0.loom","files":files,"assets":[]});
+    let source = Project::parse(&p.to_string()).unwrap().source;
+    assert!(source.len() > 128 * 1024);
+    p["files"]
+        .as_array_mut()
+        .unwrap()
+        .push(json!({"name":"extra.loom","source":"x"}));
+    assert!(Project::parse(&p.to_string()).is_err());
+    let source = format!(
+        "scene start|room\nsay A|Again\ngo start\n#{}",
+        "x".repeat(200_000)
+    );
+    let story = storyloom_core::Story::parse(&source).unwrap();
+    let mut engine = storyloom_core::Engine::new(story.clone()).unwrap();
+    for _ in 0..4000 {
+        engine.apply(storyloom_core::Action::Advance).unwrap();
+    }
+    let cp = Checkpoint {
+        source,
+        save: engine.save(),
+        assets: vec![],
+    };
+    let restored = Checkpoint::parse(&cp.json()).unwrap();
+    assert_eq!(restored, cp);
+    assert_eq!(
+        storyloom_core::Engine::load(story, &restored.save)
+            .unwrap()
+            .save(),
+        cp.save
     );
 }

@@ -8,8 +8,8 @@ import pathlib
 import sys
 import tempfile
 
-FILE_LIMIT = 2 * 1024 * 1024
-WIRE_LIMIT = 4 * 1024 * 1024
+FILE_LIMIT = 4 * 1024 * 1024
+WIRE_LIMIT = 2 * FILE_LIMIT + 4096
 
 def call(port, method, payload, token):
     connection = http.client.HTTPConnection("127.0.0.1", port, timeout=10)

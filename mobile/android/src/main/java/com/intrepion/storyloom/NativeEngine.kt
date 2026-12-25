@@ -4,7 +4,7 @@ package com.intrepion.storyloom
 class NativeEngine {
     companion object {
         init { System.loadLibrary("storyloom_jni") }
-        private const val LIMIT = 2 * 1024 * 1024
+        private const val LIMIT = 4 * 1024 * 1024
     }
     private val owner = Thread.currentThread()
     private external fun nativeExchange(operation: Int, argument: Int, input: ByteArray): ByteArray

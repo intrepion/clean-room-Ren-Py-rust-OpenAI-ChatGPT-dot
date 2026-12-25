@@ -2,8 +2,8 @@
 use std::cell::RefCell;
 use storyloom_core::{Action, Engine, HistoryEntry, Story, View};
 
-// Source (128 KiB) plus the bounded replay journal and separator.
-const MAX_INPUT: usize = 132 * 1024;
+// Source plus the full bounded SL1 token and separator.
+const MAX_INPUT: usize = storyloom_core::MAX_SOURCE + storyloom_core::MAX_SAVE + 1;
 
 #[derive(Default)]
 struct Bridge {

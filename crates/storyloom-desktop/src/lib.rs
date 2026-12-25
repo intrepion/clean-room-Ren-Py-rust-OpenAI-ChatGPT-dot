@@ -278,7 +278,7 @@ impl Host {
                     self.engine = Engine::load(self.story.clone(), &checkpoint.save)
                         .map_err(|e| e.to_string())?;
                 } else {
-                    if token.len() > 1100 {
+                    if token.len() > storyloom_core::MAX_SAVE {
                         return Err("save exceeds size limit".into());
                     }
                     self.engine =

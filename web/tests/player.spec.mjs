@@ -345,3 +345,28 @@ test('draft replacement stops when local backup cannot be saved',async({page})=>
  await expect(page.locator('#script')).toHaveValue(source);
  await expect(page.locator('#line')).toHaveText('Keep my draft.');
 });
+
+test('long story and journal import survive rollback and export',async({page})=>{
+ await page.goto('./');await expect(page.locator('#next')).toBeEnabled();
+ await page.getByText('Edit story script').click();
+ const source='scene start|harbor\n'+Array.from({length:3400},(_,i)=>'say A|Chapter line '+i+' - a longer story with space for original dialogue.').join('\n')+'\nend';
+ expect(Buffer.byteLength(source)).toBeGreaterThan(128*1024);
+ const project={format:'storyloom-project-v3',title:'Long novel',activeFile:'chapter.loom',files:[{name:'chapter.loom',source}],assets:[]};
+ await page.locator('#import-project').setInputFiles({name:'long.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(project))});
+ await expect(page.locator('#draft-title')).toHaveValue('Long novel');
+ await page.locator('#run').click();
+ await expect(page.locator('#line')).toContainText('Chapter line 0 -');
+ let hash=0xcbf29ce484222325n;
+ for(const b of Buffer.from(source))hash=BigInt.asUintN(64,(hash^BigInt(b))*0x100000001b3n);
+ const save='SL1:'+hash.toString(16).padStart(16,'0')+':'+'a'.repeat(3000);
+ const checkpoint={format:'storyloom-checkpoint-v1',source,save,assets:[]};
+ await page.locator('#import-checkpoint').setInputFiles({name:'long-checkpoint.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(checkpoint))});
+ await expect(page.locator('#notice')).toContainText('Checkpoint imported');
+ await expect(page.locator('#line')).toContainText('Chapter line 3000 -');
+ await page.locator('#back').click();await expect(page.locator('#line')).toContainText('Chapter line 2999 -');
+ await page.locator('#next').click();await expect(page.locator('#line')).toContainText('Chapter line 3000 -');
+ const download=page.waitForEvent('download');await page.locator('#export-checkpoint').click();
+ const {readFile}=await import('node:fs/promises');
+ const exported=JSON.parse(await readFile(await (await download).path(),'utf8'));
+ expect(exported).toEqual(checkpoint);
+});
