@@ -52,6 +52,10 @@ struct CheckpointDocument: FileDocument {
     @State private var audio = StoryAudio()
     @State private var audioEnabled = false
     @State private var audioStatus = ""
+    @State private var stageAlpha = 1.0
+    @State private var stageOffset = 0.0
+    @State private var transitionGeneration = 0
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.scenePhase) private var scenePhase
     private func updateAudio(forward: Bool) {
         guard let stage else { return }
@@ -59,6 +63,26 @@ struct CheckpointDocument: FileDocument {
         catch { audioStatus = error.localizedDescription }
     }
 
+    private func animateStage(forward: Bool) {
+        transitionGeneration &+= 1
+        let generation = transitionGeneration
+        withTransaction(Transaction(animation: nil)) {
+            stageAlpha = 1
+            stageOffset = 0
+            if forward, !reduceMotion, let stage, stage.transitionDurationMs > 0, stage.transition != "cut" {
+                stageAlpha = stage.transition == "dissolve" ? 0.05 : 0.2
+                stageOffset = stage.transition == "slide" ? 32 : 0
+            }
+        }
+        guard stageAlpha != 1, let stage else { return }
+        DispatchQueue.main.async {
+            guard generation == transitionGeneration else { return }
+            withAnimation(.easeOut(duration: Double(stage.transitionDurationMs) / 1000)) {
+                stageAlpha = 1
+                stageOffset = 0
+            }
+        }
+    }
     private var localSave: URL {
         URL.documentsDirectory.appendingPathComponent("storyloom-checkpoint.json")
     }
@@ -76,12 +100,14 @@ struct CheckpointDocument: FileDocument {
         audio.clear()
         stage = next
         assets = images
+        animateStage(forward: op == 0 || op == 7)
         updateAudio(forward: op == 0 || op == 7)
     }
     private func save() throws { try engine.save().write(to: localSave, options: .atomic) }
     private func act(_ op: UInt32, argument: UInt32 = 0) {
         do {
             stage = try engine.state(op, argument: argument)
+            animateStage(forward: op == 1 || op == 2 || op == 6)
             try save()
             updateAudio(forward: op == 1 || op == 2 || op == 6)
             status = ""
@@ -104,6 +130,7 @@ struct CheckpointDocument: FileDocument {
             Text("Storyloom").font(.headline)
             if let stage {
                 MetalStage(state: stage, assets: assets).aspectRatio(16.0/9.0, contentMode: .fit)
+                    .opacity(stageAlpha).offset(x: stageOffset).clipped()
                 ScrollView {
                     VStack(alignment: .leading, spacing: 12) {
                         if stage.kind == "dialogue" {
@@ -139,8 +166,9 @@ struct CheckpointDocument: FileDocument {
         }.padding()
         .task { launch() }
         .onChange(of: scenePhase) { _, phase in
-            if phase == .active { updateAudio(forward: false) } else { audio.clear() }
+            if phase == .active { updateAudio(forward: false) } else { audio.clear(); animateStage(forward: false) }
         }
+        .onChange(of: reduceMotion) { _, reduced in if reduced { animateStage(forward: false) } }
         .onDisappear { audio.clear() }
         .fileImporter(isPresented: $importing, allowedContentTypes: [.json]) { result in
             do {

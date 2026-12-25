@@ -31,7 +31,7 @@ Commands take a space followed by pipe-delimited fields. Lines starting with # a
 
 Numeric variables remain portable decimal strings; initialize with set. Use counters for inventory, scores, relationship values, and deterministic choice-based minigames. Missing/non-numeric variables and arithmetic overflow reject a transition without changing the journal, variables or chance state. Roll is seeded by the exact story fingerprint and replayed by the shared engine; it is not suitable for security or real-money games. There is no arbitrary script execution.
 
-Sprite transform x/y offsets are -100..100 stage percent, scale 25..200%, opacity 0..100%; applying to hidden sprites rejects the transition. The state stores settled values and duration, never a playback clock.
+Sprite transform x/y offsets are -100..100 stage percent, scale 25..200%, opacity 0..100%; applying to hidden sprites rejects the transition. The state stores settled values and duration, never a playback clock. Browser, raw wgpu, SwiftUI/Metal and native Android render the settled transforms; forward scene transitions use platform animation clocks, and rollback/restore settle immediately.
 
 Audio cues are part of deterministic state, not an audio clock. Music persists until stopped or replaced; sound and voice reset on each accepted interaction. Hosts can reconcile persistent music on restore while suppressing one-shot cues on save/load/rollback. An invalid action never changes cues. Actual audio asset validation and playback are separate host work.
 

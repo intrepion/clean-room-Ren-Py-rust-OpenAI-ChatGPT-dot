@@ -110,7 +110,20 @@ class StoryActivity : Activity() {
         stage.clear()
         audio.clear()
         render(value)
+        animateStage(value, op == 0 || op == 7)
         updateAudio(op == 0 || op == 7)
+    }
+    private fun animateStage(value: JSONObject?, forward: Boolean) {
+        stage.animate().cancel()
+        stage.alpha = 1f
+        stage.translationX = 0f
+        if (!forward || value == null || !android.animation.ValueAnimator.areAnimatorsEnabled()) return
+        val duration = value.getInt("transitionDurationMs").toLong()
+        val kind = value.getString("transition")
+        if (duration <= 0 || kind == "cut") return
+        stage.alpha = if (kind == "dissolve") .05f else .2f
+        stage.translationX = if (kind == "slide") dp(32).toFloat() else 0f
+        stage.animate().alpha(1f).translationX(0f).setDuration(duration).start()
     }
     private fun save() {
         val output = saveFile.startWrite()
@@ -124,7 +137,9 @@ class StoryActivity : Activity() {
     }
     private fun act(op: Int, arg: Int = 0) {
         try {
-            render(JSONObject(engine.state(op, arg)))
+            val value = JSONObject(engine.state(op, arg))
+            render(value)
+            animateStage(value, op == 1 || op == 2 || op == 6)
             save()
             updateAudio(op == 1 || op == 2 || op == 6)
             status.text = ""
@@ -149,7 +164,7 @@ class StoryActivity : Activity() {
         }
         back.isEnabled = value.getBoolean("canRollback")
     }
-    override fun onPause() { audio.clear(); super.onPause() }
+    override fun onPause() { audio.clear(); animateStage(null, false); super.onPause() }
     override fun onResume() { super.onResume(); if (::audioStatus.isInitialized) updateAudio(false) }
     override fun onDestroy() { audio.clear(); super.onDestroy() }
     @Deprecated("Uses the platform document picker without external dependencies")
