@@ -370,3 +370,20 @@ test('long story and journal import survive rollback and export',async({page})=>
  const exported=JSON.parse(await readFile(await (await download).path(),'utf8'));
  expect(exported).toEqual(checkpoint);
 });
+
+test('numeric inventory and deterministic chance survive browser rollback',async({page})=>{
+ await page.goto('./');await expect(page.locator('#next')).toBeEnabled();
+ await page.getByText('Edit story script').click();
+ await page.locator('#script').fill('scene start|harbor\nset coins|4\nset keys|0\nsay Ada|Market\nchoice Buy|buy\nchoice Leave|leave\nscene buy|harbor\nadd coins|-3\nadd keys|1\nroll die|6\nwhen-num coins|ge|1|done\nend\nscene done|harbor\nsay Ada|Purchased\nend\nscene leave|harbor\nsay Ada|Left\nend');
+ await page.locator('#run').click();await expect(page.locator('#line')).toHaveText('Market');
+ await page.getByText('Inspect playing story').click();
+ await page.locator('#next').click();await page.getByRole('button',{name:'Buy'}).click();
+ await expect(page.locator('#line')).toHaveText('Purchased');
+ const vars=page.locator('#inspect-variables');
+ await expect(vars).toContainText('coins = 1');await expect(vars).toContainText('keys = 1');
+ const first=await vars.locator('li').allTextContents();expect(first.join(' ')).toMatch(/die = [1-6]/);
+ await page.locator('#back').click();await expect(vars).toContainText('coins = 4');await expect(vars).not.toContainText('die =');
+ await page.getByRole('button',{name:'Buy'}).click();await expect(vars.locator('li')).toHaveText(first);
+ await page.locator('#back').click();await page.getByRole('button',{name:'Leave'}).click();
+ await expect(page.locator('#line')).toHaveText('Left');await expect(vars).toContainText('keys = 0');
+});

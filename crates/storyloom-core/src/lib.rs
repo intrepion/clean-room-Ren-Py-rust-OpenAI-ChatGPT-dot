@@ -78,11 +78,49 @@ impl Transition {
         }
     }
 }
+#[derive(Debug, Clone, Copy)]
+enum Comparison {
+    Eq,
+    Ne,
+    Lt,
+    Le,
+    Gt,
+    Ge,
+}
+impl Comparison {
+    fn parse(value: &str) -> Result<Self, Error> {
+        match value {
+            "eq" => Ok(Self::Eq),
+            "ne" => Ok(Self::Ne),
+            "lt" => Ok(Self::Lt),
+            "le" => Ok(Self::Le),
+            "gt" => Ok(Self::Gt),
+            "ge" => Ok(Self::Ge),
+            _ => Err(error("invalid numeric comparison")),
+        }
+    }
+    fn test(self, left: i64, right: i64) -> bool {
+        match self {
+            Self::Eq => left == right,
+            Self::Ne => left != right,
+            Self::Lt => left < right,
+            Self::Le => left <= right,
+            Self::Gt => left > right,
+            Self::Ge => left >= right,
+        }
+    }
+}
+fn integer(value: &str) -> Result<i64, Error> {
+    value.parse().map_err(|_| error("invalid signed integer"))
+}
 #[derive(Debug, Clone)]
 enum Command {
     Say(String, String),
     Choices(Vec<Choice>),
     Set(String, String),
+    Add(String, i64),
+    WhenNum(String, Comparison, i64, String),
+    Roll(String, u32),
     Show(Slot, Sprite),
     Hide(String),
     Transition(Transition),
@@ -213,6 +251,36 @@ impl Story {
                         }
                         Command::Set(key.into(), value.into())
                     }
+                    "add" => {
+                        let [key, amount] = fields(rest)?;
+                        if !identifier(key) {
+                            return Err(error("invalid variable"));
+                        }
+                        Command::Add(key.into(), integer(amount)?)
+                    }
+                    "when-num" => {
+                        let [key, op, limit, target] = fields(rest)?;
+                        if !identifier(key) {
+                            return Err(error("invalid variable"));
+                        }
+                        Command::WhenNum(
+                            key.into(),
+                            Comparison::parse(op)?,
+                            integer(limit)?,
+                            target.into(),
+                        )
+                    }
+                    "roll" => {
+                        let [key, sides] = fields(rest)?;
+                        if !identifier(key) {
+                            return Err(error("invalid variable"));
+                        }
+                        let sides: u32 = sides.parse().map_err(|_| error("invalid roll sides"))?;
+                        if !(2..=1_000_000).contains(&sides) {
+                            return Err(error("roll sides must be between 2 and 1000000"));
+                        }
+                        Command::Roll(key.into(), sides)
+                    }
                     "when" => {
                         let [key, value, target] = fields(rest)?;
                         if !identifier(key) {
@@ -260,7 +328,9 @@ impl Story {
             };
             for command in &scene.commands {
                 match command {
-                    Command::Go(target) | Command::When(_, _, target) => validate(target)?,
+                    Command::Go(target)
+                    | Command::When(_, _, target)
+                    | Command::WhenNum(_, _, _, target) => validate(target)?,
                     Command::Choices(items) => {
                         for item in items {
                             validate(&item.target)?;
@@ -307,10 +377,26 @@ struct State {
     scene: String,
     pc: usize,
     variables: BTreeMap<String, String>,
+    random: u64,
     sprites: BTreeMap<Slot, Sprite>,
     transition: Transition,
 }
 impl State {
+    fn number(&self, key: &str) -> Result<i64, Error> {
+        integer(
+            self.variables
+                .get(key)
+                .ok_or_else(|| error("numeric variable not initialized"))?,
+        )
+    }
+    // SplitMix64: reproducible across hosts, never for security or real gambling.
+    fn roll(&mut self, sides: u32) -> u64 {
+        self.random = self.random.wrapping_add(0x9e3779b97f4a7c15);
+        let mut value = self.random;
+        value = (value ^ (value >> 30)).wrapping_mul(0xbf58476d1ce4e5b9);
+        value = (value ^ (value >> 27)).wrapping_mul(0x94d049bb133111eb);
+        ((value ^ (value >> 31)) % u64::from(sides)) + 1
+    }
     fn jump(&mut self, story: &Story, target: &str) {
         if story.scenes[&self.scene].bg != story.scenes[target].bg {
             self.sprites.clear();
@@ -344,6 +430,26 @@ impl State {
                     self.variables.insert(key.clone(), value.clone());
                     self.pc += 1;
                 }
+                Command::Add(key, amount) => {
+                    let updated = self
+                        .number(key)?
+                        .checked_add(*amount)
+                        .ok_or_else(|| error("numeric addition overflow"))?;
+                    self.variables.insert(key.clone(), updated.to_string());
+                    self.pc += 1;
+                }
+                Command::WhenNum(key, op, limit, target) => {
+                    if op.test(self.number(key)?, *limit) {
+                        self.jump(story, target);
+                    } else {
+                        self.pc += 1;
+                    }
+                }
+                Command::Roll(key, sides) => {
+                    let value = self.roll(*sides);
+                    self.variables.insert(key.clone(), value.to_string());
+                    self.pc += 1;
+                }
                 Command::When(key, value, target) => {
                     if self.variables.get(key) == Some(value) {
                         self.jump(story, target);
@@ -369,6 +475,7 @@ impl Engine {
             scene: "start".into(),
             pc: 0,
             variables: BTreeMap::new(),
+            random: story.fingerprint,
             sprites: BTreeMap::new(),
             transition: Transition::Cut,
         };
