@@ -388,3 +388,93 @@ fn larger_project_and_checkpoint_limits_are_consistent() {
         cp.save
     );
 }
+
+fn wave() -> Vec<u8> {
+    // Original test-only silent PCM frame; no music or external asset.
+    let mut b = b"RIFF".to_vec();
+    b.extend(38u32.to_le_bytes());
+    b.extend(b"WAVEfmt ");
+    b.extend(16u32.to_le_bytes());
+    b.extend(1u16.to_le_bytes());
+    b.extend(1u16.to_le_bytes());
+    b.extend(22050u32.to_le_bytes());
+    b.extend(44100u32.to_le_bytes());
+    b.extend(2u16.to_le_bytes());
+    b.extend(16u16.to_le_bytes());
+    b.extend(b"data");
+    b.extend(2u32.to_le_bytes());
+    b.extend(0i16.to_le_bytes());
+    b
+}
+
+#[test]
+fn portable_pcm_audio_is_bounded_and_roundtrips() {
+    let bytes = wave();
+    let media = entry("audio", "theme", "", &BASE64_STANDARD.encode(&bytes));
+    let p = Project::parse(&project(json!([media])).to_string()).unwrap();
+    assert_eq!(p.assets[0].key(), "audio|theme|");
+    assert_eq!(p.assets[0].bytes(), bytes);
+    let info = p.assets[0].wave_info().unwrap();
+    assert_eq!(info.channels, 1);
+    assert_eq!(info.sample_rate, 22050);
+    let cp = Checkpoint {
+        source: p.source,
+        save: "SL1:0123456789abcdef:".into(),
+        assets: p.assets,
+    };
+    assert_eq!(Checkpoint::parse(&cp.json()).unwrap(), cp);
+}
+
+#[test]
+fn malformed_wav_headers_lengths_metadata_and_budgets_rejected() {
+    let valid = wave();
+    let reject = |bytes: &[u8]| {
+        let a = entry("audio", "a", "", &BASE64_STANDARD.encode(bytes));
+        assert!(Project::parse(&project(json!([a])).to_string()).is_err());
+    };
+    reject(&valid[..10]);
+    for offset in [0, 8, 4, 16, 20, 34, 36, 22, 24, 32, 28, 40] {
+        let mut bad = valid.clone();
+        bad[offset] = 0xff;
+        reject(&bad);
+    }
+    let mut bad_rate = valid.clone();
+    bad_rate[24..28].copy_from_slice(&0u32.to_le_bytes());
+    reject(&bad_rate);
+    let mut empty = valid[..44].to_vec();
+    empty[4..8].copy_from_slice(&36u32.to_le_bytes());
+    empty[40..44].copy_from_slice(&0u32.to_le_bytes());
+    reject(&empty);
+    let mut odd = valid[..45].to_vec();
+    odd[4..8].copy_from_slice(&37u32.to_le_bytes());
+    odd[40..44].copy_from_slice(&1u32.to_le_bytes());
+    reject(&odd);
+    let data = BASE64_STANDARD.encode(&valid);
+    assert!(
+        Project::parse(&project(json!([entry("audio", "a", "bad", &data)])).to_string()).is_err()
+    );
+    let mut big = valid;
+    big.resize(800_044, 0);
+    let n = (big.len() - 8) as u32;
+    big[4..8].copy_from_slice(&n.to_le_bytes());
+    big[40..44].copy_from_slice(&800000u32.to_le_bytes());
+    let data = BASE64_STANDARD.encode(&big);
+    let list = (0..3)
+        .map(|i| entry("audio", &format!("a{i}"), "", &data))
+        .collect::<Vec<_>>();
+    assert!(Project::parse(&project(json!(list)).to_string()).is_err());
+    reject(&vec![0; 1_048_577]);
+    reject(&vec![0; 1_048_580]);
+    let img = png_data(png::ColorType::Rgba, &[1, 2, 3, 4]);
+    let list = (0..17)
+        .map(|i| entry("background", &format!("b{i}"), "", &img))
+        .collect::<Vec<_>>();
+    assert!(Project::parse(&project(json!(list)).to_string()).is_err());
+    let p =
+        Project::parse(&project(json!([entry("background", "a", "", &img)])).to_string()).unwrap();
+    assert!(p.assets[0].wave_info().is_err());
+    let list = (0..129)
+        .map(|i| entry("audio", &format!("a{i}"), "", ""))
+        .collect::<Vec<_>>();
+    assert!(Project::parse(&project(json!(list)).to_string()).is_err());
+}

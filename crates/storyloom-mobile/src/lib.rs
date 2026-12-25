@@ -112,7 +112,7 @@ impl Session {
                     .iter()
                     .find(|a| a.key() == key)
                     .ok_or("asset not found")?;
-                return Ok(a.png_bytes().to_vec());
+                return Ok(a.bytes().to_vec());
             }
             9 => {}
             _ => return Err("unknown operation".into()),
