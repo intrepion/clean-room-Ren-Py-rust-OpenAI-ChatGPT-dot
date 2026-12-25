@@ -218,3 +218,42 @@ fn long_desktop_save_and_rollback() {
     assert_eq!(reopened.engine().save(), raw);
     fs::remove_file(save).unwrap();
 }
+
+#[test]
+fn desktop_language_changes_labels_not_hit_targets() {
+    let save = path();
+    let mut host = Host::new(
+        "translate es|Play|Jugar\nscene start|room\nchoice Play|done\nscene done|room\nend",
+    )
+    .unwrap();
+    let layout = Layout::for_engine(host.engine());
+    let button = layout
+        .buttons
+        .iter()
+        .find(|b| b.command == Command::Choose(0))
+        .unwrap();
+    let rect = button.rect;
+    assert_eq!(button.label, "1. Play");
+    assert_eq!(host.cycle_locale(), "es");
+    let layout = Layout::for_engine(host.engine());
+    let button = layout
+        .buttons
+        .iter()
+        .find(|b| b.command == Command::Choose(0))
+        .unwrap();
+    assert_eq!(button.label, "1. Jugar");
+    assert_eq!(button.rect, rect);
+    assert_eq!(
+        layout.hit(rect.x + 1., rect.y + 1.),
+        Some(Command::Choose(0))
+    );
+    host.dispatch(Command::Save, &save).unwrap();
+    host.dispatch(Command::Choose(0), &save).unwrap();
+    let _ = Layout::for_engine(host.engine());
+    host.dispatch(Command::Load, &save).unwrap();
+    assert_eq!(host.engine().locale(), "es");
+    host.dispatch(Command::Restart, &save).unwrap();
+    assert_eq!(host.engine().locale(), "es");
+    assert_eq!(host.cycle_locale(), "default");
+    fs::remove_file(save).unwrap();
+}

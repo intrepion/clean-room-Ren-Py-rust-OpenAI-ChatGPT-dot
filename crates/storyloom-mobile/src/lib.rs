@@ -8,7 +8,6 @@ pub const DEMO: &str = include_str!("../../../examples/glass-lantern-stage.loom"
 
 struct Loaded {
     source: String,
-    story: Story,
     engine: Engine,
     assets: Vec<Asset>,
 }
@@ -16,13 +15,12 @@ impl Loaded {
     fn new(source: String, assets: Vec<Asset>, saved: Option<&str>) -> Result<Self, String> {
         let story = Story::parse(&source).map_err(|err| err.to_string())?;
         let engine = match saved {
-            Some(save) => Engine::load(story.clone(), save),
-            None => Engine::new(story.clone()),
+            Some(save) => Engine::load(story, save),
+            None => Engine::new(story),
         }
         .map_err(|err| err.to_string())?;
         Ok(Self {
             source,
-            story,
             engine,
             assets,
         })
@@ -34,7 +32,10 @@ impl Loaded {
                 "choices",
                 "",
                 "",
-                items.iter().map(|c| c.text.as_str()).collect(),
+                items
+                    .iter()
+                    .map(|c| self.engine.translated(&c.text))
+                    .collect(),
             ),
             View::End => ("end", "", "", Vec::new()),
         };
@@ -45,7 +46,7 @@ impl Loaded {
             .collect::<Vec<_>>();
         let audio = self.engine.audio();
         let (title, prompt) = self.engine.screen().unwrap_or(("", ""));
-        json!({"theme":self.engine.theme().as_str(),"screenTitle":title,"screenPrompt":prompt,"audio":{"music":audio.music,"sound":audio.sound,"voice":audio.voice},"kind":kind,"speaker":speaker,"text":text,"choices":choices,
+        json!({"locale":self.engine.locale(),"locales":self.engine.locales(),"theme":self.engine.theme().as_str(),"screenTitle":title,"screenPrompt":prompt,"audio":{"music":audio.music,"sound":audio.sound,"voice":audio.voice},"kind":kind,"speaker":speaker,"text":text,"choices":choices,
             "background":self.engine.background(),"canRollback":self.engine.can_rollback(),
             "transition":self.engine.transition().as_str(),"transitionDurationMs":self.engine.transition_duration_ms(),"sprites":sprites,
             "assetKeys":self.assets.iter().map(Asset::key).collect::<Vec<_>>()})
@@ -95,12 +96,13 @@ impl Session {
             }
             5 => {
                 let c = Checkpoint::parse(utf8()?)?;
-                self.loaded = Some(Loaded::new(c.source, c.assets, Some(&c.save))?);
+                let mut next = Loaded::new(c.source, c.assets, Some(&c.save))?;
+                if let Some(old) = &self.loaded {
+                    let _ = next.engine.set_locale(old.engine.locale());
+                }
+                self.loaded = Some(next);
             }
-            6 => {
-                let l = self.loaded()?;
-                l.engine = Engine::new(l.story.clone()).map_err(|e| e.to_string())?;
-            }
+            6 => self.loaded()?.engine.restart().map_err(|e| e.to_string())?,
             7 => {
                 let p = Project::parse(utf8()?)?;
                 self.loaded = Some(Loaded::new(p.source, p.assets, None)?);
@@ -116,6 +118,11 @@ impl Session {
                 return Ok(a.bytes().to_vec());
             }
             9 => {}
+            10 => self
+                .loaded()?
+                .engine
+                .set_locale(utf8()?)
+                .map_err(|e| e.to_string())?,
             _ => return Err("unknown operation".into()),
         }
         Ok(self.loaded()?.snapshot())

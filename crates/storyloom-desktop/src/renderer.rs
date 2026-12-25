@@ -444,7 +444,7 @@ impl Mesh {
         self.batched = 0;
         self.stage(host, images);
         self.animate_stage(effect);
-        let layout = Layout::for_view(host.engine().view());
+        let layout = Layout::for_engine(host.engine());
         let p = layout.panel;
         let (panel, button, accent) = match host.engine().theme() {
             Theme::Classic => ([0.012, 0.032, 0.044, 0.96], [0.07, 0.16, 0.19, 1.], GOLD),
@@ -505,7 +505,8 @@ impl Mesh {
                             );
                         }
                     }
-                    let lines = Self::wrap(atlas, &items[i].text, 18., 890.);
+                    let lines =
+                        Self::wrap(atlas, host.engine().translated(&items[i].text), 18., 890.);
                     let rows = if screen.is_some() { 1 } else { 3 };
                     let offset = host.scroll().min(lines.len().saturating_sub(rows));
                     for (j, line) in lines.iter().skip(offset).take(rows).enumerate() {

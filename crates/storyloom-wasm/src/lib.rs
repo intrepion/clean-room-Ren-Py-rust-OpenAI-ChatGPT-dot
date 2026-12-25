@@ -22,7 +22,7 @@ impl Bridge {
                 "choices",
                 items
                     .iter()
-                    .map(|c| c.text.as_str())
+                    .map(|c| engine.translated(&c.text))
                     .collect::<Vec<_>>()
                     .join("\n"),
             ),
@@ -72,15 +72,18 @@ impl Bridge {
             }
             5 => {
                 let saved = std::str::from_utf8(&self.input).map_err(|e| e.to_string())?;
-                let story = self.source.clone().ok_or("no story loaded")?;
-                self.engine = Some(Engine::load(story, saved).map_err(|e| e.to_string())?);
+                self.engine
+                    .as_mut()
+                    .ok_or("no story loaded")?
+                    .restore(saved)
+                    .map_err(|e| e.to_string())?;
             }
-            6 => {
-                self.engine = Some(
-                    Engine::new(self.source.clone().ok_or("no story loaded")?)
-                        .map_err(|e| e.to_string())?,
-                );
-            }
+            6 => self
+                .engine
+                .as_mut()
+                .ok_or("no story loaded")?
+                .restart()
+                .map_err(|e| e.to_string())?,
             7 => {}
             8 => {
                 let source = std::str::from_utf8(&self.input).map_err(|e| e.to_string())?;
@@ -96,7 +99,10 @@ impl Bridge {
                     .rsplit_once('\0')
                     .ok_or("missing checkpoint separator")?;
                 let story = Story::parse(source).map_err(|e| e.to_string())?;
-                let engine = Engine::load(story.clone(), saved).map_err(|e| e.to_string())?;
+                let mut engine = Engine::load(story.clone(), saved).map_err(|e| e.to_string())?;
+                if let Some(old) = &self.engine {
+                    let _ = engine.set_locale(old.locale());
+                }
                 self.source = Some(story);
                 self.engine = Some(engine);
             }
@@ -180,6 +186,20 @@ impl Bridge {
                 self.output =
                     format!("{}\n{title}\n{prompt}", engine.theme().as_str()).into_bytes();
                 return Ok(());
+            }
+            16 => {
+                let engine = self.engine.as_ref().ok_or("no story loaded")?;
+                self.output =
+                    format!("{}\n{}", engine.locale(), engine.locales().join("\n")).into_bytes();
+                return Ok(());
+            }
+            17 => {
+                let locale = std::str::from_utf8(&self.input).map_err(|e| e.to_string())?;
+                self.engine
+                    .as_mut()
+                    .ok_or("no story loaded")?
+                    .set_locale(locale)
+                    .map_err(|e| e.to_string())?;
             }
             _ => return Err("unknown operation".into()),
         }
@@ -428,5 +448,41 @@ mod tests {
         b.execute(3, 0).unwrap();
         b.execute(15, 0).unwrap();
         assert_eq!(b.output, b"midnight\nTitle\nPrompt");
+    }
+    #[test]
+    fn locale_wire_is_presentation_only() {
+        let mut b = Bridge::default();
+        assert!(b.execute(16, 0).is_err());
+        assert!(b.execute(17, 0).is_err());
+        b.input = b"translate es|Hello|Hola\ntranslate es|Play|Jugar\nscene start|room\nsay A|Hello\nchoice Play|done\nscene done|room\nend".to_vec();
+        b.execute(0, 0).unwrap();
+        b.execute(4, 0).unwrap();
+        let saved = b.output.clone();
+        b.input = vec![255];
+        assert!(b.execute(17, 0).is_err());
+        b.input = b"missing".to_vec();
+        assert!(b.execute(17, 0).is_err());
+        b.input = b"es".to_vec();
+        b.execute(17, 0).unwrap();
+        assert!(b.output.ends_with(b"Hola"));
+        b.execute(16, 0).unwrap();
+        assert_eq!(b.output, b"es\ndefault\nes");
+        b.execute(4, 0).unwrap();
+        assert_eq!(b.output, saved);
+        b.execute(1, 0).unwrap();
+        assert!(b.output.ends_with(b"Jugar"));
+        let mut fresh = Bridge::default();
+        let source = b"translate es|Hello|Hola\ntranslate es|Play|Jugar\nscene start|room\nsay A|Hello\nchoice Play|done\nscene done|room\nend";
+        fresh.input = [source.as_slice(), b"\0", saved.as_slice()].concat();
+        fresh.execute(9, 0).unwrap();
+        assert!(fresh.output.ends_with(b"Hello"));
+        b.input = [source.as_slice(), b"\0", saved.as_slice()].concat();
+        b.execute(9, 0).unwrap();
+        assert!(b.output.ends_with(b"Hola"));
+        b.input = saved;
+        b.execute(5, 0).unwrap();
+        assert!(b.output.ends_with(b"Hola"));
+        b.execute(6, 0).unwrap();
+        assert!(b.output.ends_with(b"Hola"));
     }
 }

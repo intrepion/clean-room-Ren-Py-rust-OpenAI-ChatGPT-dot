@@ -2328,6 +2328,7 @@ name = "storyloom"
 version = "0.1.0"
 dependencies = [
  "storyloom-core",
+ "storyloom-project",
 ]
 
 [[package]]
