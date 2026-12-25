@@ -1,0 +1,536 @@
+use storyloom_core::{Slot, View};
+use storyloom_desktop::{Canvas, HEIGHT, Host, Layout, WIDTH};
+use wgpu::*;
+
+const ATLAS: u32 = 1024;
+const FONT_SIZE: f32 = 28.;
+type Color4 = [f32; 4];
+const INK: Color4 = [0.94, 0.91, 0.82, 1.];
+const GOLD: Color4 = [0.84, 0.56, 0.24, 1.];
+const WHITE_UV: [f32; 2] = [0.5 / ATLAS as f32, 0.5 / ATLAS as f32];
+
+#[derive(Clone, Copy)]
+struct Metrics {
+    width: usize,
+    height: usize,
+    xmin: i32,
+    ymin: i32,
+    advance_width: f32,
+}
+#[derive(Clone, Copy)]
+struct Glyph {
+    metrics: Metrics,
+    uv: [f32; 4],
+}
+struct GlyphRecord {
+    code: u32,
+    x: u32,
+    y: u32,
+    width: usize,
+    height: usize,
+    xmin: i32,
+    ymin: i32,
+    advance: f32,
+}
+include!("../assets/glyph-metrics.rs");
+struct Atlas {
+    texture: Texture,
+}
+impl Atlas {
+    fn new(device: &Device, queue: &Queue) -> Result<Self, String> {
+        let mut pixels = Vec::with_capacity((ATLAS * ATLAS) as usize);
+        for &[lo, hi, value] in include_bytes!("../assets/glyph-atlas.rle")
+            .as_chunks::<3>()
+            .0
+        {
+            let count = usize::from(u16::from_le_bytes([lo, hi]));
+            if pixels.len() + count > (ATLAS * ATLAS) as usize {
+                return Err("invalid embedded glyph atlas".into());
+            }
+            pixels.resize(pixels.len() + count, value);
+        }
+        if pixels.len() != (ATLAS * ATLAS) as usize {
+            return Err("invalid embedded glyph atlas size".into());
+        }
+        let texture = device.create_texture(&TextureDescriptor {
+            label: Some("glyph atlas"),
+            size: Extent3d {
+                width: ATLAS,
+                height: ATLAS,
+                depth_or_array_layers: 1,
+            },
+            mip_level_count: 1,
+            sample_count: 1,
+            dimension: TextureDimension::D2,
+            format: TextureFormat::R8Unorm,
+            usage: TextureUsages::TEXTURE_BINDING | TextureUsages::COPY_DST,
+            view_formats: &[],
+            texture_binding_view_dimension: None,
+        });
+        queue.write_texture(
+            TexelCopyTextureInfo {
+                texture: &texture,
+                mip_level: 0,
+                origin: Origin3d::ZERO,
+                aspect: TextureAspect::All,
+            },
+            &pixels,
+            TexelCopyBufferLayout {
+                offset: 0,
+                bytes_per_row: Some(ATLAS),
+                rows_per_image: Some(ATLAS),
+            },
+            Extent3d {
+                width: ATLAS,
+                height: ATLAS,
+                depth_or_array_layers: 1,
+            },
+        );
+        Ok(Self { texture })
+    }
+    fn record(c: char) -> &'static GlyphRecord {
+        let index = GLYPHS
+            .binary_search_by_key(&(c as u32), |g| g.code)
+            .unwrap_or_else(|_| {
+                GLYPHS
+                    .binary_search_by_key(&63, |g| g.code)
+                    .expect("embedded fallback")
+            });
+        &GLYPHS[index]
+    }
+    fn glyph(&self, c: char) -> Glyph {
+        let r = Self::record(c);
+        Glyph {
+            metrics: Metrics {
+                width: r.width,
+                height: r.height,
+                xmin: r.xmin,
+                ymin: r.ymin,
+                advance_width: r.advance,
+            },
+            uv: [
+                r.x as f32 / ATLAS as f32,
+                r.y as f32 / ATLAS as f32,
+                (r.x as f32 + r.width as f32) / ATLAS as f32,
+                (r.y as f32 + r.height as f32) / ATLAS as f32,
+            ],
+        }
+    }
+    fn advance(&self, c: char, size: f32) -> f32 {
+        Self::record(c).advance * size / FONT_SIZE
+    }
+}
+#[derive(Default)]
+struct Mesh {
+    data: Vec<f32>,
+}
+impl Mesh {
+    fn vertex(&mut self, x: f32, y: f32, uv: [f32; 2], color: Color4) {
+        self.data.extend_from_slice(&[
+            x / WIDTH * 2. - 1.,
+            1. - y / HEIGHT * 2.,
+            uv[0],
+            uv[1],
+            color[0],
+            color[1],
+            color[2],
+            color[3],
+        ]);
+    }
+    fn tri(&mut self, p: [[f32; 2]; 3], color: Color4) {
+        for [x, y] in p {
+            self.vertex(x, y, WHITE_UV, color);
+        }
+    }
+    fn quad(&mut self, x: f32, y: f32, w: f32, h: f32, uv: [f32; 4], c: Color4) {
+        let [a, b, d, e] = uv;
+        for (x, y, u, v) in [
+            (x, y, a, b),
+            (x + w, y, d, b),
+            (x + w, y + h, d, e),
+            (x, y, a, b),
+            (x + w, y + h, d, e),
+            (x, y + h, a, e),
+        ] {
+            self.vertex(x, y, [u, v], c);
+        }
+    }
+    fn rect(&mut self, x: f32, y: f32, w: f32, h: f32, c: Color4) {
+        self.quad(
+            x,
+            y,
+            w,
+            h,
+            [WHITE_UV[0], WHITE_UV[1], WHITE_UV[0], WHITE_UV[1]],
+            c,
+        );
+    }
+    fn circle(&mut self, x: f32, y: f32, rx: f32, ry: f32, c: Color4) {
+        for i in 0..32 {
+            let a = i as f32 * std::f32::consts::TAU / 32.;
+            let b = (i + 1) as f32 * std::f32::consts::TAU / 32.;
+            self.tri(
+                [
+                    [x, y],
+                    [x + rx * a.cos(), y + ry * a.sin()],
+                    [x + rx * b.cos(), y + ry * b.sin()],
+                ],
+                c,
+            );
+        }
+    }
+    fn text(&mut self, atlas: &Atlas, text: &str, position: [f32; 2], style: (f32, Color4, f32)) {
+        let [x, y] = position;
+        let (size, color, max) = style;
+        let mut left = x;
+        let scale = size / FONT_SIZE;
+        for c in text.chars() {
+            let g = atlas.glyph(c);
+            let m = g.metrics;
+            if left + m.advance_width * scale > x + max {
+                break;
+            }
+            if m.width > 0 && m.height > 0 {
+                self.quad(
+                    left + m.xmin as f32 * scale,
+                    y + size - (m.ymin + m.height as i32) as f32 * scale,
+                    m.width as f32 * scale,
+                    m.height as f32 * scale,
+                    g.uv,
+                    color,
+                );
+            }
+            left += m.advance_width * scale;
+        }
+    }
+    fn wrap(atlas: &Atlas, text: &str, size: f32, max: f32) -> Vec<String> {
+        let mut lines = Vec::new();
+        let mut line = String::new();
+        let mut width = 0.;
+        for word in text.split_whitespace() {
+            let word_width = word.chars().map(|c| atlas.advance(c, size)).sum::<f32>();
+            if !line.is_empty() && width + atlas.advance(' ', size) + word_width > max {
+                lines.push(std::mem::take(&mut line));
+                width = 0.;
+            }
+            if !line.is_empty() {
+                line.push(' ');
+                width += atlas.advance(' ', size);
+            }
+            for c in word.chars() {
+                let advance = atlas.advance(c, size);
+                if !line.is_empty() && width + advance > max {
+                    lines.push(std::mem::take(&mut line));
+                    width = 0.;
+                }
+                line.push(c);
+                width += advance;
+            }
+        }
+        if !line.is_empty() {
+            lines.push(line);
+        }
+        lines
+    }
+    fn stage(&mut self, host: &Host) {
+        let background = host.engine().background();
+        let sky = if background == "morning" {
+            [0.20, 0.43, 0.58, 1.]
+        } else {
+            [0.055, 0.17, 0.24, 1.]
+        };
+        self.rect(0., 0., WIDTH, HEIGHT, sky);
+        self.circle(720., 110., 65., 65., [0.90, 0.66, 0.37, 1.]);
+        self.tri(
+            [[0., 260.], [160., 110.], [320., 260.]],
+            [0.17, 0.27, 0.31, 1.],
+        );
+        self.tri(
+            [[245., 260.], [480., 155.], [740., 260.]],
+            [0.12, 0.23, 0.29, 1.],
+        );
+        self.tri(
+            [[620., 260.], [840., 140.], [960., 260.]],
+            [0.18, 0.29, 0.30, 1.],
+        );
+        self.rect(0., 260., WIDTH, HEIGHT - 260., [0.055, 0.24, 0.28, 1.]);
+        for i in 0..9 {
+            self.rect(
+                30. + (i * 103 % 850) as f32,
+                277. + (i * 29 % 190) as f32,
+                95.,
+                2.,
+                [0.22, 0.40, 0.40, 1.],
+            );
+        }
+        if background == "tower" {
+            for x in [20., 315., 630., 925.] {
+                self.rect(x, 0., 28., 330., [0.055, 0.08, 0.10, 1.]);
+            }
+            self.rect(0., 0., WIDTH, 35., [0.08, 0.10, 0.12, 1.]);
+            self.rect(0., 230., WIDTH, 7., [0.34, 0.25, 0.17, 1.]);
+        } else {
+            self.tri(
+                [[0., 540.], [510., 275.], [720., 275.]],
+                [0.13, 0.12, 0.10, 1.],
+            );
+            self.tri(
+                [[0., 540.], [720., 275.], [390., 540.]],
+                [0.20, 0.16, 0.12, 1.],
+            );
+            self.rect(800., 145., 50., 165., [0.48, 0.42, 0.30, 1.]);
+            self.rect(797., 125., 56., 27., GOLD);
+            self.tri(
+                [[790., 125.], [825., 101.], [860., 125.]],
+                [0.10, 0.12, 0.13, 1.],
+            );
+        }
+        for (slot, sprite) in host.engine().sprites() {
+            let x = match slot {
+                Slot::Left => 195.,
+                Slot::Center => 480.,
+                Slot::Right => 765.,
+            };
+            let coat = if sprite.character == "mira" {
+                [0.10, 0.35, 0.38, 1.]
+            } else {
+                [0.28, 0.25, 0.44, 1.]
+            };
+            self.circle(x, 400., 104., 125., coat);
+            self.rect(x - 75., 283., 150., 200., coat);
+            self.rect(x - 20., 192., 40., 71., [0.51, 0.30, 0.17, 1.]);
+            self.circle(x, 155., 70., 93., [0.035, 0.06, 0.09, 1.]);
+            self.circle(x, 172., 53., 70., [0.78, 0.49, 0.30, 1.]);
+            self.tri(
+                [[x - 55., 145.], [x - 30., 93.], [x + 50., 124.]],
+                [0.04, 0.065, 0.09, 1.],
+            );
+            for dx in [-19., 19.] {
+                if sprite.pose == "blink" {
+                    self.rect(x + dx - 5., 166., 10., 3., [0.05, 0.07, 0.09, 1.]);
+                } else {
+                    self.circle(x + dx, 166., 4., 6., [0.05, 0.07, 0.09, 1.]);
+                }
+            }
+            if sprite.pose == "smile" {
+                self.circle(x, 193., 13., 5., [0.34, 0.12, 0.11, 1.]);
+            } else {
+                self.rect(x - 10., 193., 20., 3., [0.34, 0.12, 0.11, 1.]);
+            }
+            self.tri(
+                [[x - 30., 236.], [x + 28., 236.], [x + 10., 290.]],
+                [0.60, 0.18, 0.10, 1.],
+            );
+        }
+    }
+    fn draw(&mut self, host: &Host, atlas: &Atlas, notice: &str) {
+        self.data.clear();
+        self.stage(host);
+        let layout = Layout::for_view(host.engine().view());
+        let p = layout.panel;
+        self.rect(p.x, p.y, p.w, p.h, [0.012, 0.032, 0.044, 0.96]);
+        match host.engine().view() {
+            View::Dialogue { speaker, text } => {
+                self.text(atlas, speaker, [40., p.y + 4.], (21., GOLD, 880.));
+                let lines = Self::wrap(atlas, text, 23., 735.);
+                let offset = host.scroll().min(lines.len().saturating_sub(3));
+                for (i, line) in lines.iter().skip(offset).take(3).enumerate() {
+                    self.text(
+                        atlas,
+                        line,
+                        [40., p.y + 35. + i as f32 * 27.],
+                        (23., INK, 735.),
+                    );
+                }
+                if lines.len() > 3 {
+                    self.text(
+                        atlas,
+                        "PgUp / PgDn: read more",
+                        [40., p.y + 121.],
+                        (14., GOLD, 730.),
+                    );
+                }
+            }
+            View::Choices(_) => self.text(atlas, "YOUR CHOICE", [40., p.y + 3.], (20., GOLD, 880.)),
+            View::End => self.text(
+                atlas,
+                "THE END - Back or restart to explore another path.",
+                [40., p.y + 25.],
+                (24., GOLD, 880.),
+            ),
+        }
+        for b in layout.buttons {
+            let r = b.rect;
+            self.rect(r.x, r.y, r.w, r.h, [0.07, 0.16, 0.19, 1.]);
+            self.text(atlas, &b.label, [r.x + 9., r.y + 6.], (18., INK, r.w - 18.));
+        }
+        self.text(atlas, notice, [610., 500.], (15., GOLD, 330.));
+    }
+}
+pub struct Renderer {
+    pub device: Device,
+    pub queue: Queue,
+    pipeline: RenderPipeline,
+    bind: BindGroup,
+    vertex: Buffer,
+    capacity: u64,
+    atlas: Atlas,
+    mesh: Mesh,
+}
+impl Renderer {
+    pub fn new(device: Device, queue: Queue, format: TextureFormat) -> Result<Self, String> {
+        let atlas = Atlas::new(&device, &queue)?;
+        let shader = device.create_shader_module(ShaderModuleDescriptor {
+            label: Some("storyloom quad shader"),
+            source: ShaderSource::Wgsl(include_str!("stage.wgsl").into()),
+        });
+        let bind_layout = device.create_bind_group_layout(&BindGroupLayoutDescriptor {
+            label: None,
+            entries: &[
+                BindGroupLayoutEntry {
+                    binding: 0,
+                    visibility: ShaderStages::FRAGMENT,
+                    ty: BindingType::Texture {
+                        sample_type: TextureSampleType::Float { filterable: true },
+                        view_dimension: TextureViewDimension::D2,
+                        multisampled: false,
+                    },
+                    count: None,
+                },
+                BindGroupLayoutEntry {
+                    binding: 1,
+                    visibility: ShaderStages::FRAGMENT,
+                    ty: BindingType::Sampler(SamplerBindingType::Filtering),
+                    count: None,
+                },
+            ],
+        });
+        let view = atlas.texture.create_view(&TextureViewDescriptor::default());
+        let sampler = device.create_sampler(&SamplerDescriptor::default());
+        let bind = device.create_bind_group(&BindGroupDescriptor {
+            label: None,
+            layout: &bind_layout,
+            entries: &[
+                BindGroupEntry {
+                    binding: 0,
+                    resource: BindingResource::TextureView(&view),
+                },
+                BindGroupEntry {
+                    binding: 1,
+                    resource: BindingResource::Sampler(&sampler),
+                },
+            ],
+        });
+        let pipeline_layout = device.create_pipeline_layout(&PipelineLayoutDescriptor {
+            label: None,
+            bind_group_layouts: &[Some(&bind_layout)],
+            immediate_size: 0,
+        });
+        let pipeline = device.create_render_pipeline(&RenderPipelineDescriptor {
+            label: None,
+            layout: Some(&pipeline_layout),
+            vertex: VertexState {
+                module: &shader,
+                entry_point: Some("vs"),
+                compilation_options: Default::default(),
+                buffers: &[Some(VertexBufferLayout {
+                    array_stride: 32,
+                    step_mode: VertexStepMode::Vertex,
+                    attributes: &vertex_attr_array![0=>Float32x2,1=>Float32x2,2=>Float32x4],
+                })],
+            },
+            primitive: PrimitiveState::default(),
+            depth_stencil: None,
+            multisample: MultisampleState::default(),
+            fragment: Some(FragmentState {
+                module: &shader,
+                entry_point: Some("fs"),
+                compilation_options: Default::default(),
+                targets: &[Some(ColorTargetState {
+                    format,
+                    blend: Some(BlendState::ALPHA_BLENDING),
+                    write_mask: ColorWrites::ALL,
+                })],
+            }),
+            multiview_mask: None,
+            cache: None,
+        });
+        let capacity = 128 * 1024;
+        let vertex = device.create_buffer(&BufferDescriptor {
+            label: Some("stage vertices"),
+            size: capacity,
+            usage: BufferUsages::VERTEX | BufferUsages::COPY_DST,
+            mapped_at_creation: false,
+        });
+        Ok(Self {
+            device,
+            queue,
+            pipeline,
+            bind,
+            vertex,
+            capacity,
+            atlas,
+            mesh: Mesh::default(),
+        })
+    }
+    pub fn render(
+        &mut self,
+        view: &TextureView,
+        width: u32,
+        height: u32,
+        host: &Host,
+        notice: &str,
+    ) {
+        let Some(canvas) = Canvas::new(width, height) else {
+            return;
+        };
+        self.mesh.draw(host, &self.atlas, notice);
+        let data = bytemuck::cast_slice(&self.mesh.data);
+        let required = data.len() as u64;
+        if required > self.capacity {
+            self.capacity = required.next_power_of_two();
+            self.vertex = self.device.create_buffer(&BufferDescriptor {
+                label: Some("stage vertices"),
+                size: self.capacity,
+                usage: BufferUsages::VERTEX | BufferUsages::COPY_DST,
+                mapped_at_creation: false,
+            });
+        }
+        self.queue.write_buffer(&self.vertex, 0, data);
+        let mut encoder = self
+            .device
+            .create_command_encoder(&CommandEncoderDescriptor::default());
+        {
+            let mut pass = encoder.begin_render_pass(&RenderPassDescriptor {
+                color_attachments: &[Some(RenderPassColorAttachment {
+                    view,
+                    depth_slice: None,
+                    resolve_target: None,
+                    ops: Operations {
+                        load: LoadOp::Clear(Color {
+                            r: 0.005,
+                            g: 0.012,
+                            b: 0.02,
+                            a: 1.,
+                        }),
+                        store: StoreOp::Store,
+                    },
+                })],
+                ..Default::default()
+            });
+            pass.set_pipeline(&self.pipeline);
+            pass.set_bind_group(0, &self.bind, &[]);
+            pass.set_vertex_buffer(0, self.vertex.slice(..));
+            pass.set_viewport(
+                canvas.x,
+                canvas.y,
+                WIDTH * canvas.scale,
+                HEIGHT * canvas.scale,
+                0.,
+                1.,
+            );
+            pass.draw(0..(self.mesh.data.len() / 8) as u32, 0..1);
+        }
+        self.queue.submit([encoder.finish()]);
+    }
+}
