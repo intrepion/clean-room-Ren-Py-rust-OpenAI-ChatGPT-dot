@@ -432,13 +432,16 @@ test('sprite transforms and timed slide survive save and reduced motion',async({
 test('authored menu theme and custom screen survive save and rollback',async({page})=>{
  await page.goto('./');await expect(page.locator('#next')).toBeEnabled();
  await page.getByText('Edit story script').click();
- await page.locator('#script').fill('scene start|room\ntheme midnight\nscreen Main menu|Choose a route.\nchoice Play|story\nchoice Credits|credits\nscene story|room\ntheme rose\nsay Mira|Welcome.\nend\nscene credits|room\nsay Author|Made with Storyloom.\ngo start');
+ await page.locator('#script').fill('scene start|room\ntheme midnight\npanel top\nscreen Main menu|Choose a route.\nchoice Play|story\nchoice Credits|credits\nscene story|room\ntheme rose\npanel bottom\nsay Mira|Welcome.\nend\nscene credits|room\nsay Author|Made with Storyloom.\ngo start');
  await page.locator('#run').click();
  await expect(page.locator('#stage')).toHaveAttribute('data-theme','midnight');
+ await expect(page.locator('#stage')).toHaveAttribute('data-panel','top');
+ expect(await page.locator('#stage').evaluate(el=>el.querySelector('#dialogue').getBoundingClientRect().top-el.getBoundingClientRect().top)).toBeLessThan(40);
  await expect(page.locator('#speaker')).toHaveText('Main menu');
  await expect(page.locator('#line')).toHaveText('Choose a route.');
  await page.getByRole('button',{name:'Play',exact:true}).click();
  await expect(page.locator('#stage')).toHaveAttribute('data-theme','rose');
+ await expect(page.locator('#stage')).toHaveAttribute('data-panel','bottom');
  await expect(page.locator('#line')).toHaveText('Welcome.');
  await page.locator('#save').click();await page.locator('#back').click();
  await expect(page.locator('#speaker')).toHaveText('Main menu');

@@ -1,0 +1,5 @@
+{
+  "format": "storyloom-project-v1",
+  "title": "The Paper Observatory",
+  "source": "translate es|Open the dome.|Abre la cúpula.\nscene start|harbor\ntheme midnight\nsay Keeper|An original observatory. </script><script>globalThis.storyloomInjected=true</script>\nscreen Night watch|Choose a task.\nchoice Open the dome.|dome\nchoice Rest.|rest\nscene dome|morning\nsay Keeper|The stars are waiting.\nend\nscene rest|tower\nsay Keeper|Until tomorrow.\nend"
+}

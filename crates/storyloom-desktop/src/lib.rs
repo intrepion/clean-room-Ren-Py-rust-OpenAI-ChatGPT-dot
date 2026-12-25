@@ -166,6 +166,20 @@ impl Layout {
                 }
             }
         }
+        if engine.panel() == storyloom_core::PanelPlacement::Top {
+            let top = if matches!(engine.view(), View::Choices(_)) {
+                95.
+            } else {
+                16.
+            };
+            let dy = top - layout.panel.y;
+            layout.panel.y = top;
+            for button in &mut layout.buttons {
+                if matches!(button.command, Command::Advance | Command::Choose(_)) {
+                    button.rect.y += dy;
+                }
+            }
+        }
         layout
     }
     pub fn hit(&self, x: f32, y: f32) -> Option<Command> {

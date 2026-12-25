@@ -10,6 +10,10 @@ mutations = [
     ("condition inverted", "self.variables.get(key) == Some(value)", "self.variables.get(key) != Some(value)"),
     ("choice index ignored", ".get(index)", ".get(0 * index)"),
     ("rollback keeps last action", "self.actions.len() - 1", "self.actions.len()"),
+    ("numeric add becomes subtract", ".checked_add(*amount)", ".checked_sub(*amount)"),
+    ("one-shot sound persists", "next.audio.sound = None;", "// Mutated: sound cue persists"),
+    ("panel position ignored", "self.panel = *panel;", "self.panel = PanelPlacement::Bottom;"),
+    ("locale renders untranslated text", "self.translate(&self.locale, text)", 'self.translate("default", text)'),
 ]
 with tempfile.TemporaryDirectory(prefix="storyloom-mutation-") as directory:
     path = Path(directory)

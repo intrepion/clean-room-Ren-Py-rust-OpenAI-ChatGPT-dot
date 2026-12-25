@@ -12,7 +12,7 @@ Use `transform mira|10|-5|120|80` to offset a visible sprite by stage percentage
 
 ## Custom menus and screens
 
-Start a story with a custom menu or introduce an interactive screen at any branch. `theme midnight`, `theme rose`, and `theme classic` select built-in accessible palettes. `screen Main menu|Choose a route.` sets the title and prompt on the next set of choices; each choice uses normal deterministic routing and can lead to credits, settings within the story, inventory decisions, or a minigame. Example:
+Start a story with a custom menu or introduce an interactive screen at any branch. `theme midnight`, `theme rose`, and `theme classic` select built-in accessible palettes. Use `panel top` or `panel bottom` to position the interactive panel. `screen Main menu|Choose a route.` sets the title and prompt on the next set of choices; each choice uses normal deterministic routing and can lead to credits, settings within the story, inventory decisions, or a minigame. Example:
 
 ```text
 scene start|harbor
@@ -29,7 +29,7 @@ say Author|An original story.
 go start
 ```
 
-The theme persists across interactions; the screen label resets on an accepted action. Save/rollback reconstruct both. This is a bounded declarative UI, not a general-purpose widget scripting language.
+The theme and panel position persist across interactions; the screen label resets on an accepted action. Save/rollback reconstruct both. This is a bounded declarative UI, not a general-purpose widget scripting language.
 
 ## Story localization
 
@@ -42,6 +42,26 @@ translate es-MX|Choose a route.|Elige una ruta.
 ```
 
 Choose a language under Reading preferences on the web, press L on desktop, or use the native mobile language menu. Catalogs match exact original text (including case and punctuation); missing strings fall back to the original. Dialogue, speaker names, history, choice labels and custom menu text can be translated without changing routing or the save journal. Up to 32 language catalogs; the built-in UI is still English, and the desktop glyph atlas covers Latin, Greek and Cyrillic ranges, not full Unicode shaping.
+
+## Export a standalone game
+
+Export your draft as project JSON in the workbench. Validate it and build a private playable static site without changing the public workbench:
+
+```sh
+cargo run --locked -p storyloom -- validate-project my-project.json
+python3 scripts/export-web-game.py --project my-project.json --out target/my-game --base /my-game/
+```
+
+The output is a new directory of static files, with a SHA-256 asset manifest. Serve the directory at the selected base using a local HTTP server or your own static HTTPS host (not `file://`). For the example above run `python3 -m http.server 8000 --bind 127.0.0.1 --directory target` and visit `http://127.0.0.1:8000/my-game/`. The game is playable offline after the first successful load, exposes reading preferences and audio, and hides authoring/inspection controls. It embeds the exact supplied project safely and keeps saves separate from the workbench and other project revisions. It is not DRM: the story and assets are distributed to players.
+
+For native desktop, compile the target's player first, then create its verified portable archive:
+
+```sh
+cargo build --locked --release -p storyloom-desktop --features native
+python3 scripts/package-native.py --component desktop --project my-project.json --out target/my-game-native
+```
+
+Extract and launch the included executable with its `storyloom-game.json` beside it. The game uses that project automatically, with a writable checkpoint next to the executable. Each native archive is for the running OS/architecture; build on each target. The archive includes licensing notices, exact file hashes and a validated cold launch from a different working directory. Native mobile hosts can import the same project JSON; standalone mobile store builds, installers, signing and notarization are not provided. Review the redistribution notices and your own media rights before publishing any export.
 
 ## Audio playback
 
@@ -88,7 +108,7 @@ See [language and architecture](docs/architecture.md), [roadmap](docs/roadmap.md
 | Component | Initial milestone | Planned |
 |---|---|---|
 | Shared Rust runtime & CLI | Dialogue, choices, conditions, saves, rollback | Richer script and asset validation |
-| Web (Astro + Rust WASM) | Player and multi-file editor, separate saves/drafts, PNG assets, sprite layers, transitions and reading controls | Expanded media, localization and visual authoring |
+| Web (Astro + Rust WASM) | Player and multi-file editor, separate saves/drafts, PNG assets, sprite layers, transitions and reading controls | Compressed media, full UI localization and richer visual authoring |
 | Windows/macOS/Linux | Raw wgpu/winit native player, portable project/checkpoint playback, cross-platform CI | Native authoring and additional presentation controls |
 | iOS/Android | Swift/Metal and Kotlin player hosts, touch controls, portable checkpoint files | Device testing, mobile authoring and animated presentation |
 | Optional server | Loopback Axum/ConnectRPC + SQLite checkpoint slots with optimistic revisions | Explicit remote identity, TLS and multi-user collaboration |

@@ -125,12 +125,15 @@ struct CheckpointDocument: FileDocument {
             try? replace(0)
         }
     }
+    private func stageView(_ state: StoryState) -> some View {
+        MetalStage(state: state, assets: assets).aspectRatio(16.0/9.0, contentMode: .fit)
+            .opacity(stageAlpha).offset(x: stageOffset).clipped()
+    }
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
             Text("Storyloom").font(.headline)
             if let stage {
-                MetalStage(state: stage, assets: assets).aspectRatio(16.0/9.0, contentMode: .fit)
-                    .opacity(stageAlpha).offset(x: stageOffset).clipped()
+                if stage.panel == "bottom" { stageView(stage) }
                 if stage.locales.count > 1 {
                     Menu("Language: " + stage.locale) {
                         ForEach(stage.locales, id: \.self) { locale in
@@ -163,6 +166,7 @@ struct CheckpointDocument: FileDocument {
                                 stage.theme == "midnight" ? Color(red: 0.06, green: 0.10, blue: 0.22) : Color.clear)
                     .tint(stage.theme == "rose" ? .pink : .blue)
                 }
+                if stage.panel == "top" { stageView(stage) }
                 HStack {
                     Button("Back") { act(3) }.disabled(!stage.canRollback)
                     Button("Restart") { act(6) }

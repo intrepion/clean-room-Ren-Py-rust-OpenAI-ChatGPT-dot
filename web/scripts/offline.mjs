@@ -1,5 +1,7 @@
 import { readdir, readFile, writeFile } from 'node:fs/promises';
 import { createHash } from 'node:crypto';
+import { relative } from 'node:path';
+const root=process.env.STORYLOOM_OUT_DIR||'dist';
 async function walk(dir) {
   const files = [];
   for (const entry of await readdir(dir,{withFileTypes:true})) {
@@ -8,12 +10,12 @@ async function walk(dir) {
   }
   return files;
 }
-const files = (await walk('dist')).filter(f=>!f.endsWith('/sw.js')).sort();
+const files = (await walk(root)).filter(f=>!f.endsWith('/sw.js')).sort();
 const hash = createHash('sha256');
-for(const f of files) hash.update(f).update(await readFile(f));
+for(const f of files) hash.update('dist/'+relative(root,f).replaceAll('\\','/')).update(await readFile(f));
 const version = hash.digest('hex').slice(0,16);
-const assets = files.map(f=>'./'+f.slice(5));
-await writeFile('dist/sw.js',`
+const assets = files.map(f=>'./'+relative(root,f).replaceAll('\\','/'));
+await writeFile(root+'/sw.js',`
 const prefix = 'storyloom-' + self.registration.scope + '-';
 const cacheName = prefix + '${version}';
 const assets = ${JSON.stringify(assets)};

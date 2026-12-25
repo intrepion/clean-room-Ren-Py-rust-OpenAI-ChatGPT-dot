@@ -19,5 +19,5 @@ The seven additional work areas target useful production features, not complete 
 3. Audio: portable author-supplied audio, distinct music/effects/voice channels, controls and save/rollback-safe cue behavior. No media bundled without rights.
 4. Presentation: portable transforms, animation/transition rules and reduced-motion behavior; native hosts converge on browser behavior without wall-clock-dependent story progression.
 5. UI: customizable accessible menus, dialogue, colors, placement and interactive screens, with bounded declarative configuration.
-6. Localization: stable narrative text identifiers, separate translations and language switching without invalidating source identity or saves; missing strings fall back deterministically.
+6. Localization: exact original narrative strings as translation keys, separate catalogs and language switching without invalidating source identity or saves; missing strings fall back deterministically.
 7. Standalone export: reproducible per-story player packages with validated inputs and notices; no official release or commercial store publication without separate approval.

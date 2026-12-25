@@ -2,7 +2,7 @@ import { createServer } from 'node:http';
 import { readFile } from 'node:fs/promises';
 import { resolve, extname, sep } from 'node:path';
 const base=process.env.STORYLOOM_BASE||'/';
-const root=resolve('dist');
+const root=resolve(process.env.STORYLOOM_OUT_DIR||'dist');
 const mime={'.html':'text/html; charset=utf-8','.js':'text/javascript; charset=utf-8','.css':'text/css; charset=utf-8','.wasm':'application/wasm','.loom':'text/plain; charset=utf-8'};
 createServer(async(req,res)=>{
  try{

@@ -220,6 +220,28 @@ impl Theme {
         }
     }
 }
+/// Author-selected position for the interactive dialogue/choice panel.
+#[derive(Debug, Default, Clone, Copy, PartialEq, Eq)]
+pub enum PanelPlacement {
+    #[default]
+    Bottom,
+    Top,
+}
+impl PanelPlacement {
+    pub fn as_str(self) -> &'static str {
+        match self {
+            Self::Bottom => "bottom",
+            Self::Top => "top",
+        }
+    }
+    fn parse(value: &str) -> Result<Self, Error> {
+        match value {
+            "bottom" => Ok(Self::Bottom),
+            "top" => Ok(Self::Top),
+            _ => Err(error("invalid panel placement")),
+        }
+    }
+}
 #[derive(Debug, Clone)]
 enum Command {
     Say(String, String),
@@ -235,6 +257,7 @@ enum Command {
     Transition(Transition, u16),
     Transform(String, Transform),
     Theme(Theme),
+    Panel(PanelPlacement),
     Screen(String, String),
     When(String, String, String),
     Go(String),
@@ -444,6 +467,7 @@ impl Story {
                     }
                     "hide" if identifier(rest) => Command::Hide(rest.into()),
                     "theme" => Command::Theme(Theme::parse(rest)?),
+                    "panel" => Command::Panel(PanelPlacement::parse(rest)?),
                     "screen" => {
                         let [title, prompt] = fields(rest)?;
                         if title.len() > 80 || prompt.len() > 320 {
@@ -558,6 +582,7 @@ struct State {
     transition: Transition,
     transition_ms: u16,
     theme: Theme,
+    panel: PanelPlacement,
     screen: Option<(String, String)>,
 }
 impl State {
@@ -608,6 +633,10 @@ impl State {
                         .find(|sprite| sprite.character == *character)
                         .ok_or_else(|| error("cannot transform a hidden sprite"))?;
                     sprite.transform = *transform;
+                    self.pc += 1;
+                }
+                Command::Panel(panel) => {
+                    self.panel = *panel;
                     self.pc += 1;
                 }
                 Command::Theme(theme) => {
@@ -687,6 +716,7 @@ impl Engine {
             transition: Transition::Cut,
             transition_ms: 0,
             theme: Theme::default(),
+            panel: PanelPlacement::default(),
             screen: None,
         };
         state.settle(&story)?;
@@ -753,6 +783,9 @@ impl Engine {
             .sprites
             .iter()
             .map(|(slot, sprite)| (*slot, sprite))
+    }
+    pub fn panel(&self) -> PanelPlacement {
+        self.state.panel
     }
     pub fn theme(&self) -> Theme {
         self.state.theme
