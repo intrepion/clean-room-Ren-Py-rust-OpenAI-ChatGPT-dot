@@ -25,3 +25,17 @@ Tests cover official ConnectRPC/Axum JSON request responses, missing/wrong token
 Package tests reject modified bytes, unsafe paths and missing upstream notice text, and verify deterministic member ordering/compression. All three native QA packages execute from isolated extraction (Linux sync receives actual HTTP requests). Exact pinned license fallback files supplement published crate notices. Browser tests verify replaced drafts can be restored after an offline reload, refuse replacement if local backup storage fails, and keep active playthrough separate.
 
 Production expansion: workspace tests cover numeric variables, deterministic rolls, bounded longer story replays, WAV validation, cue rollback, transforms, palettes/menu text and localization. The browser checks exercise exact save identity, audio media-clock progress using a silent PCM fixture, reduced motion, custom menus, translations and offline replay. Standalone export tests use a separate static build with an HTML-like literal story string, verify browser isolation, offline save/reopen, and recompute every manifest digest. Desktop native QA validates automatic packaged project loading from an unrelated working directory. Original render hash and zero-idle-redraw checks remain. Native SDK checks are separate from local Swift/Kotlin host fixtures.
+
+### Mac CI evidence reuse on main
+
+Every pull request still runs the macOS desktop and iOS simulator checks. For
+same-repository PRs, the Mac job checks out and asserts the exact PR head.
+On a main push, the Ubuntu evidence job may reuse a completed successful Mac
+job only when GitHub identifies the merged PR, its head is in this repository,
+its Git tree equals the pushed main tree, and its successful CI workflow contains
+the successful Mac job and exact-head verification step. The proof is logged
+with PR, head, tree, and run identifiers. Changed trees, missing or ambiguous
+evidence, API failures, manual dispatches and non-PR pushes run the full Mac
+checks instead. Linux, Windows, web, coverage and security gates still run on
+main; Pages requires the evidence job and all selected CI jobs to succeed.
+No artifact from an untrusted fork is reused.
