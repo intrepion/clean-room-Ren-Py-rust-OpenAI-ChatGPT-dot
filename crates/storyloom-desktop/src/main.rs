@@ -1,4 +1,6 @@
+mod audio;
 mod renderer;
+use audio::DesktopAudio;
 use renderer::Renderer;
 use std::{
     path::{Path, PathBuf},
@@ -129,6 +131,7 @@ struct App {
     gpu: Option<GpuWindow>,
     cursor: (f32, f32),
     notice: String,
+    audio: DesktopAudio,
     smoke: bool,
     idle_smoke: bool,
     idle_deadline: Option<Instant>,
@@ -140,11 +143,35 @@ struct App {
 impl App {
     fn command(&mut self, command: Command) {
         self.notice = match self.host.dispatch(command, &self.save) {
-            Ok(()) => match command {
-                Command::Save => "Saved".into(),
-                Command::Load => "Loaded".into(),
-                _ => String::new(),
-            },
+            Ok(()) => {
+                if matches!(
+                    command,
+                    Command::Advance
+                        | Command::Choose(_)
+                        | Command::Back
+                        | Command::Load
+                        | Command::Restart
+                ) {
+                    let forward = matches!(
+                        command,
+                        Command::Advance | Command::Choose(_) | Command::Restart
+                    );
+                    if let Err(e) =
+                        self.audio
+                            .sync(self.host.engine().audio(), self.host.assets(), forward)
+                    {
+                        format!("Audio: {e}")
+                    } else if command == Command::Load {
+                        "Loaded".into()
+                    } else {
+                        String::new()
+                    }
+                } else if command == Command::Save {
+                    "Saved".into()
+                } else {
+                    String::new()
+                }
+            }
             Err(e) => e,
         };
         if let Some(gpu) = &self.gpu {
@@ -193,7 +220,20 @@ impl ApplicationHandler for App {
             return;
         }
         match event {
-            WindowEvent::CloseRequested => event_loop.exit(),
+            WindowEvent::CloseRequested => {
+                self.audio.clear();
+                event_loop.exit();
+            }
+            WindowEvent::Focused(false) => self.audio.clear(),
+            WindowEvent::Focused(true) => {
+                if let Err(e) =
+                    self.audio
+                        .sync(self.host.engine().audio(), self.host.assets(), false)
+                {
+                    self.notice = format!("Audio: {e}");
+                    self.gpu.as_ref().unwrap().window.request_redraw();
+                }
+            }
             WindowEvent::Resized(size) => {
                 let gpu = self.gpu.as_mut().unwrap();
                 gpu.resize(size.width, size.height);
@@ -231,6 +271,21 @@ impl ApplicationHandler for App {
             {
                 if event.logical_key == Key::Named(NamedKey::Escape) {
                     event_loop.exit();
+                } else if matches!(&event.logical_key, Key::Character(s) if s.eq_ignore_ascii_case("m"))
+                {
+                    let enabled = self.audio.toggle();
+                    self.notice = if enabled {
+                        match self
+                            .audio
+                            .sync(self.host.engine().audio(), self.host.assets(), false)
+                        {
+                            Ok(()) => "Audio enabled".into(),
+                            Err(e) => format!("Audio: {e}"),
+                        }
+                    } else {
+                        "Audio off".into()
+                    };
+                    self.gpu.as_ref().unwrap().window.request_redraw();
                 } else if let Some(cmd) = key_command(&event.logical_key) {
                     let cmd = match cmd {
                         Command::Advance => self.host.primary(),
@@ -487,6 +542,7 @@ fn run() -> Result<(), String> {
         gpu: None,
         cursor: (0., 0.),
         notice: String::new(),
+        audio: DesktopAudio::default(),
         smoke,
         idle_smoke,
         idle_deadline: None,

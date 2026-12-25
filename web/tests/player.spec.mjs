@@ -387,3 +387,30 @@ test('numeric inventory and deterministic chance survive browser rollback',async
  await page.locator('#back').click();await page.getByRole('button',{name:'Leave'}).click();
  await expect(page.locator('#line')).toHaveText('Left');await expect(vars).toContainText('keys = 0');
 });
+
+test('portable PCM audio is opt-in and rollback suppresses one-shot cues',async({page})=>{
+ await page.goto('./');await expect(page.locator('#next')).toBeEnabled();
+ await page.getByText('Edit story script').click();await page.getByText('Image assets').click();
+ const b=Buffer.alloc(44+22050*2*2);b.write('RIFF');b.writeUInt32LE(b.length-8,4);b.write('WAVEfmt ',8);b.writeUInt32LE(16,16);b.writeUInt16LE(1,20);b.writeUInt16LE(1,22);b.writeUInt32LE(22050,24);b.writeUInt32LE(44100,28);b.writeUInt16LE(2,32);b.writeUInt16LE(16,34);b.write('data',36);b.writeUInt32LE(b.length-44,40);
+ await page.locator('#asset-kind').selectOption('audio');
+ for(const id of ['theme','bell','intro']){
+  await page.locator('#asset-id').fill(id);
+  await page.locator('#asset-file').setInputFiles({name:id+'.wav',mimeType:'audio/wav',buffer:b});
+  await expect(page.locator('#draft-status')).toContainText('WAV imported');
+ }
+ await page.locator('#script').fill('scene start|harbor\nplay music|theme\nplay voice|intro\nsay A|First\nplay sound|bell\nsay A|Second\nstop music\nsay A|Third\nend');
+ await page.locator('#run').click();await expect(page.locator('#line')).toHaveText('First');
+ await expect(page.locator('#music-audio')).not.toHaveAttribute('src',/.+/);
+ await page.getByText('Audio controls').click();await page.locator('#audio-toggle').click();
+ await expect(page.locator('#music-audio')).toHaveAttribute('data-asset','theme');
+ await expect.poll(()=>page.locator('#music-audio').evaluate(x=>x.currentTime)).toBeGreaterThan(0);
+ await expect(page.locator('#voice-audio')).not.toHaveAttribute('src',/.+/);
+ await page.locator('#restart').click();await expect(page.locator('#voice-audio')).toHaveAttribute('data-asset','intro');
+ await page.locator('#next').click();await expect(page.locator('#sound-audio')).toHaveAttribute('data-asset','bell');
+ await expect(page.locator('#voice-audio')).not.toHaveAttribute('src',/.+/);
+ await page.locator('#save').click();await page.locator('#next').click();await expect(page.locator('#music-audio')).not.toHaveAttribute('src',/.+/);
+ await page.locator('#back').click();await expect(page.locator('#music-audio')).toHaveAttribute('data-asset','theme');
+ await expect(page.locator('#sound-audio')).not.toHaveAttribute('src',/.+/);
+ await page.locator('#load').click();await expect(page.locator('#sound-audio')).not.toHaveAttribute('src',/.+/);
+ await page.locator('#audio-toggle').click();await expect(page.locator('#music-audio')).not.toHaveAttribute('src',/.+/);
+});

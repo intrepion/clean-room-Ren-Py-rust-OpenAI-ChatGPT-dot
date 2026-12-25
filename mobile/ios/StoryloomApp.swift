@@ -1,6 +1,7 @@
 #if os(iOS)
 import SwiftUI
 import UniformTypeIdentifiers
+import AVFoundation
 
 struct CheckpointDocument: FileDocument {
     static var readableContentTypes: [UTType] { [.json] }
@@ -13,6 +14,32 @@ struct CheckpointDocument: FileDocument {
 @main struct StoryloomApp: App {
     var body: some Scene { WindowGroup { StoryPlayer() } }
 }
+@MainActor final class StoryAudio {
+    private var players: [String: AVAudioPlayer] = [:]
+    private var music: String?
+    var enabled = false
+    func clear() {
+        players.values.forEach { $0.stop() }
+        players.removeAll()
+        music = nil
+    }
+    func sync(_ state: AudioCues, assets: [String: Data], forward: Bool) throws {
+        guard enabled else { return }
+        for (channel, id) in [("music", state.music), ("sound", forward ? state.sound : nil), ("voice", forward ? state.voice : nil)] {
+            if channel == "music" && id == music { continue }
+            players.removeValue(forKey: channel)?.stop()
+            if channel == "music" { music = nil }
+            guard let id else { continue }
+            guard let data = assets["audio|\(id)|"] else { throw StoryFailure(message: "Missing audio: \(id)") }
+            let player = try AVAudioPlayer(data: data)
+            player.volume = channel == "voice" ? 1 : 0.7
+            player.numberOfLoops = channel == "music" ? -1 : 0
+            guard player.play() else { throw StoryFailure(message: "Audio unavailable: \(id)") }
+            players[channel] = player
+            if channel == "music" { music = id }
+        }
+    }
+}
 @MainActor struct StoryPlayer: View {
     private let engine = StoryEngine()
     @State private var stage: StoryState?
@@ -22,6 +49,15 @@ struct CheckpointDocument: FileDocument {
     @State private var exporting = false
     @State private var document = CheckpointDocument()
     @State private var loaded = false
+    @State private var audio = StoryAudio()
+    @State private var audioEnabled = false
+    @State private var audioStatus = ""
+    @Environment(\.scenePhase) private var scenePhase
+    private func updateAudio(forward: Bool) {
+        guard let stage else { return }
+        do { try audio.sync(stage.audio, assets: assets, forward: forward); audioStatus = "" }
+        catch { audioStatus = error.localizedDescription }
+    }
 
     private var localSave: URL {
         URL.documentsDirectory.appendingPathComponent("storyloom-checkpoint.json")
@@ -37,14 +73,17 @@ struct CheckpointDocument: FileDocument {
         let next = try engine.state(op, input: input)
         var images: [String: Data] = [:]
         for key in next.assetKeys { images[key] = try engine.asset(key) }
+        audio.clear()
         stage = next
         assets = images
+        updateAudio(forward: op == 0 || op == 7)
     }
     private func save() throws { try engine.save().write(to: localSave, options: .atomic) }
     private func act(_ op: UInt32, argument: UInt32 = 0) {
         do {
             stage = try engine.state(op, argument: argument)
             try save()
+            updateAudio(forward: op == 1 || op == 2 || op == 6)
             status = ""
         } catch { status = error.localizedDescription }
     }
@@ -82,6 +121,11 @@ struct CheckpointDocument: FileDocument {
                 HStack {
                     Button("Back") { act(3) }.disabled(!stage.canRollback)
                     Button("Restart") { act(6) }
+                    Button(audioEnabled ? "Audio off" : "Audio on") {
+                        audioEnabled.toggle()
+                        audio.enabled = audioEnabled
+                        if audioEnabled { updateAudio(forward: false) } else { audio.clear(); audioStatus = "" }
+                    }
                     Spacer()
                     Button("Open") { importing = true }
                     Button("Export") {
@@ -90,9 +134,14 @@ struct CheckpointDocument: FileDocument {
                     }
                 }.buttonStyle(.bordered)
             }
+            if !audioStatus.isEmpty { Text(audioStatus).font(.footnote) }
             if !status.isEmpty { Text(status).font(.footnote).foregroundStyle(.red).accessibilityLabel(status) }
         }.padding()
         .task { launch() }
+        .onChange(of: scenePhase) { _, phase in
+            if phase == .active { updateAudio(forward: false) } else { audio.clear() }
+        }
+        .onDisappear { audio.clear() }
         .fileImporter(isPresented: $importing, allowedContentTypes: [.json]) { result in
             do {
                 let url = try result.get()

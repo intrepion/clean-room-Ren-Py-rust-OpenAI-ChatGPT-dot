@@ -31,3 +31,11 @@ These files supplement the dependency metadata and upstream distribution notices
 - objc2-metal-0.3.2: [exact source commit](https://github.com/madsmtm/objc2/tree/7b1abfd750a2cacaea71d6a56ecfb83cb7de560b), LICENSE.md.
 - objc2-quartz-core-0.2.2: [exact source commit](https://github.com/madsmtm/objc2/tree/e282618be4c3a3b9542957e0c8540e9588472ce8), LICENSE.txt.
 - objc2-quartz-core-0.3.2: [exact source commit](https://github.com/madsmtm/objc2/tree/7b1abfd750a2cacaea71d6a56ecfb83cb7de560b), LICENSE.md.
+
+- dasp_sample 0.11.0: exact crate VCS commit 97c3bb9b2363c0b46ac1633858bf1054fd02a980 in RustAudio/dasp, root LICENSE-MIT and LICENSE-APACHE. The published crate omits the notice files.
+
+- objc2-audio-toolbox-0.3.2: [exact source commit](https://github.com/madsmtm/objc2/tree/7b1abfd750a2cacaea71d6a56ecfb83cb7de560b), LICENSE.md, same upstream notice already pinned for objc2-metal.
+
+- objc2-core-audio-0.3.2: [exact source commit](https://github.com/madsmtm/objc2/tree/7b1abfd750a2cacaea71d6a56ecfb83cb7de560b), LICENSE.md, same upstream notice already pinned for objc2-metal.
+
+- objc2-core-audio-types-0.3.2: [exact source commit](https://github.com/madsmtm/objc2/tree/7b1abfd750a2cacaea71d6a56ecfb83cb7de560b), LICENSE.md, same upstream notice already pinned for objc2-metal.
