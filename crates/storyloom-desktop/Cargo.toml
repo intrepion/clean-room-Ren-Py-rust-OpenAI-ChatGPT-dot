@@ -11,6 +11,7 @@ native = ["dep:wgpu", "dep:winit", "dep:pollster", "dep:bytemuck"]
 
 [dependencies]
 storyloom-core = { path = "../storyloom-core" }
+storyloom-project = { path = "../storyloom-project" }
 wgpu = { version = "=31.0.1", default-features = false, features = ["std", "wgsl", "dx12", "metal", "vulkan", "gles"], optional = true }
 winit = { version = "=0.30.13", default-features = false, features = ["rwh_06", "x11", "wayland", "wayland-dlopen"], optional = true }
 pollster = { version = "=1.0.3", optional = true }

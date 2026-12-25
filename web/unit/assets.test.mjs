@@ -29,3 +29,10 @@ test('normalizes asset order and rejects ambiguous or excessive maps',()=>{
  const data=encodeBytes(large);
  assert.throws(()=>readAssets([0,1,2].map(i=>({...sample,id:'bg'+i,data}))));
 });
+
+test('animated PNG control chunk is explicitly rejected',()=>{
+ const prefix=header();
+ const control=new Uint8Array(20);control.set([0,0,0,8,97,99,84,76]);
+ const bytes=new Uint8Array(prefix.length+control.length);bytes.set(prefix);bytes.set(control,prefix.length);
+ assert.throws(()=>decodePng(encodeBytes(bytes)),/Animated PNG/);
+});

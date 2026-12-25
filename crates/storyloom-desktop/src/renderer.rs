@@ -1,5 +1,7 @@
+use std::collections::HashMap;
 use storyloom_core::{Slot, View};
 use storyloom_desktop::{Canvas, HEIGHT, Host, Layout, WIDTH};
+use storyloom_project::Asset;
 use wgpu::*;
 
 const ATLAS: u32 = 1024;
@@ -120,10 +122,35 @@ impl Atlas {
         Self::record(c).advance * size / FONT_SIZE
     }
 }
+#[derive(Clone, Copy)]
+struct Batch {
+    image: Option<usize>,
+    start: u32,
+    end: u32,
+}
+#[derive(Clone, Copy)]
+struct ImageMeta {
+    index: usize,
+    width: u32,
+    height: u32,
+}
+struct ImageGpu {
+    bind: BindGroup,
+    width: u32,
+    height: u32,
+}
+fn image_index(host: &Host, kind: &str, id: &str, pose: &str) -> Option<usize> {
+    host.assets()
+        .iter()
+        .position(|a| a.kind == kind && a.id == id && a.pose == pose)
+}
 #[derive(Default)]
 struct Mesh {
     data: Vec<f32>,
+    batches: Vec<Batch>,
+    batched: u32,
 }
+
 impl Mesh {
     fn vertex(&mut self, x: f32, y: f32, uv: [f32; 2], color: Color4) {
         self.data.extend_from_slice(&[
@@ -232,58 +259,96 @@ impl Mesh {
         }
         lines
     }
-    fn stage(&mut self, host: &Host) {
-        let background = host.engine().background();
-        let sky = if background == "morning" {
-            [0.20, 0.43, 0.58, 1.]
-        } else {
-            [0.055, 0.17, 0.24, 1.]
-        };
-        self.rect(0., 0., WIDTH, HEIGHT, sky);
-        self.circle(720., 110., 65., 65., [0.90, 0.66, 0.37, 1.]);
-        self.tri(
-            [[0., 260.], [160., 110.], [320., 260.]],
-            [0.17, 0.27, 0.31, 1.],
-        );
-        self.tri(
-            [[245., 260.], [480., 155.], [740., 260.]],
-            [0.12, 0.23, 0.29, 1.],
-        );
-        self.tri(
-            [[620., 260.], [840., 140.], [960., 260.]],
-            [0.18, 0.29, 0.30, 1.],
-        );
-        self.rect(0., 260., WIDTH, HEIGHT - 260., [0.055, 0.24, 0.28, 1.]);
-        for i in 0..9 {
-            self.rect(
-                30. + (i * 103 % 850) as f32,
-                277. + (i * 29 % 190) as f32,
-                95.,
-                2.,
-                [0.22, 0.40, 0.40, 1.],
-            );
+    fn finish_geometry(&mut self) {
+        let end = (self.data.len() / 8) as u32;
+        if end > self.batched {
+            self.batches.push(Batch {
+                image: None,
+                start: self.batched,
+                end,
+            });
+            self.batched = end;
         }
-        if background == "tower" {
-            for x in [20., 315., 630., 925.] {
-                self.rect(x, 0., 28., 330., [0.055, 0.08, 0.10, 1.]);
-            }
-            self.rect(0., 0., WIDTH, 35., [0.08, 0.10, 0.12, 1.]);
-            self.rect(0., 230., WIDTH, 7., [0.34, 0.25, 0.17, 1.]);
+    }
+    fn image(&mut self, index: usize, rect: [f32; 4], uv: [f32; 4]) {
+        self.finish_geometry();
+        let [x, y, w, h] = rect;
+        self.quad(x, y, w, h, uv, [1., 1., 1., 1.]);
+        let end = (self.data.len() / 8) as u32;
+        self.batches.push(Batch {
+            image: Some(index),
+            start: self.batched,
+            end,
+        });
+        self.batched = end;
+    }
+    fn stage(&mut self, host: &Host, images: &[ImageMeta]) {
+        let background = host.engine().background();
+        if let Some(image) = image_index(host, "background", background, "")
+            .and_then(|i| images.iter().find(|m| m.index == i))
+        {
+            let src = image.width as f32 / image.height as f32;
+            let dst = WIDTH / HEIGHT;
+            let uv = if src > dst {
+                let n = dst / src;
+                [(1. - n) / 2., 0., (1. + n) / 2., 1.]
+            } else {
+                let n = src / dst;
+                [0., (1. - n) / 2., 1., (1. + n) / 2.]
+            };
+            self.image(image.index, [0., 0., WIDTH, HEIGHT], uv);
         } else {
+            let sky = if background == "morning" {
+                [0.20, 0.43, 0.58, 1.]
+            } else {
+                [0.055, 0.17, 0.24, 1.]
+            };
+            self.rect(0., 0., WIDTH, HEIGHT, sky);
+            self.circle(720., 110., 65., 65., [0.90, 0.66, 0.37, 1.]);
             self.tri(
-                [[0., 540.], [510., 275.], [720., 275.]],
-                [0.13, 0.12, 0.10, 1.],
+                [[0., 260.], [160., 110.], [320., 260.]],
+                [0.17, 0.27, 0.31, 1.],
             );
             self.tri(
-                [[0., 540.], [720., 275.], [390., 540.]],
-                [0.20, 0.16, 0.12, 1.],
+                [[245., 260.], [480., 155.], [740., 260.]],
+                [0.12, 0.23, 0.29, 1.],
             );
-            self.rect(800., 145., 50., 165., [0.48, 0.42, 0.30, 1.]);
-            self.rect(797., 125., 56., 27., GOLD);
             self.tri(
-                [[790., 125.], [825., 101.], [860., 125.]],
-                [0.10, 0.12, 0.13, 1.],
+                [[620., 260.], [840., 140.], [960., 260.]],
+                [0.18, 0.29, 0.30, 1.],
             );
+            self.rect(0., 260., WIDTH, HEIGHT - 260., [0.055, 0.24, 0.28, 1.]);
+            for i in 0..9 {
+                self.rect(
+                    30. + (i * 103 % 850) as f32,
+                    277. + (i * 29 % 190) as f32,
+                    95.,
+                    2.,
+                    [0.22, 0.40, 0.40, 1.],
+                );
+            }
+            if background == "tower" {
+                for x in [20., 315., 630., 925.] {
+                    self.rect(x, 0., 28., 330., [0.055, 0.08, 0.10, 1.]);
+                }
+                self.rect(0., 0., WIDTH, 35., [0.08, 0.10, 0.12, 1.]);
+                self.rect(0., 230., WIDTH, 7., [0.34, 0.25, 0.17, 1.]);
+            } else {
+                self.tri(
+                    [[0., 540.], [510., 275.], [720., 275.]],
+                    [0.13, 0.12, 0.10, 1.],
+                );
+                self.tri(
+                    [[0., 540.], [720., 275.], [390., 540.]],
+                    [0.20, 0.16, 0.12, 1.],
+                );
+                self.rect(800., 145., 50., 165., [0.48, 0.42, 0.30, 1.]);
+                self.rect(797., 125., 56., 27., GOLD);
+                self.tri(
+                    [[790., 125.], [825., 101.], [860., 125.]],
+                    [0.10, 0.12, 0.13, 1.],
+                );
+            }
         }
         for (slot, sprite) in host.engine().sprites() {
             let x = match slot {
@@ -291,6 +356,14 @@ impl Mesh {
                 Slot::Center => 480.,
                 Slot::Right => 765.,
             };
+            if let Some(image) = image_index(host, "sprite", &sprite.character, &sprite.pose)
+                .and_then(|i| images.iter().find(|m| m.index == i))
+            {
+                let scale = (300. / image.width as f32).min(410. / image.height as f32);
+                let (w, h) = (image.width as f32 * scale, image.height as f32 * scale);
+                self.image(image.index, [x - w / 2., 485. - h, w, h], [0., 0., 1., 1.]);
+                continue;
+            }
             let coat = if sprite.character == "mira" {
                 [0.10, 0.35, 0.38, 1.]
             } else {
@@ -323,9 +396,11 @@ impl Mesh {
             );
         }
     }
-    fn draw(&mut self, host: &Host, atlas: &Atlas, notice: &str) {
+    fn draw(&mut self, host: &Host, atlas: &Atlas, notice: &str, images: &[ImageMeta]) {
         self.data.clear();
-        self.stage(host);
+        self.batches.clear();
+        self.batched = 0;
+        self.stage(host, images);
         let layout = Layout::for_view(host.engine().view());
         let p = layout.panel;
         self.rect(p.x, p.y, p.w, p.h, [0.012, 0.032, 0.044, 0.96]);
@@ -351,7 +426,22 @@ impl Mesh {
                     );
                 }
             }
-            View::Choices(_) => self.text(atlas, "YOUR CHOICE", [40., p.y + 3.], (20., GOLD, 880.)),
+            View::Choices(items) => {
+                self.text(
+                    atlas,
+                    "YOUR CHOICE — arrows + Enter or click",
+                    [40., p.y + 3.],
+                    (20., GOLD, 880.),
+                );
+                if let Some(i) = host.selected_choice() {
+                    self.rect(20., 12., 920., 83., [0.012, 0.032, 0.044, 0.96]);
+                    let lines = Self::wrap(atlas, &items[i].text, 18., 890.);
+                    let offset = host.scroll().min(lines.len().saturating_sub(3));
+                    for (j, line) in lines.iter().skip(offset).take(3).enumerate() {
+                        self.text(atlas, line, [32., 15. + j as f32 * 23.], (18., INK, 890.));
+                    }
+                }
+            }
             View::End => self.text(
                 atlas,
                 "THE END - Back or restart to explore another path.",
@@ -361,16 +451,33 @@ impl Mesh {
         }
         for b in layout.buttons {
             let r = b.rect;
-            self.rect(r.x, r.y, r.w, r.h, [0.07, 0.16, 0.19, 1.]);
+            let selected = matches!(b.command,storyloom_desktop::Command::Choose(i) if Some(i)==host.selected_choice());
+            if selected {
+                self.rect(r.x, r.y, r.w, r.h, GOLD);
+                self.rect(
+                    r.x + 2.,
+                    r.y + 2.,
+                    r.w - 4.,
+                    r.h - 4.,
+                    [0.07, 0.16, 0.19, 1.],
+                );
+            } else {
+                self.rect(r.x, r.y, r.w, r.h, [0.07, 0.16, 0.19, 1.]);
+            }
             self.text(atlas, &b.label, [r.x + 9., r.y + 6.], (18., INK, r.w - 18.));
         }
         self.text(atlas, notice, [610., 500.], (15., GOLD, 330.));
+        self.finish_geometry();
     }
 }
 pub struct Renderer {
     pub device: Device,
     pub queue: Queue,
     pipeline: RenderPipeline,
+    image_pipeline: RenderPipeline,
+    bind_layout: BindGroupLayout,
+    image_sampler: Sampler,
+    images: HashMap<usize, ImageGpu>,
     bind: BindGroup,
     vertex: Buffer,
     capacity: u64,
@@ -426,34 +533,43 @@ impl Renderer {
             bind_group_layouts: &[Some(&bind_layout)],
             immediate_size: 0,
         });
-        let pipeline = device.create_render_pipeline(&RenderPipelineDescriptor {
-            label: None,
-            layout: Some(&pipeline_layout),
-            vertex: VertexState {
-                module: &shader,
-                entry_point: Some("vs"),
-                compilation_options: Default::default(),
-                buffers: &[Some(VertexBufferLayout {
-                    array_stride: 32,
-                    step_mode: VertexStepMode::Vertex,
-                    attributes: &vertex_attr_array![0=>Float32x2,1=>Float32x2,2=>Float32x4],
-                })],
-            },
-            primitive: PrimitiveState::default(),
-            depth_stencil: None,
-            multisample: MultisampleState::default(),
-            fragment: Some(FragmentState {
-                module: &shader,
-                entry_point: Some("fs"),
-                compilation_options: Default::default(),
-                targets: &[Some(ColorTargetState {
-                    format,
-                    blend: Some(BlendState::ALPHA_BLENDING),
-                    write_mask: ColorWrites::ALL,
-                })],
-            }),
-            multiview_mask: None,
-            cache: None,
+        let make_pipeline = |entry| {
+            device.create_render_pipeline(&RenderPipelineDescriptor {
+                label: None,
+                layout: Some(&pipeline_layout),
+                vertex: VertexState {
+                    module: &shader,
+                    entry_point: Some("vs"),
+                    compilation_options: Default::default(),
+                    buffers: &[Some(VertexBufferLayout {
+                        array_stride: 32,
+                        step_mode: VertexStepMode::Vertex,
+                        attributes: &vertex_attr_array![0=>Float32x2,1=>Float32x2,2=>Float32x4],
+                    })],
+                },
+                primitive: PrimitiveState::default(),
+                depth_stencil: None,
+                multisample: MultisampleState::default(),
+                fragment: Some(FragmentState {
+                    module: &shader,
+                    entry_point: Some(entry),
+                    compilation_options: Default::default(),
+                    targets: &[Some(ColorTargetState {
+                        format,
+                        blend: Some(BlendState::ALPHA_BLENDING),
+                        write_mask: ColorWrites::ALL,
+                    })],
+                }),
+                multiview_mask: None,
+                cache: None,
+            })
+        };
+        let pipeline = make_pipeline("fs");
+        let image_pipeline = make_pipeline("fs_image");
+        let image_sampler = device.create_sampler(&SamplerDescriptor {
+            mag_filter: FilterMode::Linear,
+            min_filter: FilterMode::Linear,
+            ..Default::default()
         });
         let capacity = 128 * 1024;
         let vertex = device.create_buffer(&BufferDescriptor {
@@ -466,12 +582,96 @@ impl Renderer {
             device,
             queue,
             pipeline,
+            image_pipeline,
+            bind_layout,
+            image_sampler,
+            images: HashMap::new(),
             bind,
             vertex,
             capacity,
             atlas,
             mesh: Mesh::default(),
         })
+    }
+    fn upload_image(&self, asset: &Asset) -> Result<ImageGpu, String> {
+        let image = asset.decode()?;
+        let size = Extent3d {
+            width: image.width,
+            height: image.height,
+            depth_or_array_layers: 1,
+        };
+        let texture = self.device.create_texture(&TextureDescriptor {
+            label: Some("project PNG"),
+            size,
+            mip_level_count: 1,
+            sample_count: 1,
+            dimension: TextureDimension::D2,
+            format: TextureFormat::Rgba8UnormSrgb,
+            usage: TextureUsages::TEXTURE_BINDING | TextureUsages::COPY_DST,
+            view_formats: &[],
+            texture_binding_view_dimension: None,
+        });
+        self.queue.write_texture(
+            TexelCopyTextureInfo {
+                texture: &texture,
+                mip_level: 0,
+                origin: Origin3d::ZERO,
+                aspect: TextureAspect::All,
+            },
+            &image.rgba,
+            TexelCopyBufferLayout {
+                offset: 0,
+                bytes_per_row: Some(image.width * 4),
+                rows_per_image: Some(image.height),
+            },
+            size,
+        );
+        let view = texture.create_view(&TextureViewDescriptor::default());
+        let bind = self.device.create_bind_group(&BindGroupDescriptor {
+            label: None,
+            layout: &self.bind_layout,
+            entries: &[
+                BindGroupEntry {
+                    binding: 0,
+                    resource: BindingResource::TextureView(&view),
+                },
+                BindGroupEntry {
+                    binding: 1,
+                    resource: BindingResource::Sampler(&self.image_sampler),
+                },
+            ],
+        });
+        Ok(ImageGpu {
+            bind,
+            width: image.width,
+            height: image.height,
+        })
+    }
+    fn prepare_images(&mut self, host: &Host) -> Result<Vec<ImageMeta>, String> {
+        let mut needed = Vec::with_capacity(4);
+        if let Some(i) = image_index(host, "background", host.engine().background(), "") {
+            needed.push(i);
+        }
+        for (_, sprite) in host.engine().sprites() {
+            if let Some(i) = image_index(host, "sprite", &sprite.character, &sprite.pose) {
+                needed.push(i);
+            }
+        }
+        self.images.retain(|i, _| needed.contains(i));
+        let mut result = Vec::with_capacity(needed.len());
+        for i in needed {
+            if !self.images.contains_key(&i) {
+                let image = self.upload_image(&host.assets()[i])?;
+                self.images.insert(i, image);
+            }
+            let image = &self.images[&i];
+            result.push(ImageMeta {
+                index: i,
+                width: image.width,
+                height: image.height,
+            });
+        }
+        Ok(result)
     }
     pub fn render(
         &mut self,
@@ -480,11 +680,12 @@ impl Renderer {
         height: u32,
         host: &Host,
         notice: &str,
-    ) {
+    ) -> Result<(), String> {
         let Some(canvas) = Canvas::new(width, height) else {
-            return;
+            return Ok(());
         };
-        self.mesh.draw(host, &self.atlas, notice);
+        let images = self.prepare_images(host)?;
+        self.mesh.draw(host, &self.atlas, notice, &images);
         let data = bytemuck::cast_slice(&self.mesh.data);
         let required = data.len() as u64;
         if required > self.capacity {
@@ -518,8 +719,6 @@ impl Renderer {
                 })],
                 ..Default::default()
             });
-            pass.set_pipeline(&self.pipeline);
-            pass.set_bind_group(0, &self.bind, &[]);
             pass.set_vertex_buffer(0, self.vertex.slice(..));
             pass.set_viewport(
                 canvas.x,
@@ -529,8 +728,18 @@ impl Renderer {
                 0.,
                 1.,
             );
-            pass.draw(0..(self.mesh.data.len() / 8) as u32, 0..1);
+            for batch in &self.mesh.batches {
+                if let Some(index) = batch.image {
+                    pass.set_pipeline(&self.image_pipeline);
+                    pass.set_bind_group(0, &self.images[&index].bind, &[]);
+                } else {
+                    pass.set_pipeline(&self.pipeline);
+                    pass.set_bind_group(0, &self.bind, &[]);
+                }
+                pass.draw(batch.start..batch.end, 0..1);
+            }
         }
         self.queue.submit([encoder.finish()]);
+        Ok(())
     }
 }

@@ -6,6 +6,7 @@ use std::{
     time::Duration,
 };
 use storyloom_desktop::{Canvas, Command, Host, Layout};
+use storyloom_project::{Checkpoint, FILE_LIMIT, Project, SOURCE_LIMIT, read_text};
 use wgpu::*;
 use winit::{
     application::ApplicationHandler,
@@ -114,7 +115,7 @@ impl GpuWindow {
         };
         let view = frame.texture.create_view(&TextureViewDescriptor::default());
         self.renderer
-            .render(&view, size.width, size.height, host, notice);
+            .render(&view, size.width, size.height, host, notice)?;
         self.renderer.queue.present(frame);
         if suboptimal {
             self.resize(size.width, size.height);
@@ -159,6 +160,8 @@ fn key_command(key: &Key) -> Option<Command> {
         Key::Named(NamedKey::F9) => Some(Command::Load),
         Key::Named(NamedKey::PageUp) => Some(Command::PageUp),
         Key::Named(NamedKey::PageDown) => Some(Command::PageDown),
+        Key::Named(NamedKey::ArrowDown | NamedKey::ArrowRight) => Some(Command::FocusNext),
+        Key::Named(NamedKey::ArrowUp | NamedKey::ArrowLeft) => Some(Command::FocusPrevious),
         Key::Character(s) if s.eq_ignore_ascii_case("r") => Some(Command::Restart),
         Key::Character(s) if s.len() == 1 => s
             .chars()
@@ -194,7 +197,17 @@ impl ApplicationHandler for App {
             }
             WindowEvent::Occluded(false) => self.gpu.as_ref().unwrap().window.request_redraw(),
             WindowEvent::CursorMoved { position, .. } => {
-                self.cursor = (position.x as f32, position.y as f32)
+                self.cursor = (position.x as f32, position.y as f32);
+                let gpu = self.gpu.as_ref().unwrap();
+                let size = gpu.window.inner_size();
+                if let Some((x, y)) = Canvas::new(size.width, size.height)
+                    .and_then(|c| c.to_logical(self.cursor.0, self.cursor.1))
+                    && let Some(Command::Choose(i)) =
+                        Layout::for_view(self.host.engine().view()).hit(x, y)
+                    && self.host.focus_choice(i)
+                {
+                    gpu.window.request_redraw();
+                }
             }
             WindowEvent::MouseInput {
                 state: ElementState::Pressed,
@@ -215,6 +228,16 @@ impl ApplicationHandler for App {
                 if event.logical_key == Key::Named(NamedKey::Escape) {
                     event_loop.exit();
                 } else if let Some(cmd) = key_command(&event.logical_key) {
+                    let cmd = match cmd {
+                        Command::Advance => self.host.primary(),
+                        Command::FocusNext if self.host.selected_choice().is_none() => {
+                            Command::PageDown
+                        }
+                        Command::FocusPrevious if self.host.selected_choice().is_none() => {
+                            Command::PageUp
+                        }
+                        other => other,
+                    };
                     self.command(cmd);
                 }
             }
@@ -247,7 +270,7 @@ fn offscreen_hash(
     host: &Host,
     width: u32,
     height: u32,
-) -> Result<(u64, usize), String> {
+) -> Result<(u64, usize, [u8; 4], [u8; 4]), String> {
     let format = TextureFormat::Rgba8UnormSrgb;
     let texture = renderer.device.create_texture(&TextureDescriptor {
         label: None,
@@ -265,7 +288,7 @@ fn offscreen_hash(
         texture_binding_view_dimension: None,
     });
     let view = texture.create_view(&TextureViewDescriptor::default());
-    renderer.render(&view, width, height, host, "");
+    renderer.render(&view, width, height, host, "")?;
     let stride = (width * 4).div_ceil(256) * 256;
     let output = renderer.device.create_buffer(&BufferDescriptor {
         label: None,
@@ -326,11 +349,19 @@ fn offscreen_hash(
             }
         }
     }
+    let corner = data[..4]
+        .try_into()
+        .map_err(|_| "invalid render readback")?;
+    let probe_offset =
+        (height as usize * 250 / 540) * stride as usize + (width as usize * 195 / 960) * 4;
+    let probe = data[probe_offset..probe_offset + 4]
+        .try_into()
+        .map_err(|_| "invalid render probe")?;
     drop(data);
     output.unmap();
-    Ok((hash, colored))
+    Ok((hash, colored, corner, probe))
 }
-fn render_smoke(source: &str) -> Result<(), String> {
+fn render_smoke(mut host: Host) -> Result<(), String> {
     let instance = Instance::new(InstanceDescriptor::new_without_display_handle_from_env());
     let adapter = pollster::block_on(instance.request_adapter(&RequestAdapterOptions {
         power_preference: PowerPreference::LowPower,
@@ -345,7 +376,6 @@ fn render_smoke(source: &str) -> Result<(), String> {
     }))
     .map_err(|e| e.to_string())?;
     let mut renderer = Renderer::new(device, queue, TextureFormat::Rgba8UnormSrgb)?;
-    let mut host = Host::new(source)?;
     let first = offscreen_hash(&mut renderer, &host, 960, 540)?;
     host.dispatch(Command::Advance, Path::new("unused"))?;
     let second = offscreen_hash(&mut renderer, &host, 960, 540)?;
@@ -364,27 +394,39 @@ fn render_smoke(source: &str) -> Result<(), String> {
         back.0,
         resized.0
     );
+    println!(
+        "INITIAL CORNER {:?}; ADVANCED SPRITE PROBE {:?}",
+        first.2, second.3
+    );
     Ok(())
 }
 fn run() -> Result<(), String> {
     let mut args = std::env::args().skip(1);
-    let mut source = DEMO.to_string();
-    let mut save = PathBuf::from("storyloom.save");
+    let mut host = None;
+    let mut save = PathBuf::from("storyloom-checkpoint.json");
     let mut smoke = false;
     let mut render = false;
     let mut replay = false;
     while let Some(arg) = args.next() {
         match arg.as_str(){
-  "--story"=>{let path=args.next().ok_or("missing story path")?;source=std::fs::read_to_string(path).map_err(|e|e.to_string())?;},
-  "--save"=>save=PathBuf::from(args.next().ok_or("missing save path")?),
-  "--smoke-window"=>smoke=true,"--render-smoke"=>render=true,"--headless-replay"=>replay=true,
-  _=>return Err("usage: storyloom-desktop [--story FILE] [--save FILE] [--headless-replay | --render-smoke | --smoke-window]".into()),
- }
+        "--story"|"--project"|"--checkpoint"=>{
+            if host.is_some(){return Err("choose one story, project or checkpoint".into());}
+            let path=PathBuf::from(args.next().ok_or("missing input path")?);
+            host=Some(match arg.as_str(){
+                "--story"=>Host::new(&read_text(&path,SOURCE_LIMIT)?)?,
+                "--project"=>Host::from_project(Project::parse(&read_text(&path,FILE_LIMIT)?)?)?,
+                _=>Host::from_checkpoint(Checkpoint::parse(&read_text(&path,FILE_LIMIT)?)?)?,
+            });
+        }
+        "--save"=>save=PathBuf::from(args.next().ok_or("missing save path")?),
+        "--smoke-window"=>smoke=true,"--render-smoke"=>render=true,"--headless-replay"=>replay=true,
+        _=>return Err("usage: storyloom-desktop [--story FILE | --project FILE | --checkpoint FILE] [--save FILE] [--headless-replay | --render-smoke | --smoke-window]".into()),
     }
+    }
+    let mut host = host.map_or_else(|| Host::new(DEMO), Ok)?;
     if render {
-        return render_smoke(&source);
+        return render_smoke(host);
     }
-    let mut host = Host::new(&source)?;
     if replay {
         for cmd in [
             Command::Advance,
