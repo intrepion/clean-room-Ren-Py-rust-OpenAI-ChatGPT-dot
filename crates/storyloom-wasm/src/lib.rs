@@ -146,6 +146,17 @@ impl Bridge {
                 self.output = output.into_bytes();
                 return Ok(());
             }
+            13 => {
+                let audio = self.engine.as_ref().ok_or("no story loaded")?.audio();
+                self.output = format!(
+                    "{}\n{}\n{}",
+                    audio.music.as_deref().unwrap_or(""),
+                    audio.sound.as_deref().unwrap_or(""),
+                    audio.voice.as_deref().unwrap_or("")
+                )
+                .into_bytes();
+                return Ok(());
+            }
             _ => return Err("unknown operation".into()),
         }
         self.render()
@@ -351,5 +362,20 @@ mod tests {
         b.execute(3, 0).unwrap();
         b.execute(12, 32).unwrap();
         assert_eq!(String::from_utf8_lossy(&b.output), "dialogue\nMira\nHi\n");
+    }
+    #[test]
+    fn audio_cues_use_shared_state() {
+        let mut b = Bridge::default();
+        assert!(b.execute(13, 0).is_err());
+        b.input = b"scene start|room\nplay music|theme\nplay voice|intro\nsay A|First\nplay sound|bell\nsay A|Second\nend".to_vec();
+        b.execute(0, 0).unwrap();
+        b.execute(13, 0).unwrap();
+        assert_eq!(b.output, b"theme\n\nintro");
+        b.execute(1, 0).unwrap();
+        b.execute(13, 0).unwrap();
+        assert_eq!(b.output, b"theme\nbell\n");
+        b.execute(3, 0).unwrap();
+        b.execute(13, 0).unwrap();
+        assert_eq!(b.output, b"theme\n\nintro");
     }
 }
