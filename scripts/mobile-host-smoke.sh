@@ -5,6 +5,7 @@ cargo build --locked --release -p storyloom-mobile
 mkdir -p target/mobile-host
 python3 scripts/media-fixture.py target/mobile-host/library.slb --tracks 6
 python3 scripts/rig-fixture.py target/mobile-host/rig.json
+python3 scripts/video-library-fixture.py target/mobile-host/video.slb
 case "$(uname -s)" in
  Linux)
    clang -Wall -Wextra -Werror -shared -fPIC -I"${JAVA_HOME:?}/include" -I"$JAVA_HOME/include/linux" \
@@ -13,20 +14,21 @@ case "$(uname -s)" in
    kotlinc mobile/android/src/main/java/com/intrepion/storyloom/NativeEngine.kt mobile/android/HostTest.kt \
      -include-runtime -d target/mobile-host/kotlin-test.jar
    java --enable-native-access=ALL-UNNAMED -Djava.library.path=target/mobile-host \
-     -jar target/mobile-host/kotlin-test.jar target/mobile-host/kotlin-checkpoint.json target/mobile-host/library.slb examples/scripted-logic.loom examples/custom-ui.loom target/mobile-host/rig.json
+     -jar target/mobile-host/kotlin-test.jar target/mobile-host/kotlin-checkpoint.json target/mobile-host/library.slb examples/scripted-logic.loom examples/custom-ui.loom target/mobile-host/rig.json target/mobile-host/video.slb
    swiftc -I crates/storyloom-mobile/include -L target/release -lstoryloom_mobile \
      mobile/ios/StoryEngine.swift mobile/ios/HostTest.swift -o target/mobile-host/swift-test
-   LD_LIBRARY_PATH=target/release target/mobile-host/swift-test target/mobile-host/swift-checkpoint.json target/mobile-host/library.slb examples/scripted-logic.loom examples/custom-ui.loom target/mobile-host/rig.json
+   LD_LIBRARY_PATH=target/release target/mobile-host/swift-test target/mobile-host/swift-checkpoint.json target/mobile-host/library.slb examples/scripted-logic.loom examples/custom-ui.loom target/mobile-host/rig.json target/mobile-host/video.slb
    cmp target/mobile-host/{swift,kotlin}-checkpoint.json
    cmp target/mobile-host/{swift,kotlin}-checkpoint.json.media
    cmp target/mobile-host/{swift,kotlin}-checkpoint.json.script
    cmp target/mobile-host/{swift,kotlin}-checkpoint.json.ui
    cmp target/mobile-host/{swift,kotlin}-checkpoint.json.rig
+   cmp target/mobile-host/{swift,kotlin}-checkpoint.json.video
    ;;
  Darwin)
    swiftc -I crates/storyloom-mobile/include -L target/release -lstoryloom_mobile \
      mobile/ios/StoryEngine.swift mobile/ios/HostTest.swift -o target/mobile-host/swift-test
-   DYLD_LIBRARY_PATH=target/release target/mobile-host/swift-test target/mobile-host/swift-checkpoint.json target/mobile-host/library.slb examples/scripted-logic.loom examples/custom-ui.loom target/mobile-host/rig.json
+   DYLD_LIBRARY_PATH=target/release target/mobile-host/swift-test target/mobile-host/swift-checkpoint.json target/mobile-host/library.slb examples/scripted-logic.loom examples/custom-ui.loom target/mobile-host/rig.json target/mobile-host/video.slb
    ;;
  *) echo 'Unsupported host' >&2; exit 1;;
 esac

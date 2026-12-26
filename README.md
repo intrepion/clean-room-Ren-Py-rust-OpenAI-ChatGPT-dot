@@ -263,3 +263,27 @@ The first revision is 1; pass that revision to update the same slot. A stale rev
 ### Development QA packages
 
 Build and verify the CLI, native desktop player and optional sync server archives separately using the [release checklist](docs/release-checklist.md). Each package contains a SHA-256 inventory, original sample and target-specific license notices. These are development artifacts; no official release has been published. In the browser author workbench, restoring the sample or importing another project now preserves the prior draft locally; Restore previous draft switches back without changing the active playthrough.
+
+### Offline video cues
+
+Add a silent baseline Motion JPEG AVI to an SLB media library as **Video**,
+with an optional PNG still mapped as a background. The author writes:
+
+```text
+video tide|chart|The tide gauge rises to its red line.|once
+say Clerk|The written record confirms that the tide rose.
+```
+
+Use `loop` instead of `once` for repeat playback, or `stop-video` to clear
+a cue explicitly. Clips never autoplay or advance a story, and the caption
+remains available without the clip. Authors should include equivalent
+written evidence in narrative text, so a player who skips playback or
+uses reduced motion receives the same information. Browser and mobile
+players offer play/pause, seek and skip; desktop uses V, comma/period and X.
+T enables/disables motion. Focus loss/background pauses playback.
+
+The portable profile is deliberately limited to silent, single-stream
+MJPEG AVI (1280×720, 1–30 fps, at most 120 seconds / 64 MiB per clip).
+No H.264, WebM, video audio, streaming codec or proprietary SDK is claimed.
+Desktop uses the optional permissively licensed zune-jpeg decoder; web and
+native mobile use their host JPEG decoder. See [ADR 0011](docs/adr/0011-portable-video.md).

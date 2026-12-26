@@ -69,6 +69,7 @@ class StoryActivity : Activity() {
     private val audio = StoryAudio()
     private var latest: JSONObject? = null
     private lateinit var audioStatus: TextView
+    private var video: StoryVideoPanel? = null
     private fun updateAudio(forward: Boolean) {
         try {
             latest?.let { audio.sync(it, engine, forward) }
@@ -234,6 +235,7 @@ class StoryActivity : Activity() {
             root.addView(stage, desiredStageIndex, params)
         }
         stage.update(value, engine)
+        video?.stop();video=null
         story.removeAllViews()
         val theme = value.getString("theme")
         story.setBackgroundColor(when(theme) {
@@ -254,6 +256,11 @@ class StoryActivity : Activity() {
         fun label(content: String, size: Float) = TextView(this).apply {
             text = content; textSize = size
             if (theme != "classic") setTextColor(Color.WHITE)
+        }
+        val cue=value.optString("videoWire")
+        if(cue.isNotEmpty()){
+            video=StoryVideoPanel(this,engine,cue,value.getJSONArray("assetKeys"))
+            story.addView(video)
         }
         val custom=AuthoredUI.parse(value.optString("uiWire"))
         if(custom!=null){
@@ -355,9 +362,9 @@ class StoryActivity : Activity() {
             }else for(w in ui.widgets)addView(cell(w),LinearLayout.LayoutParams(-1,-2))
         }
     }
-    override fun onPause() { audio.clear(); animateStage(null, false); super.onPause() }
+    override fun onPause() { video?.pause(); audio.clear(); animateStage(null, false); super.onPause() }
     override fun onResume() { super.onResume(); if (::audioStatus.isInitialized) updateAudio(false) }
-    override fun onDestroy() { audio.clear(); super.onDestroy() }
+    override fun onDestroy() { video?.stop(); audio.clear(); super.onDestroy() }
     @Deprecated("Uses the platform document picker without external dependencies")
     override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
         super.onActivityResult(requestCode, resultCode, data)
@@ -502,4 +509,85 @@ private class StageView(context: Context) : View(context) {
         }
         paint.alpha=255
     }
+}
+
+
+// Standalone, event-driven native frame presenter. Story state is never mutated.
+private class StoryVideoPanel(context:Context,private val engine:NativeEngine,wire:String,keys:org.json.JSONArray):LinearLayout(context){
+    private val fields=wire.split('|')
+    private val metadata=runCatching{JSONObject(engine.videoInfo())}.getOrNull()
+    private val duration=metadata?.optInt("duration")?:0
+    private val frames=metadata?.optInt("frames")?:0
+    private val picture=ImageView(context)
+    private val play=Button(context)
+    private val skip=Button(context)
+    private val seek=SeekBar(context)
+    private val status=TextView(context)
+    private val handler=android.os.Handler(android.os.Looper.getMainLooper())
+    private var playing=false
+    private var skipped=false
+    private var origin=0L
+    private var position=0
+    private var lastFrame=-1
+    private val reduced get()=!android.animation.ValueAnimator.areAnimatorsEnabled()
+    private var poster:Bitmap?=null
+    private val tick=object:Runnable{
+        override fun run(){
+            if(!playing)return
+            if(reduced || !isShown){pause();if(reduced)picture.setImageBitmap(poster);return}
+            val now=android.os.SystemClock.uptimeMillis()
+            position=(now-origin).coerceIn(0,duration.toLong()).toInt()
+            if(position>=duration && fields.lastOrNull()=="loop"){position=0;origin=now}
+            seek.progress=position;drawFrame()
+            if(position>=duration)pause() else if(playing)handler.postDelayed(this,33)
+        }
+    }
+    init{
+        orientation=VERTICAL
+        val posterKey="background|${fields.getOrNull(1)}|"
+        if((0 until keys.length()).any{keys.getString(it)==posterKey}){
+            poster=runCatching{val b=engine.asset(posterKey);BitmapFactory.decodeByteArray(b,0,b.size)}.getOrNull()
+        }
+        picture.scaleType=ImageView.ScaleType.FIT_CENTER;picture.contentDescription="Archive footage"
+        picture.setImageBitmap(poster)
+        addView(picture,LayoutParams(-1,(160*resources.displayMetrics.density).toInt()))
+        addView(TextView(context).apply{text=fields.getOrNull(2).orEmpty()})
+        play.text="Play video";skip.text="Skip video"
+        val controls=LinearLayout(context);controls.addView(play);controls.addView(skip);addView(controls)
+        seek.max=duration;seek.contentDescription="Video position";addView(seek)
+        addView(status)
+        play.setOnClickListener{
+            if(playing)pause() else if(duration>0&&!skipped&&!reduced){
+                if(position==duration)position=0
+                playing=true;origin=android.os.SystemClock.uptimeMillis()-position
+                play.text="Pause video";status.text="Playing video.";handler.post(tick)
+            }
+        }
+        skip.setOnClickListener{pause();skipped=true;picture.setImageBitmap(poster);refresh()}
+        seek.setOnSeekBarChangeListener(object:SeekBar.OnSeekBarChangeListener{
+            override fun onProgressChanged(bar:SeekBar,progress:Int,fromUser:Boolean){if(fromUser){position=progress;drawFrame()}}
+            override fun onStartTrackingTouch(bar:SeekBar){pause()}
+            override fun onStopTrackingTouch(bar:SeekBar){}
+        })
+        refresh()
+    }
+    private fun refresh(){
+        play.isEnabled=duration>0&&!reduced&&!skipped
+        seek.isEnabled=play.isEnabled;skip.isEnabled=duration>0&&!skipped
+        status.text=when{skipped->"Skipped; written description remains available.";reduced->"Reduced motion: still image and written description.";duration==0->"Clip unavailable; read the caption.";else->"Video paused."}
+    }
+    private fun drawFrame(){
+        if(duration<=0||skipped||reduced)return
+        val index=minOf(frames-1,(position.toLong()*frames/duration).toInt())
+        if(index==lastFrame)return
+        try{
+            val bytes=engine.videoFrame(position)
+            val bitmap=BitmapFactory.decodeByteArray(bytes,0,bytes.size)?:error("Invalid JPEG frame")
+            require(bitmap.width==metadata?.optInt("width")&&bitmap.height==metadata?.optInt("height"))
+            picture.setImageBitmap(bitmap);lastFrame=index
+        }catch(e:Exception){pause();skipped=true;picture.setImageBitmap(poster);refresh();status.text="Clip could not be decoded; read the caption."}
+    }
+    fun pause(){playing=false;handler.removeCallbacks(tick);play.text="Play video";refresh()}
+    fun stop(){pause();picture.setImageDrawable(null)}
+    override fun onDetachedFromWindow(){stop();super.onDetachedFromWindow()}
 }

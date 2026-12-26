@@ -92,6 +92,7 @@ impl GpuWindow {
         notice: &str,
         effect: Option<(storyloom_core::Transition, f32)>,
         rig_time: Option<u32>,
+        video_ms: Option<u32>,
     ) -> Result<bool, String> {
         let size = self.window.inner_size();
         if size.width == 0 || size.height == 0 {
@@ -131,6 +132,7 @@ impl GpuWindow {
             FrameMotion {
                 transition: effect,
                 rig_ms: rig_time,
+                video_ms,
             },
         )?;
         self.renderer.queue.present(frame);
@@ -140,6 +142,94 @@ impl GpuWindow {
         Ok(true)
     }
 }
+#[derive(Default)]
+struct VideoClock {
+    duration: u32,
+    interval: u32,
+    looping: bool,
+    position: u32,
+    started: Option<Instant>,
+    visible: bool,
+    next_frame: Option<Instant>,
+}
+impl VideoClock {
+    fn reset(&mut self, host: &Host) {
+        *self = Self::default();
+        if let Some(cue) = host.engine().video()
+            && let Some(index) = host
+                .assets()
+                .iter()
+                .find(|a| a.kind == "video" && a.id == cue.asset)
+                .and_then(|a| a.video_info().ok())
+        {
+            self.duration = index.duration_ms();
+            self.interval = index.interval_ms();
+            self.looping = cue.looping;
+        }
+    }
+    fn tick(&mut self, now: Instant) {
+        if let Some(start) = self.started {
+            let elapsed = now.saturating_duration_since(start).as_millis();
+            if elapsed >= u128::from(self.duration) {
+                if self.looping {
+                    self.position = (elapsed % u128::from(self.duration)) as u32;
+                    self.started = now.checked_sub(Duration::from_millis(u64::from(self.position)));
+                } else {
+                    self.position = self.duration;
+                    self.started = None;
+                    self.next_frame = None;
+                }
+            } else {
+                self.position = elapsed as u32;
+            }
+        }
+    }
+    fn pause(&mut self, now: Instant) {
+        self.tick(now);
+        self.started = None;
+        self.next_frame = None;
+    }
+    fn toggle(&mut self, now: Instant) {
+        if self.duration == 0 {
+            return;
+        }
+        if self.started.is_some() {
+            self.pause(now);
+        } else {
+            if self.position >= self.duration {
+                self.position = 0;
+            }
+            self.visible = true;
+            self.started = now.checked_sub(Duration::from_millis(u64::from(self.position)));
+            self.next_frame = Some(now);
+        }
+    }
+    fn seek(&mut self, delta: i32, now: Instant) {
+        if self.duration == 0 {
+            return;
+        }
+        let resume = self.started.is_some();
+        self.pause(now);
+        self.position = self
+            .position
+            .saturating_add_signed(delta)
+            .min(self.duration);
+        self.visible = true;
+        if resume && self.position < self.duration {
+            self.started = now.checked_sub(Duration::from_millis(u64::from(self.position)));
+            self.next_frame = Some(now);
+        }
+    }
+    fn skip(&mut self) {
+        self.started = None;
+        self.next_frame = None;
+        self.visible = false;
+        self.position = 0;
+    }
+    fn frame(&self) -> Option<u32> {
+        self.visible.then_some(self.position)
+    }
+}
 struct App {
     host: Host,
     save: PathBuf,
@@ -147,6 +237,7 @@ struct App {
     cursor: (f32, f32),
     notice: String,
     audio: DesktopAudio,
+    video: VideoClock,
     animations: bool,
     animation_start: Option<Instant>,
     smoke: bool,
@@ -169,6 +260,7 @@ impl App {
                         | Command::Load
                         | Command::Restart
                 ) {
+                    self.video.reset(&self.host);
                     let forward = matches!(
                         command,
                         Command::Advance | Command::Choose(_) | Command::Restart
@@ -261,6 +353,8 @@ impl ApplicationHandler for App {
             }
             WindowEvent::Focused(false) => {
                 self.audio.clear();
+                self.video.pause(Instant::now());
+                self.gpu.as_ref().unwrap().window.request_redraw();
                 if self.animation_start.take().is_some() {
                     self.gpu.as_ref().unwrap().window.request_redraw();
                 }
@@ -279,6 +373,7 @@ impl ApplicationHandler for App {
                 gpu.resize(size.width, size.height);
                 gpu.window.request_redraw();
             }
+            WindowEvent::Occluded(true) => self.video.pause(Instant::now()),
             WindowEvent::Occluded(false) => self.gpu.as_ref().unwrap().window.request_redraw(),
             WindowEvent::CursorMoved { position, .. } => {
                 self.cursor = (position.x as f32, position.y as f32);
@@ -311,6 +406,31 @@ impl ApplicationHandler for App {
             {
                 if event.logical_key == Key::Named(NamedKey::Escape) {
                     event_loop.exit();
+                } else if matches!(&event.logical_key, Key::Character(s) if ["v",",",".","x"].contains(&s.to_ascii_lowercase().as_str()))
+                {
+                    if self.host.engine().video().is_some() {
+                        let now = Instant::now();
+                        let key = if let Key::Character(s) = &event.logical_key {
+                            s.to_ascii_lowercase()
+                        } else {
+                            String::new()
+                        };
+                        match key.as_str() {
+                            "v" if self.animations => self.video.toggle(now),
+                            "," if self.animations => self.video.seek(-500, now),
+                            "." if self.animations => self.video.seek(500, now),
+                            "x" => self.video.skip(),
+                            _ => {}
+                        }
+                        self.notice = if !self.animations {
+                            "Reduced motion".into()
+                        } else if self.video.duration == 0 {
+                            "Clip unavailable; read caption".into()
+                        } else {
+                            format!("Video {} / {} ms", self.video.position, self.video.duration)
+                        };
+                        self.gpu.as_ref().unwrap().window.request_redraw();
+                    }
                 } else if matches!(&event.logical_key, Key::Character(s) if s.eq_ignore_ascii_case("m"))
                 {
                     let enabled = self.audio.toggle();
@@ -329,6 +449,9 @@ impl ApplicationHandler for App {
                 } else if matches!(&event.logical_key, Key::Character(s) if s.eq_ignore_ascii_case("t"))
                 {
                     self.animations = !self.animations;
+                    if !self.animations {
+                        self.video.skip();
+                    }
                     self.animation_start = None;
                     self.notice = if self.animations {
                         "Animations enabled"
@@ -356,6 +479,7 @@ impl ApplicationHandler for App {
                 }
             }
             WindowEvent::RedrawRequested => {
+                self.video.tick(Instant::now());
                 let effect = self.animation_start.and_then(|start| {
                     let duration = f32::from(self.host.engine().transition_duration_ms()).max(1.);
                     let p = start.elapsed().as_secs_f32() * 1000. / duration;
@@ -369,12 +493,13 @@ impl ApplicationHandler for App {
                 if effect.is_none() && rig_time.is_none() {
                     self.animation_start = None;
                 }
-                match self
-                    .gpu
-                    .as_mut()
-                    .unwrap()
-                    .draw(&self.host, &self.notice, effect, rig_time)
-                {
+                match self.gpu.as_mut().unwrap().draw(
+                    &self.host,
+                    &self.notice,
+                    effect,
+                    rig_time,
+                    self.video.frame(),
+                ) {
                     Ok(true) => {
                         self.frames += 1;
                         if effect.is_some() || rig_time.is_some() {
@@ -405,6 +530,23 @@ impl ApplicationHandler for App {
         }
     }
     fn about_to_wait(&mut self, event_loop: &ActiveEventLoop) {
+        if !self.idle_smoke {
+            if let Some(deadline) = self.video.next_frame {
+                let now = Instant::now();
+                let next = if now >= deadline {
+                    if let Some(gpu) = &self.gpu {
+                        gpu.window.request_redraw();
+                    }
+                    now + Duration::from_millis(u64::from(self.video.interval.max(1)))
+                } else {
+                    deadline
+                };
+                self.video.next_frame = Some(next);
+                event_loop.set_control_flow(ControlFlow::WaitUntil(next));
+            } else {
+                event_loop.set_control_flow(ControlFlow::Wait);
+            }
+        }
         if let Some(deadline) = self.idle_deadline
             && Instant::now() >= deadline
         {
@@ -444,6 +586,16 @@ fn offscreen_hash_at(
     height: u32,
     rig_time: Option<u32>,
 ) -> Result<(u64, usize, [u8; 4], [u8; 4]), String> {
+    offscreen_hash_media(renderer, host, width, height, rig_time, None)
+}
+fn offscreen_hash_media(
+    renderer: &mut Renderer,
+    host: &Host,
+    width: u32,
+    height: u32,
+    rig_time: Option<u32>,
+    video_ms: Option<u32>,
+) -> Result<(u64, usize, [u8; 4], [u8; 4]), String> {
     let format = TextureFormat::Rgba8UnormSrgb;
     let texture = renderer.device.create_texture(&TextureDescriptor {
         label: None,
@@ -461,7 +613,7 @@ fn offscreen_hash_at(
         texture_binding_view_dimension: None,
     });
     let view = texture.create_view(&TextureViewDescriptor::default());
-    if let Some(t) = rig_time {
+    if rig_time.is_some() || video_ms.is_some() {
         renderer.render_effect(
             &view,
             width,
@@ -470,7 +622,8 @@ fn offscreen_hash_at(
             "",
             FrameMotion {
                 transition: None,
-                rig_ms: Some(t),
+                rig_ms: rig_time,
+                video_ms,
             },
         )?;
     } else {
@@ -579,6 +732,15 @@ fn render_smoke(mut host: Host) -> Result<(), String> {
         }
         println!("RIG FRAME {:016x}, SETTLED {:016x}", frame.0, second.0);
     }
+    if host.engine().video().is_some() {
+        let a = offscreen_hash_media(&mut renderer, &host, 960, 540, None, Some(0))?;
+        let b = offscreen_hash_media(&mut renderer, &host, 960, 540, None, Some(1500))?;
+        let paused = offscreen_hash_media(&mut renderer, &host, 960, 540, None, Some(1500))?;
+        if a.0 == b.0 || b != paused {
+            return Err("video frames did not decode and settle".into());
+        }
+        println!("VIDEO FRAME {:016x}, SEEK {:016x}", a.0, b.0);
+    }
     host.dispatch(Command::Back, Path::new("unused"))?;
     let back = offscreen_hash(&mut renderer, &host, 960, 540)?;
     let resized = offscreen_hash(&mut renderer, &host, 640, 360)?;
@@ -674,8 +836,11 @@ fn run() -> Result<(), String> {
         println!("HEADLESS REPLAY PASS {}", host.engine().save());
         return Ok(());
     }
+    let mut video = VideoClock::default();
+    video.reset(&host);
     let mut app = App {
         host,
+        video,
         save,
         gpu: None,
         cursor: (0., 0.),
@@ -709,5 +874,40 @@ fn main() {
     if let Err(e) = run() {
         eprintln!("{e}");
         std::process::exit(1);
+    }
+}
+
+#[cfg(test)]
+mod video_clock_tests {
+    use super::*;
+    #[test]
+    fn video_clock_pause_seek_and_loop() {
+        let start = Instant::now();
+        let later = |ms| start + Duration::from_millis(ms);
+        let mut video = VideoClock {
+            duration: 2000,
+            interval: 83,
+            ..Default::default()
+        };
+        assert_eq!(video.frame(), None);
+        video.toggle(start);
+        video.tick(later(400));
+        assert_eq!(video.frame(), Some(400));
+        video.pause(later(500));
+        video.tick(later(1000));
+        assert_eq!(video.frame(), Some(500));
+        video.seek(500, later(1000));
+        assert_eq!(video.frame(), Some(1000));
+        video.toggle(later(1000));
+        video.tick(later(2000));
+        assert_eq!(video.frame(), Some(2000));
+        assert!(video.started.is_none());
+        video.looping = true;
+        video.toggle(later(2000));
+        video.tick(later(4300));
+        assert_eq!(video.frame(), Some(300));
+        video.skip();
+        assert_eq!(video.frame(), None);
+        assert!(video.next_frame.is_none());
     }
 }

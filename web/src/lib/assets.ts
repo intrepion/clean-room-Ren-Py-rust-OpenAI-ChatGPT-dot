@@ -13,7 +13,7 @@ export function releaseMedia(assets:PlayableAsset[]){
  for(const asset of assets){if('blob' in asset){const url=urls.get(asset.blob);if(url){URL.revokeObjectURL(url);urls.delete(asset.blob);}}}
 }
 export const ASSET_LIMIT=256*1024, TOTAL_ASSET_LIMIT=512*1024, AUDIO_LIMIT=1024*1024, TOTAL_AUDIO_LIMIT=2*1024*1024;
-export const assetKey=(a:Pick<Asset,'kind'|'id'|'pose'>)=>a.kind+'|'+a.id+'|'+a.pose;
+export const assetKey=(a:Pick<PlayableAsset,'kind'|'id'|'pose'>)=>a.kind+'|'+a.id+'|'+a.pose;
 const validId=(s:string)=>/^[A-Za-z0-9_-]{1,64}$/.test(s);
 export function encodeBytes(bytes:Uint8Array):string {
  let result='';for(let i=0;i<bytes.length;i+=8192)result+=String.fromCharCode(...bytes.subarray(i,i+8192));

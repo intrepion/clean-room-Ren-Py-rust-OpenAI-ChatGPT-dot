@@ -3,7 +3,7 @@ use serde_json::json;
 use std::cell::RefCell;
 use storyloom_core::{Action, Engine, Story, View};
 use storyloom_project::{
-    Asset, BUNDLE_LIMIT, Checkpoint, FILE_LIMIT, MediaBundle, MediaCheckpoint, Project,
+    Asset, BUNDLE_LIMIT, Checkpoint, FILE_LIMIT, MediaBundle, MediaCheckpoint, Project, VideoIndex,
 };
 
 pub const DEMO: &str = include_str!("../../../examples/glass-lantern-stage.loom");
@@ -13,6 +13,7 @@ struct Loaded {
     source: String,
     engine: Engine,
     assets: Vec<Asset>,
+    video_index: Option<(usize, VideoIndex)>,
 }
 impl Loaded {
     fn new(source: String, assets: Vec<Asset>, saved: Option<&str>) -> Result<Self, String> {
@@ -27,7 +28,23 @@ impl Loaded {
             source,
             engine,
             assets,
+            video_index: None,
         })
+    }
+    fn video(&mut self) -> Result<(&Asset, &VideoIndex), String> {
+        let cue = self.engine.video().ok_or("no active video cue")?;
+        let i = self
+            .assets
+            .iter()
+            .position(|a| a.kind == "video" && a.id == cue.asset)
+            .ok_or("clip unavailable")?;
+        if self.video_index.as_ref().is_none_or(|(old, _)| *old != i) {
+            self.video_index = Some((i, self.assets[i].video_info()?));
+        }
+        Ok((
+            &self.assets[i],
+            &self.video_index.as_ref().expect("indexed video").1,
+        ))
     }
     fn snapshot(&self) -> Vec<u8> {
         let (kind, speaker, text, choices) = match self.engine.view() {
@@ -50,7 +67,7 @@ impl Loaded {
             .collect::<Vec<_>>();
         let audio = self.engine.audio();
         let (title, prompt) = self.engine.screen().unwrap_or(("", ""));
-        json!({"rigWire":self.engine.rig_wire(None),"uiWire":self.engine.ui_wire(),"locale":self.engine.locale(),"locales":self.engine.locales(),"theme":self.engine.theme().as_str(),"panel":self.engine.panel().as_str(),"screenTitle":title,"screenPrompt":prompt,"audio":{"music":audio.music,"sound":audio.sound,"voice":audio.voice},"kind":kind,"speaker":speaker,"text":text,"choices":choices,
+        json!({"videoWire":self.engine.video_wire(),"rigWire":self.engine.rig_wire(None),"uiWire":self.engine.ui_wire(),"locale":self.engine.locale(),"locales":self.engine.locales(),"theme":self.engine.theme().as_str(),"panel":self.engine.panel().as_str(),"screenTitle":title,"screenPrompt":prompt,"audio":{"music":audio.music,"sound":audio.sound,"voice":audio.voice},"kind":kind,"speaker":speaker,"text":text,"choices":choices,
             "background":self.engine.background(),"canRollback":self.engine.can_rollback(),
             "transition":self.engine.transition().as_str(),"transitionDurationMs":self.engine.transition_duration_ms(),"sprites":sprites,
             "assetKeys":self.assets.iter().map(Asset::key).collect::<Vec<_>>()})
@@ -196,6 +213,18 @@ impl Session {
                     .engine
                     .rig_wire((arg != u32::MAX).then_some(arg))
                     .into_bytes());
+            }
+            // Active clip only: return bounded metadata and a single compressed frame.
+            19 => {
+                let (_, index) = self.loaded()?.video()?;
+                return Ok(json!({"width":index.width,"height":index.height,"duration":index.duration_ms(),"frames":index.frame_count()}).to_string().into_bytes());
+            }
+            20 => {
+                let (asset, index) = self.loaded()?.video()?;
+                return Ok(index
+                    .frame(asset.bytes(), index.frame_at(arg))
+                    .ok_or("video frame unavailable")?
+                    .to_vec());
             }
             _ => return Err("unknown operation".into()),
         }

@@ -369,3 +369,57 @@ fn mobile_rig_samples_equal_shared_integer_mesh() {
         e.rig_wire(None).as_bytes()
     );
 }
+
+#[test]
+fn video_frames_are_bounded_and_do_not_advance_the_story() {
+    use serde_json::json;
+    use sha2::{Digest, Sha256};
+    let clip = include_bytes!("../../../examples/video-fixture.avi");
+    let hash: String = Sha256::digest(clip)
+        .iter()
+        .map(|b| format!("{b:02x}"))
+        .collect();
+    let png = [
+        137, 80, 78, 71, 13, 10, 26, 10, 0, 0, 0, 13, 73, 72, 68, 82, 0, 0, 0, 1, 0, 0, 0, 1, 8, 6,
+        0, 0, 0, 31, 21, 196, 137, 0, 0, 0, 13, 73, 68, 65, 84, 120, 156, 99, 152, 25, 106, 252,
+        31, 0, 4, 205, 2, 33, 168, 195, 94, 136, 0, 0, 0, 0, 73, 69, 78, 68, 174, 66, 96, 130,
+    ];
+    let png_hash: String = Sha256::digest(png)
+        .iter()
+        .map(|b| format!("{b:02x}"))
+        .collect();
+    let source = "scene start|room\nsay A|Ready\nvideo missing|chart|No clip|once\nsay A|Fallback\nvideo tide|chart|Caption|once\nsay A|Film\nvideo tide2|chart|Second clip|once\nsay A|Second\nend";
+    let raw=json!({"format":"storyloom-media-v1","project":{"format":"storyloom-project-v2","title":"Video","activeFile":"s.loom","files":[{"name":"s.loom","source":source}]},"blobs":[{"sha256":hash,"size":clip.len()},{"sha256":png_hash,"size":png.len()}],"assets":[{"kind":"background","id":"chart","pose":"","sha256":png_hash},{"kind":"video","id":"tide","pose":"","sha256":hash},{"kind":"video","id":"tide2","pose":"","sha256":hash}]}).to_string();
+    let mut bundle = b"SLB1".to_vec();
+    bundle.extend((raw.len() as u32).to_be_bytes());
+    bundle.extend(raw.bytes());
+    bundle.extend(clip);
+    bundle.extend(png);
+    let mut s = Session::default();
+    assert!(s.execute(19, 0, &[]).is_err());
+    assert!(s.execute(20, 0, &[]).is_err());
+    s.execute(11, 0, &[]).unwrap();
+    s.execute(12, 0, &bundle).unwrap();
+    s.execute(13, 0, &[]).unwrap();
+    s.execute(14, 0, &[]).unwrap();
+    assert!(s.execute(19, 0, &[]).is_err());
+    s.execute(1, 0, &[]).unwrap();
+    assert!(s.execute(19, 0, &[]).is_err());
+    assert_eq!(
+        scene(&mut s, 1, 0, &[])["videoWire"],
+        "tide|chart|Caption|once"
+    );
+    let save = s.execute(4, 0, &[]).unwrap();
+    let info: serde_json::Value = serde_json::from_slice(&s.execute(19, 0, &[]).unwrap()).unwrap();
+    assert_eq!(
+        info,
+        json!({"width":160,"height":90,"duration":2000,"frames":24})
+    );
+    let first = s.execute(20, 0, &[]).unwrap();
+    let last = s.execute(20, 2000, &[]).unwrap();
+    assert_ne!(first, last);
+    assert_eq!(last, s.execute(20, u32::MAX, &[]).unwrap());
+    assert_eq!(save, s.execute(4, 0, &[]).unwrap());
+    s.execute(1, 0, &[]).unwrap();
+    assert_eq!(s.execute(20, 0, &[]).unwrap(), first);
+}

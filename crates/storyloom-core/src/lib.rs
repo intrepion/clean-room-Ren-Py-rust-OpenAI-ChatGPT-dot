@@ -250,6 +250,33 @@ impl PanelPlacement {
         }
     }
 }
+/// One-interaction video cue; host controls and playback time are presentation only.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct VideoCue {
+    pub asset: String,
+    pub poster: String,
+    pub caption: String,
+    pub looping: bool,
+}
+impl VideoCue {
+    fn parse(s: &str) -> Result<Self, Error> {
+        let [asset, poster, caption, mode] = fields(s)?;
+        if !identifier(asset) || !identifier(poster) || caption.len() > 512 {
+            return Err(error("invalid video asset, poster or caption"));
+        }
+        let looping = match mode {
+            "once" => false,
+            "loop" => true,
+            _ => return Err(error("video mode must be once or loop")),
+        };
+        Ok(Self {
+            asset: asset.into(),
+            poster: poster.into(),
+            caption: caption.into(),
+            looping,
+        })
+    }
+}
 #[derive(Debug, Clone)]
 enum Command {
     Say(String, String),
@@ -276,6 +303,8 @@ enum Command {
     RigShow(String, Slot),
     RigPlay(String, String),
     RigHide(String),
+    Video(VideoCue),
+    StopVideo,
     Place(String, UiRect),
     When(String, String, String),
     Go(String),
@@ -501,6 +530,8 @@ impl Story {
                         }
                         Command::When(key.into(), value.into(), target.into())
                     }
+                    "video" => Command::Video(VideoCue::parse(rest)?),
+                    "stop-video" if rest.is_empty() => Command::StopVideo,
                     "rig-show" => {
                         let [id, slot] = fields(rest)?;
                         rig_library.get(id)?.validate_show()?;
@@ -686,6 +717,7 @@ struct State {
     screen: Option<(String, String)>,
     ui: Option<UiScreen>,
     rigs: BTreeMap<Slot, RigInstance>,
+    video: Option<VideoCue>,
 }
 // SplitMix64: shared deterministic random stream, never security or real gambling.
 fn roll_seed(state: &mut u64, sides: u32) -> u64 {
@@ -737,6 +769,14 @@ impl State {
                     self.sprites
                         .retain(|_, old| old.character != sprite.character);
                     self.sprites.insert(*slot, sprite.clone());
+                    self.pc += 1;
+                }
+                Command::Video(cue) => {
+                    self.video = Some(cue.clone());
+                    self.pc += 1;
+                }
+                Command::StopVideo => {
+                    self.video = None;
                     self.pc += 1;
                 }
                 Command::RigShow(name, slot) => {
@@ -916,6 +956,7 @@ impl Engine {
             screen: None,
             ui: None,
             rigs: BTreeMap::new(),
+            video: None,
         };
         state.settle(&story)?;
         Ok(Self {
@@ -994,6 +1035,20 @@ impl Engine {
             .as_ref()
             .map(|(title, prompt)| (self.translated(title), self.translated(prompt)))
     }
+    pub fn video(&self) -> Option<&VideoCue> {
+        self.state.video.as_ref()
+    }
+    pub fn video_wire(&self) -> String {
+        self.video().map_or_else(String::new, |v| {
+            format!(
+                "{}|{}|{}|{}",
+                v.asset,
+                v.poster,
+                self.translated(&v.caption),
+                if v.looping { "loop" } else { "once" }
+            )
+        })
+    }
     pub fn audio(&self) -> &AudioState {
         &self.state.audio
     }
@@ -1035,6 +1090,7 @@ impl Engine {
         next.transition_ms = 0;
         next.screen = None;
         next.ui = None;
+        next.video = None;
         for rig in next.rigs.values_mut() {
             rig.cue = false;
         }

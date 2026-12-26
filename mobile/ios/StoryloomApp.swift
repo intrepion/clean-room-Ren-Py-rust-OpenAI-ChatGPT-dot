@@ -113,6 +113,8 @@ struct CheckpointDocument: FileDocument {
             }
         }
         if let ui=next.authoredUI{for item in ui.widgets where item.kind=="image"{keys.insert("background|\(item.asset)|")}}
+        let cue=next.videoWire.split(separator:"|",omittingEmptySubsequences:false)
+        if cue.count==4 {keys.insert("background|\(cue[1])|")}
         for mesh in next.rigFrame.meshes {keys.insert(mesh.assetKey)}
         keys.formIntersection(next.assetKeys)
         var current = assets.filter { keys.contains($0.key) }
@@ -235,6 +237,9 @@ struct CheckpointDocument: FileDocument {
                 }
                 ScrollView {
                     VStack(alignment: .leading, spacing: 12) {
+                        if !stage.videoWire.isEmpty {
+                            StoryVideoView(wire:stage.videoWire,assets:assets,engine:engine).id(uiGeneration)
+                        }
                         if let ui=stage.authoredUI {
                             if stage.kind=="dialogue"{Text(stage.speaker).font(.headline);Text(stage.text)}
                             else if !stage.screenTitle.isEmpty{Text(stage.screenTitle).font(.headline);Text(stage.screenPrompt)}
@@ -356,3 +361,71 @@ private struct AuthoredCell:View {
 }
 
 #endif
+
+
+/// Explicit playback, bounded frame transfers, and no changes to story state.
+@MainActor private struct StoryVideoView: View {
+    let wire:String, assets:[String:Data], engine:StoryEngine
+    @State private var info:VideoInfo?
+    @State private var image:UIImage?
+    @State private var playing=false
+    @State private var skipped=false
+    @State private var position=0.0
+    @State private var lastFrame = -1
+    @State private var status="Video paused."
+    @Environment(\.scenePhase) private var phase
+    @Environment(\.accessibilityReduceMotion) private var reduced
+    private var fields:[Substring] {wire.split(separator:"|",omittingEmptySubsequences:false)}
+    private var poster:UIImage? {
+        guard fields.count==4,let bytes=assets["background|\(fields[1])|"] else{return nil}
+        return UIImage(data:bytes)
+    }
+    private func draw(){
+        guard let info else{return}
+        let index=min(info.frames-1,Int(position*Double(info.frames)/Double(info.duration)))
+        guard index != lastFrame else{return}
+        do {
+            let bytes=try engine.videoFrame(UInt32(position))
+            guard let decoded=UIImage(data:bytes),Int(decoded.size.width*decoded.scale)==info.width,Int(decoded.size.height*decoded.scale)==info.height else{throw StoryFailure(message:"Invalid video frame")}
+            image=decoded;lastFrame=index
+        }catch{playing=false;image=nil;self.info=nil;status="Clip unavailable; read the caption."}
+    }
+    var body:some View{
+        VStack(alignment:.leading,spacing:8){
+            if let picture=image ?? poster{
+                Image(uiImage:picture).resizable().scaledToFit().frame(maxHeight:160).accessibilityLabel("Archive footage")
+            }
+            if fields.count==4{Text(String(fields[2])).font(.callout)}
+            HStack{
+                Button(playing ? "Pause video" : "Play video"){
+                    if playing{playing=false}else{if position>=Double(info?.duration ?? 0){position=0};playing=true}
+                }.disabled(info==nil || reduced || skipped || phase != .active)
+                Button("Skip video"){playing=false;skipped=true;image=nil;status="Skipped; written description remains available."}.disabled(info==nil || skipped)
+            }.buttonStyle(.bordered)
+            if let info{
+                Slider(value:$position,in:0...Double(info.duration),step:1,onEditingChanged:{editing in if editing{playing=false}else if !reduced && !skipped{draw()}})
+                    .accessibilityLabel("Video position").disabled(reduced || skipped)
+            }
+            Text(reduced ? "Reduced motion: still image and written description." : status).font(.footnote)
+        }.task{
+            do{info=try engine.videoInfo()}catch{status="Clip unavailable; read the caption."}
+        }.task(id:playing){
+            guard playing,let info else{return}
+            let start=ProcessInfo.processInfo.systemUptime-position/1000
+            var origin=start
+            status="Playing video."
+            while !Task.isCancelled && playing && phase == .active && !reduced{
+                position=max(0,(ProcessInfo.processInfo.systemUptime-origin)*1000)
+                if position>=Double(info.duration){
+                    if fields.last=="loop"{position=0;origin=ProcessInfo.processInfo.systemUptime}
+                    else{position=Double(info.duration);draw();playing=false;break}
+                }
+                draw()
+                try? await Task.sleep(for:.milliseconds(33))
+            }
+            if !playing && !skipped && self.info != nil{status="Video paused."}
+        }.onChange(of:phase){_,value in if value != .active{playing=false}}
+        .onChange(of:reduced){_,value in if value{playing=false;image=nil;lastFrame = -1}}
+        .onDisappear{playing=false}
+    }
+}

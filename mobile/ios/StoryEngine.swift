@@ -65,7 +65,9 @@ struct RigFrame:Equatable {
         self.meshes=rows.dropFirst().compactMap(RigLayerFrame.init)
     }
 }
+struct VideoInfo: Decodable {let width:Int, height:Int, duration:Int, frames:Int}
 struct StoryState: Decodable, Equatable {
+    let videoWire:String
     let rigWire:String
     var rigFrame:RigFrame{RigFrame(rigWire)}
     let uiWire:String
@@ -141,6 +143,8 @@ struct StoryFailure: LocalizedError {
     func rigWire(_ elapsed:UInt32?=nil) throws -> String {
         String(decoding:try exchange(18,elapsed ?? UInt32.max),as:UTF8.self)
     }
+    func videoInfo() throws -> VideoInfo {try JSONDecoder().decode(VideoInfo.self,from:exchange(19))}
+    func videoFrame(_ position: UInt32) throws -> Data {try exchange(20,position)}
     func save() throws -> Data { try exchange(4) }
     func asset(_ key: String) throws -> Data { try exchange(8, 0, Data(key.utf8)) }
 }

@@ -223,6 +223,15 @@ impl Bridge {
                     .into_bytes();
                 return Ok(());
             }
+            20 => {
+                self.output = self
+                    .engine
+                    .as_ref()
+                    .ok_or("no story loaded")?
+                    .video_wire()
+                    .into_bytes();
+                return Ok(());
+            }
             _ => return Err("unknown operation".into()),
         }
         self.render()
@@ -465,6 +474,18 @@ mod tests {
         b.execute(3, 0).unwrap();
         b.execute(12, 32).unwrap();
         assert_eq!(String::from_utf8_lossy(&b.output), "dialogue\nMira\nHi\n");
+    }
+    #[test]
+    fn video_wire_does_not_advance_the_story() {
+        let mut b = Bridge::default();
+        assert!(b.execute(20, 0).is_err());
+        b.input = b"scene start|room\nvideo tide|chart|Caption|once\nsay A|Film\nend".to_vec();
+        b.execute(0, 0).unwrap();
+        b.execute(20, 0).unwrap();
+        assert_eq!(b.output, b"tide|chart|Caption|once");
+        b.execute(1, 0).unwrap();
+        b.execute(20, 0).unwrap();
+        assert!(b.output.is_empty());
     }
     #[test]
     fn audio_cues_use_shared_state() {
