@@ -65,6 +65,7 @@ jobs:
       - if: runner.os == 'Linux'
         run: |
           cargo run --locked --release -p storyloom-desktop --features native -- --render-smoke
+          cargo run --locked --release -p storyloom-desktop --features native -- --story examples/custom-ui.loom --render-smoke
           python3 scripts/desktop-smoke.py
         env:
           WGPU_BACKEND: gl

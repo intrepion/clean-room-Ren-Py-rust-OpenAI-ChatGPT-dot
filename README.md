@@ -54,7 +54,7 @@ say Author|An original story.
 go start
 ```
 
-The theme and panel position persist across interactions; the screen label resets on an accepted action. Save/rollback reconstruct both. This is a bounded declarative UI, not a general-purpose widget scripting language.
+The theme and panel position persist across interactions; the screen label resets on an accepted action. Save/rollback reconstruct both. For more customization, use the bounded declarative authored interfaces below.
 
 ## Story localization
 
@@ -103,6 +103,29 @@ python3 scripts/package-native.py --component desktop --project my-game.slb
 ```
 
 A standalone web export offers an explicit offline media install without preloading the entire library; installing media preserves the current playthrough.
+
+### Authored interface panels
+
+Use `ui row`, `ui column`, `ui grid|2` or `ui anchor`, then style the panel and
+declare widgets before the next dialogue or choice. Example:
+
+```text
+ui grid|2
+ui-style #102030|#f4e8d0|#78d0c0|110
+widget label|heading|Tide notebook
+widget progress|meter|found|3|Evidence recovered
+widget choice|inspect|1|Inspect record
+widget slider|depth|2|2|Select water mark
+screen Archive|Read the clues.
+choice Inspect|inspect
+choice High|high
+choice Low|low
+```
+
+Labels, images, read-only progress, conditional passive widgets, choice buttons,
+advance and discrete sliders use the same deterministic action journal across
+web, desktop and mobile. Layout/style limits and the anchor syntax are in
+[ADR 0009](docs/adr/0009-authored-interfaces.md).
 
 ### General-purpose deterministic game scripting
 

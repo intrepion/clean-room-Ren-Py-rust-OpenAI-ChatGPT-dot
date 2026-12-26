@@ -1,5 +1,6 @@
 #if os(iOS)
 import SwiftUI
+import UIKit
 import UniformTypeIdentifiers
 import AVFoundation
 import Darwin
@@ -56,6 +57,7 @@ struct CheckpointDocument: FileDocument {
     @State private var stageAlpha = 1.0
     @State private var stageOffset = 0.0
     @State private var transitionGeneration = 0
+    @State private var uiGeneration=0
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.scenePhase) private var scenePhase
     private func updateAudio(forward: Bool) {
@@ -106,6 +108,7 @@ struct CheckpointDocument: FileDocument {
                 keys.insert("audio|\(id)|")
             }
         }
+        if let ui=next.authoredUI{for item in ui.widgets where item.kind=="image"{keys.insert("background|\(item.asset)|")}}
         keys.formIntersection(next.assetKeys)
         var current = assets.filter { keys.contains($0.key) }
         for key in keys where current[key] == nil { current[key] = try engine.asset(key) }
@@ -119,6 +122,7 @@ struct CheckpointDocument: FileDocument {
         assets = [:]
         try refreshAssets(next)
         stage = next
+        uiGeneration &+= 1
         animateStage(forward: forward)
         updateAudio(forward: forward)
     }
@@ -184,6 +188,7 @@ struct CheckpointDocument: FileDocument {
             let next = try engine.state(op, argument: argument)
             try refreshAssets(next)
             stage = next
+            uiGeneration &+= 1
             animateStage(forward: op == 1 || op == 2 || op == 6)
             try save()
             updateAudio(forward: op == 1 || op == 2 || op == 6)
@@ -225,7 +230,11 @@ struct CheckpointDocument: FileDocument {
                 }
                 ScrollView {
                     VStack(alignment: .leading, spacing: 12) {
-                        if stage.kind == "dialogue" {
+                        if let ui=stage.authoredUI {
+                            if stage.kind=="dialogue"{Text(stage.speaker).font(.headline);Text(stage.text)}
+                            else if !stage.screenTitle.isEmpty{Text(stage.screenTitle).font(.headline);Text(stage.screenPrompt)}
+                            AuthoredControls(ui:ui,choices:stage.choices,assets:assets,act:{op,arg in act(op,argument:arg)}).id(uiGeneration)
+                        } else if stage.kind == "dialogue" {
                             Text(stage.speaker).font(.headline)
                             Text(stage.text).font(.body)
                             Button("Continue") { act(1) }.buttonStyle(.borderedProminent)
@@ -284,4 +293,61 @@ struct CheckpointDocument: FileDocument {
         }
     }
 }
+private func authoredColor(_ hex:String)->Color {
+    let rgb=UInt32(hex.dropFirst(),radix:16) ?? 0
+    return Color(red:Double((rgb>>16)&255)/255,green:Double((rgb>>8)&255)/255,blue:Double(rgb&255)/255)
+}
+private struct AuthoredControls:View {
+    let ui:AuthoredUI
+    let choices:[String],assets:[String:Data]
+    let act:(UInt32,UInt32)->Void
+    @Environment(\.horizontalSizeClass) var horizontalSize
+    private func cell(_ widget:AuthoredWidget)->some View {
+        AuthoredCell(widget:widget,choices:choices,assets:assets,act:act)
+            .font(.system(size:16*Double(ui.scale)/100))
+    }
+    var body:some View {
+        Group {
+            if horizontalSize == .regular && ui.layout=="anchor" {
+                GeometryReader { geometry in
+                    ForEach(ui.widgets) { w in
+                        cell(w).frame(width:geometry.size.width*CGFloat(w.w)/1000,height:geometry.size.height*CGFloat(w.h)/1000)
+                            .position(x:geometry.size.width*(CGFloat(w.x)+CGFloat(w.w)/2)/1000,y:geometry.size.height*(CGFloat(w.y)+CGFloat(w.h)/2)/1000)
+                    }
+                }.frame(height:330)
+            } else if horizontalSize == .regular && (ui.layout=="grid" || ui.layout=="row"){
+                LazyVGrid(columns:Array(repeating:GridItem(.flexible()),count:ui.columns)) { ForEach(ui.widgets){cell($0)} }
+            } else { VStack(spacing:8){ForEach(ui.widgets){cell($0)}} }
+        }.padding(10).frame(maxWidth:.infinity).foregroundStyle(authoredColor(ui.ink))
+         .tint(authoredColor(ui.accent)).background(authoredColor(ui.panel))
+    }
+}
+private struct AuthoredCell:View {
+    let widget:AuthoredWidget
+    let choices:[String],assets:[String:Data]
+    let act:(UInt32,UInt32)->Void
+    @State private var slider:Double=0
+    private var selected:Int{widget.arg+Int(slider)}
+    var body:some View {
+        Group {
+            switch widget.kind {
+            case "choice": Button(widget.text){act(2,UInt32(widget.arg))}.buttonStyle(.borderedProminent)
+            case "advance": Button(widget.text){act(1,0)}.buttonStyle(.borderedProminent)
+            case "progress": VStack{Text("\(widget.text) · \(widget.value)/\(widget.max)");ProgressView(value:Double(widget.value),total:Double(max(1,widget.max))).accessibilityLabel(widget.text)}
+            case "image": VStack{
+                if let bytes=assets["background|\(widget.asset)|"],let image=UIImage(data:bytes){
+                    Image(uiImage:image).resizable().scaledToFit().frame(maxHeight:120).accessibilityLabel(widget.text)
+                };Text(widget.text)
+            }
+            case "slider": VStack{
+                Text(widget.text)
+                Slider(value:$slider,in:0...Double(max(1,widget.count-1)),step:1).accessibilityLabel(widget.text).accessibilityValue(choices.indices.contains(selected) ? choices[selected] : "")
+                Button("Submit: "+(choices.indices.contains(selected) ? choices[selected] : "")){act(2,UInt32(selected))}.buttonStyle(.borderedProminent)
+            }
+            default: Text(widget.text)
+            }
+        }.frame(maxWidth:.infinity,minHeight:44)
+    }
+}
+
 #endif

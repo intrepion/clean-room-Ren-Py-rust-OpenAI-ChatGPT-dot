@@ -5,7 +5,7 @@ use std::{
     io::Write,
     path::Path,
 };
-use storyloom_core::{Action, Engine, Story, View};
+use storyloom_core::{Action, Engine, Story, UiItem, UiKind, View};
 use storyloom_project::{
     Asset, Checkpoint, FILE_LIMIT, MediaBundle, MediaCheckpoint, Project, read_text,
 };
@@ -73,8 +73,14 @@ pub struct Button {
     pub label: String,
 }
 #[derive(Debug)]
+pub struct UiCell {
+    pub item: UiItem,
+    pub rect: Rect,
+}
+#[derive(Debug)]
 pub struct Layout {
     pub panel: Rect,
+    pub ui_cells: Vec<UiCell>,
     pub buttons: Vec<Button>,
 }
 impl Layout {
@@ -157,10 +163,83 @@ impl Layout {
                 h: 155.,
             },
         };
-        Self { panel, buttons }
+        Self {
+            panel,
+            buttons,
+            ui_cells: Vec::new(),
+        }
     }
     pub fn for_engine(engine: &Engine) -> Self {
         let mut layout = Self::for_view(engine.view());
+        if engine.ui().is_some() {
+            layout
+                .buttons
+                .retain(|b| !matches!(b.command, Command::Advance | Command::Choose(_)));
+            layout.panel = Rect {
+                x: 20.,
+                y: if engine.panel() == storyloom_core::PanelPlacement::Top {
+                    16.
+                } else {
+                    95.
+                },
+                w: 920.,
+                h: 390.,
+            };
+            let top = if matches!(engine.view(), View::Dialogue { .. }) {
+                112.
+            } else {
+                75.
+            };
+            let area = Rect {
+                x: 40.,
+                y: layout.panel.y + top,
+                w: 880.,
+                h: layout.panel.h - top - 12.,
+            };
+            let choices = match engine.view() {
+                View::Choices(items) => items,
+                _ => &[],
+            };
+            for item in engine.ui_items() {
+                let r = item.rect;
+                let rect = Rect {
+                    x: area.x + area.w * f32::from(r.x) / 1000.,
+                    y: area.y + area.h * f32::from(r.y) / 1000.,
+                    w: area.w * f32::from(r.w) / 1000.,
+                    h: area.h * f32::from(r.h) / 1000.,
+                };
+                let mut add = |command, label, rect| {
+                    layout.buttons.push(Button {
+                        command,
+                        label,
+                        rect,
+                    })
+                };
+                match item.kind {
+                    UiKind::Choice(i) => add(Command::Choose(i), item.text.clone(), rect),
+                    UiKind::Advance => add(Command::Advance, item.text.clone(), rect),
+                    UiKind::Slider(first, count) => {
+                        let header = if rect.h >= 56. { 22. } else { 0. };
+                        let w = rect.w / count as f32;
+                        for i in 0..count {
+                            add(
+                                Command::Choose(first + i),
+                                engine.translated(&choices[first + i].text).into(),
+                                Rect {
+                                    x: rect.x + i as f32 * w,
+                                    y: rect.y + header,
+                                    w: w - 2.,
+                                    h: rect.h - header,
+                                },
+                            );
+                        }
+                    }
+                    _ => {}
+                }
+                layout.ui_cells.push(UiCell { item, rect });
+            }
+            return layout;
+        }
         if let View::Choices(items) = engine.view() {
             for button in &mut layout.buttons {
                 if let Command::Choose(i) = button.command {

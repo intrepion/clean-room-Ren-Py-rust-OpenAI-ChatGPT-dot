@@ -1,5 +1,5 @@
 use std::collections::HashMap;
-use storyloom_core::{Slot, Theme, Transform, Transition, View};
+use storyloom_core::{Slot, Theme, Transform, Transition, UiKind, View};
 use storyloom_desktop::{Canvas, HEIGHT, Host, Layout, WIDTH};
 use storyloom_project::Asset;
 use wgpu::*;
@@ -446,7 +446,7 @@ impl Mesh {
         self.animate_stage(effect);
         let layout = Layout::for_engine(host.engine());
         let p = layout.panel;
-        let (panel, button, accent) = match host.engine().theme() {
+        let (mut panel, mut button, mut accent) = match host.engine().theme() {
             Theme::Classic => ([0.012, 0.032, 0.044, 0.96], [0.07, 0.16, 0.19, 1.], GOLD),
             Theme::Midnight => (
                 [0.025, 0.045, 0.13, 0.96],
@@ -460,71 +460,180 @@ impl Mesh {
             ),
         };
         let screen = host.engine().screen();
+        let mut ink = INK;
+        let mut scale = 1.;
+        if let Some(ui) = host.engine().ui() {
+            let linear = |c: u8| {
+                let v = f32::from(c) / 255.;
+                if v <= 0.04045 {
+                    v / 12.92
+                } else {
+                    ((v + 0.055) / 1.055).powf(2.4)
+                }
+            };
+            let rgb = |c: [u8; 3]| [linear(c[0]), linear(c[1]), linear(c[2]), 1.];
+            panel = rgb(ui.style.panel);
+            ink = rgb(ui.style.ink);
+            accent = rgb(ui.style.accent);
+            button = [
+                panel[0] * 0.8 + accent[0] * 0.2,
+                panel[1] * 0.8 + accent[1] * 0.2,
+                panel[2] * 0.8 + accent[2] * 0.2,
+                1.,
+            ];
+            scale = f32::from(ui.style.text_scale) / 100.;
+        }
         self.rect(p.x, p.y, p.w, p.h, panel);
-        match host.engine().view() {
-            View::Dialogue { speaker, text } => {
-                self.text(atlas, speaker, [40., p.y + 4.], (21., accent, 880.));
-                let lines = Self::wrap(atlas, text, 23., 735.);
-                let offset = host.scroll().min(lines.len().saturating_sub(3));
-                for (i, line) in lines.iter().skip(offset).take(3).enumerate() {
-                    self.text(
-                        atlas,
-                        line,
-                        [40., p.y + 35. + i as f32 * 27.],
-                        (23., INK, 735.),
-                    );
-                }
-                if lines.len() > 3 {
-                    self.text(
-                        atlas,
-                        "PgUp / PgDn: read more",
-                        [40., p.y + 121.],
-                        (14., accent, 730.),
-                    );
-                }
-            }
-            View::Choices(items) => {
+        if !layout.ui_cells.is_empty() {
+            let (title, body) = match host.engine().view() {
+                View::Dialogue { speaker, text } => (speaker, text),
+                View::Choices(_) => screen.unwrap_or(("YOUR CHOICE", "")),
+                View::End => ("THE END", ""),
+            };
+            self.text(atlas, title, [40., p.y + 6.], (21. * scale, accent, 880.));
+            for (i, line) in Self::wrap(atlas, body, 17. * scale, 880.)
+                .iter()
+                .take(2)
+                .enumerate()
+            {
                 self.text(
                     atlas,
-                    screen.map_or("YOUR CHOICE — arrows + Enter or click", |(title, _)| {
-                        title
-                    }),
-                    [40., p.y + 3.],
-                    (20., accent, 880.),
+                    line,
+                    [40., p.y + 30. + i as f32 * 20. * scale],
+                    (17. * scale, ink, 880.),
                 );
-                if let Some(i) = host.selected_choice() {
-                    self.rect(20., 12., 920., 83., panel);
-                    if let Some((_, prompt)) = screen {
-                        let lines = Self::wrap(atlas, prompt, 14., 890.);
-                        for (j, line) in lines.iter().take(3).enumerate() {
+            }
+            for cell in &layout.ui_cells {
+                let r = cell.rect;
+                let size = (17. * scale).min((r.h - 6.).max(10.));
+                match &cell.item.kind {
+                    UiKind::Label => {
+                        for (i, line) in Self::wrap(atlas, &cell.item.text, size, r.w - 12.)
+                            .iter()
+                            .take(((r.h - 8.) / (size + 2.)).max(1.) as usize)
+                            .enumerate()
+                        {
                             self.text(
                                 atlas,
                                 line,
-                                [32., 14. + j as f32 * 15.],
-                                (14., accent, 890.),
+                                [r.x + 6., r.y + 4. + (size + 2.) * i as f32],
+                                (size, ink, r.w - 12.),
                             );
                         }
                     }
-                    let lines =
-                        Self::wrap(atlas, host.engine().translated(&items[i].text), 18., 890.);
-                    let rows = if screen.is_some() { 1 } else { 3 };
-                    let offset = host.scroll().min(lines.len().saturating_sub(rows));
-                    for (j, line) in lines.iter().skip(offset).take(rows).enumerate() {
-                        let y = if screen.is_some() {
-                            66.
-                        } else {
-                            15. + j as f32 * 23.
-                        };
-                        self.text(atlas, line, [32., y], (18., INK, 890.));
+                    UiKind::Progress(_, max) => {
+                        let bar_h = (r.h / 5.).clamp(4., 16.);
+                        self.text(
+                            atlas,
+                            &format!("{}: {}/{}", cell.item.text, cell.item.value, max),
+                            [r.x + 6., r.y + 4.],
+                            (size.min(r.h - bar_h - 8.), ink, r.w - 12.),
+                        );
+                        self.rect(r.x + 6., r.y + r.h - bar_h - 4., r.w - 12., bar_h, button);
+                        self.rect(
+                            r.x + 6.,
+                            r.y + r.h - bar_h - 4.,
+                            (r.w - 12.) * cell.item.value as f32 / (*max as f32),
+                            bar_h,
+                            accent,
+                        );
                     }
+                    UiKind::Image(asset) => {
+                        if let Some(image) = image_index(host, "background", asset, "")
+                            .and_then(|i| images.iter().find(|m| m.index == i))
+                        {
+                            let ratio = (r.w / image.width as f32)
+                                .min((r.h - 20.).max(1.) / image.height as f32);
+                            let w = image.width as f32 * ratio;
+                            let h = image.height as f32 * ratio;
+                            self.image(
+                                image.index,
+                                [r.x + (r.w - w) / 2., r.y, w, h],
+                                [0., 0., 1., 1.],
+                            );
+                        }
+                        self.text(
+                            atlas,
+                            &cell.item.text,
+                            [r.x + 6., r.y + r.h - 20.],
+                            (14. * scale, ink, r.w - 12.),
+                        );
+                    }
+                    UiKind::Slider(..) if r.h >= 56. => self.text(
+                        atlas,
+                        &cell.item.text,
+                        [r.x + 6., r.y],
+                        (16. * scale, ink, r.w - 12.),
+                    ),
+                    _ => {}
                 }
             }
-            View::End => self.text(
-                atlas,
-                "THE END - Back or restart to explore another path.",
-                [40., p.y + 25.],
-                (24., accent, 880.),
-            ),
+        } else {
+            match host.engine().view() {
+                View::Dialogue { speaker, text } => {
+                    self.text(atlas, speaker, [40., p.y + 4.], (21., accent, 880.));
+                    let lines = Self::wrap(atlas, text, 23., 735.);
+                    let offset = host.scroll().min(lines.len().saturating_sub(3));
+                    for (i, line) in lines.iter().skip(offset).take(3).enumerate() {
+                        self.text(
+                            atlas,
+                            line,
+                            [40., p.y + 35. + i as f32 * 27.],
+                            (23., INK, 735.),
+                        );
+                    }
+                    if lines.len() > 3 {
+                        self.text(
+                            atlas,
+                            "PgUp / PgDn: read more",
+                            [40., p.y + 121.],
+                            (14., accent, 730.),
+                        );
+                    }
+                }
+                View::Choices(items) => {
+                    self.text(
+                        atlas,
+                        screen.map_or("YOUR CHOICE — arrows + Enter or click", |(title, _)| {
+                            title
+                        }),
+                        [40., p.y + 3.],
+                        (20., accent, 880.),
+                    );
+                    if let Some(i) = host.selected_choice() {
+                        self.rect(20., 12., 920., 83., panel);
+                        if let Some((_, prompt)) = screen {
+                            let lines = Self::wrap(atlas, prompt, 14., 890.);
+                            for (j, line) in lines.iter().take(3).enumerate() {
+                                self.text(
+                                    atlas,
+                                    line,
+                                    [32., 14. + j as f32 * 15.],
+                                    (14., accent, 890.),
+                                );
+                            }
+                        }
+                        let lines =
+                            Self::wrap(atlas, host.engine().translated(&items[i].text), 18., 890.);
+                        let rows = if screen.is_some() { 1 } else { 3 };
+                        let offset = host.scroll().min(lines.len().saturating_sub(rows));
+                        for (j, line) in lines.iter().skip(offset).take(rows).enumerate() {
+                            let y = if screen.is_some() {
+                                66.
+                            } else {
+                                15. + j as f32 * 23.
+                            };
+                            self.text(atlas, line, [32., y], (18., INK, 890.));
+                        }
+                    }
+                }
+                View::End => self.text(
+                    atlas,
+                    "THE END - Back or restart to explore another path.",
+                    [40., p.y + 25.],
+                    (24., accent, 880.),
+                ),
+            }
         }
         for b in layout.buttons {
             let r = b.rect;
@@ -535,7 +644,12 @@ impl Mesh {
             } else {
                 self.rect(r.x, r.y, r.w, r.h, button);
             }
-            self.text(atlas, &b.label, [r.x + 9., r.y + 6.], (18., INK, r.w - 18.));
+            self.text(
+                atlas,
+                &b.label,
+                [r.x + 9., r.y + 6.],
+                ((18. * scale).min((r.h - 10.).max(9.)), ink, r.w - 18.),
+            );
         }
         self.text(atlas, notice, [610., 500.], (15., accent, 330.));
         self.finish_geometry();
@@ -725,6 +839,14 @@ impl Renderer {
         }
         for (_, sprite) in host.engine().sprites() {
             if let Some(i) = image_index(host, "sprite", &sprite.character, &sprite.pose) {
+                needed.push(i);
+            }
+        }
+        for item in host.engine().ui_items() {
+            if let UiKind::Image(id) = item.kind
+                && let Some(i) = image_index(host, "background", &id, "")
+                && !needed.contains(&i)
+            {
                 needed.push(i);
             }
         }

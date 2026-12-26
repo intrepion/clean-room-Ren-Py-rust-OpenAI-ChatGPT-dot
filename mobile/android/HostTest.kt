@@ -36,5 +36,16 @@ fun main(args: Array<String>) {
     engine.state(3);check(engine.state(2,0).contains("Record recovered."))
     check(engine.save().contentEquals(scripted))
     File(args[0]+".script").writeBytes(scripted)
+    val uiCode=File(args[3]).readText().replace("\\","\\\\").replace("\"","\\\"").replace("\n","\\n")
+    val uiProject="{\"format\":\"storyloom-project-v1\",\"title\":\"UI fixture\",\"source\":\"$uiCode\"}"
+    engine.state(7,input=uiProject.toByteArray())
+    val ui=engine.state(1)
+    check(ui.contains("Tide notebook") && ui.contains("slider|depth"))
+    check(engine.state(2,2).contains("Low."))
+    val uiSave=engine.save()
+    check(engine.state(3)==ui)
+    check(engine.state(2,2).contains("Low."))
+    check(engine.save().contentEquals(uiSave))
+    File(args[0]+".ui").writeBytes(uiSave)
     println("Kotlin JNI host: replay, rollback, rejected choice and checkpoint passed")
 }

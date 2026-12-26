@@ -62,3 +62,13 @@ still has zero dependencies. Browser preserves a 129,618-byte lean runtime
 imports, also verified by the build. It is not shell-precached or downloaded
 for ordinary stories. These are local release measurements, not CI timing
 guarantees.
+
+### Authored UI milestone
+No additional dependency. Lean WASM 129,618 → 162,513 bytes; scripted WASM
+1,117,233 → 1,147,829 bytes (uncompressed release outputs, zero host imports).
+The Pages-subpath browser's existing synthetic 100-cycle interaction workload
+took 36.5 / 34.1 / 35.3 ms in local serial runs. These measure synchronous
+browser replay operations rather than displayed frame times. The raw-wgpu
+software render fixture draws the custom notebook, verifies that the advanced
+image differs, that rollback reproduces the exact original buffer, and that
+a smaller surface still draws. No perpetual redraw is introduced.

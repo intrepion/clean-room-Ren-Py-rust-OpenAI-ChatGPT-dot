@@ -205,6 +205,15 @@ impl Bridge {
                     .set_locale(locale)
                     .map_err(|e| e.to_string())?;
             }
+            18 => {
+                self.output = self
+                    .engine
+                    .as_ref()
+                    .ok_or("no story loaded")?
+                    .ui_wire()
+                    .into_bytes();
+                return Ok(());
+            }
             _ => return Err("unknown operation".into()),
         }
         self.render()
@@ -248,6 +257,23 @@ pub extern "C" fn output_len() -> usize {
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn custom_ui_wire_roundtrips() {
+        let mut b = Bridge::default();
+        assert!(b.execute(18, 0).is_err());
+        b.input = include_bytes!("../../../examples/custom-ui.loom").to_vec();
+        b.execute(0, 0).unwrap();
+        b.execute(18, 0).unwrap();
+        assert!(b.output.is_empty());
+        b.execute(1, 0).unwrap();
+        b.execute(18, 0).unwrap();
+        let ui = b.output.clone();
+        assert!(String::from_utf8_lossy(&ui).contains("Tide notebook"));
+        b.execute(2, 2).unwrap();
+        b.execute(3, 0).unwrap();
+        b.execute(18, 0).unwrap();
+        assert_eq!(b.output, ui);
+    }
     #[test]
     fn bridge_operations_are_transactional() {
         let mut b = Bridge::default();
