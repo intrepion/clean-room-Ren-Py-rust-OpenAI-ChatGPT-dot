@@ -112,7 +112,8 @@ def package_contents(component, binary, doc, project=None):
                         "release_review_required":any(x["file"].endswith("/REVIEW-REQUIRED.txt") for x in licenses)})
     files["THIRD-PARTY.json"]=(json.dumps(entries,indent=2,sort_keys=True)+"\n").encode()
     if component=="desktop":
-        files["notices/Liberation-Sans-OFL.txt"]=(ROOT/"crates/storyloom-desktop/assets/Liberation-Sans-OFL.txt").read_bytes()
+        for font_license in ("Liberation-Sans-OFL.txt","Noto-fonts-LICENSE.txt","StoryloomJP-OFL.txt","Font-Provenance.txt"):
+            files["notices/"+font_license]=(ROOT/"crates/storyloom-desktop/assets"/font_license).read_bytes()
     return files,entries
 
 def archive_bytes(files, executable):

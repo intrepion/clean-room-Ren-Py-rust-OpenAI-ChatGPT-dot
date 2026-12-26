@@ -1,5 +1,6 @@
 mod audio;
 mod renderer;
+mod typography;
 use audio::DesktopAudio;
 use renderer::{FrameMotion, Renderer};
 use std::{

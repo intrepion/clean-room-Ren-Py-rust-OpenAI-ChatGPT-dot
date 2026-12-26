@@ -250,6 +250,51 @@ impl PanelPlacement {
         }
     }
 }
+/// Bounded author-selected typography; host layout cannot mutate the journal.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct Typography {
+    pub family: &'static str,
+    pub align: &'static str,
+    pub scale: u8,
+}
+impl Default for Typography {
+    fn default() -> Self {
+        Self {
+            family: "classic",
+            align: "auto",
+            scale: 100,
+        }
+    }
+}
+impl Typography {
+    fn parse(value: &str) -> Result<Self, Error> {
+        let [family, align, scale] = fields(value)?;
+        let family = match family {
+            "classic" => "classic",
+            "sans" => "sans",
+            "serif" => "serif",
+            "mono" => "mono",
+            _ => return Err(error("invalid typography family")),
+        };
+        let align = match align {
+            "auto" => "auto",
+            "center" => "center",
+            "end" => "end",
+            _ => return Err(error("invalid typography alignment")),
+        };
+        let scale = scale
+            .parse::<u8>()
+            .map_err(|_| error("invalid typography scale"))?;
+        if !(80..=120).contains(&scale) {
+            return Err(error("typography scale outside 80..120"));
+        }
+        Ok(Self {
+            family,
+            align,
+            scale,
+        })
+    }
+}
 /// One-interaction video cue; host controls and playback time are presentation only.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct VideoCue {
@@ -303,6 +348,7 @@ enum Command {
     RigShow(String, Slot),
     RigPlay(String, String),
     RigHide(String),
+    Typography(Typography),
     Video(VideoCue),
     StopVideo,
     Place(String, UiRect),
@@ -561,6 +607,7 @@ impl Story {
                         )
                     }
                     "hide" if identifier(rest) => Command::Hide(rest.into()),
+                    "typography" => Command::Typography(Typography::parse(rest)?),
                     "theme" => Command::Theme(Theme::parse(rest)?),
                     "panel" => Command::Panel(PanelPlacement::parse(rest)?),
                     "ui" => Command::Ui(UiLayout::parse(rest)?),
@@ -713,6 +760,7 @@ struct State {
     transition: Transition,
     transition_ms: u16,
     theme: Theme,
+    typography: Typography,
     panel: PanelPlacement,
     screen: Option<(String, String)>,
     ui: Option<UiScreen>,
@@ -820,6 +868,10 @@ impl State {
                 }
                 Command::Panel(panel) => {
                     self.panel = *panel;
+                    self.pc += 1;
+                }
+                Command::Typography(style) => {
+                    self.typography = *style;
                     self.pc += 1;
                 }
                 Command::Theme(theme) => {
@@ -952,6 +1004,7 @@ impl Engine {
             transition: Transition::Cut,
             transition_ms: 0,
             theme: Theme::default(),
+            typography: Typography::default(),
             panel: PanelPlacement::default(),
             screen: None,
             ui: None,
@@ -1034,6 +1087,13 @@ impl Engine {
             .screen
             .as_ref()
             .map(|(title, prompt)| (self.translated(title), self.translated(prompt)))
+    }
+    pub fn typography(&self) -> Typography {
+        self.state.typography
+    }
+    pub fn typography_wire(&self) -> String {
+        let t = self.typography();
+        format!("{}|{}|{}", t.family, t.align, t.scale)
     }
     pub fn video(&self) -> Option<&VideoCue> {
         self.state.video.as_ref()

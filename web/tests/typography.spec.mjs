@@ -1,0 +1,27 @@
+import {test,expect} from '@playwright/test';
+import {readFileSync} from 'node:fs';
+test('authored typography handles mixed scripts, RTL and grapheme reveal with exact rollback',async({page,context})=>{
+ await page.goto('./');await expect(page.locator('#next')).toBeEnabled();
+ await page.getByText('Edit story script').click();
+ await page.locator('#script').fill(readFileSync('../examples/typography.loom','utf8'));
+ await page.locator('#run').click();
+ await page.locator('#next').click();
+ const line=page.locator('#line');
+ await expect(line).toHaveText('office café é — العربية שלום 海潮記録');
+ await expect(page.locator('#stage')).toHaveAttribute('data-typography','serif|center|115');
+ await expect(line).toHaveCSS('text-align','center');
+ const actual=await line.evaluate(e=>({direction:getComputedStyle(e).direction,scroll:e.scrollWidth,width:e.clientWidth,size:parseFloat(getComputedStyle(e).fontSize)}));
+ expect(actual.direction).toBe('ltr');expect(actual.scroll).toBeLessThanOrEqual(actual.width+1);
+ await page.locator('#save').click();const saved=await page.evaluate(()=>localStorage.getItem('storyloom-v1-save'));
+ await page.locator('#next').click();await expect(page.locator('#stage')).toHaveAttribute('data-typography','mono|end|90');
+ await page.locator('#back').click();await expect(page.locator('#stage')).toHaveAttribute('data-typography','serif|center|115');
+ await page.locator('#save').click();expect(await page.evaluate(()=>localStorage.getItem('storyloom-v1-save'))).toBe(saved);
+ await page.getByText('Reading preferences').click();await page.locator('#text-speed').selectOption('slow');
+ await page.locator('#script').fill('scene start|archive\nsay Clerk|العربية é 海潮記録\nend');await page.locator('#run').click();
+ await expect(line).toHaveAttribute('dir','rtl');
+ await expect(line).toHaveText('العربية é 海潮記録',{timeout:6000});
+ await page.setViewportSize({width:360,height:780});await expect.poll(()=>line.evaluate(e=>e.scrollWidth-e.clientWidth)).toBeLessThanOrEqual(1);
+ await expect(page.locator('#offline')).toHaveText('Offline ready');
+ await page.evaluate(async()=>{await navigator.serviceWorker.ready;if(!navigator.serviceWorker.controller)await new Promise(r=>navigator.serviceWorker.addEventListener('controllerchange',r,{once:true}));});
+ await context.setOffline(true);await page.reload();await expect(page.locator('#next')).toBeEnabled();await page.locator('#load').click();await expect(line).toHaveText('office café é — العربية שלום 海潮記録',{timeout:6000});
+});

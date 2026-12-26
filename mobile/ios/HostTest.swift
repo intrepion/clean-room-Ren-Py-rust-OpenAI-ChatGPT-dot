@@ -91,6 +91,14 @@ import Foundation
         precondition(first != last)
         let unchanged=try engine.save();precondition(videoSave==unchanged)
         try last.write(to:URL(fileURLWithPath:output.path+".video"),options:.atomic)
+        let typeSource=try String(contentsOfFile:CommandLine.arguments[7],encoding:.utf8)
+        let typeProject=try JSONSerialization.data(withJSONObject:["format":"storyloom-project-v1","title":"Typography","source":typeSource])
+        _=try engine.state(7,input:typeProject)
+        let styled=try engine.state(1)
+        precondition(styled.typographyWire=="serif|center|115" && styled.text.contains("العربية") && styled.text.contains("海潮記録"))
+        let typeSave=try engine.save();_=try engine.state(3);_=try engine.state(1)
+        let typeRepeat=try engine.save();precondition(typeRepeat==typeSave)
+        try typeSave.write(to:URL(fileURLWithPath:output.path+".typography"),options:.atomic)
         print("Swift host: replay, rollback, rejected choice and checkpoint passed")
     }
 }

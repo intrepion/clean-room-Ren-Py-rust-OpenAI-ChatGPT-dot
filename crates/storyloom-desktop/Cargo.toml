@@ -7,7 +7,7 @@ license.workspace = true
 
 [features]
 default = []
-native = ["dep:wgpu", "dep:winit", "dep:pollster", "dep:bytemuck", "dep:rodio", "dep:zune-jpeg"]
+native = ["dep:wgpu", "dep:winit", "dep:pollster", "dep:bytemuck", "dep:rodio", "dep:zune-jpeg", "dep:cosmic-text"]
 
 [dependencies]
 storyloom-core = { path = "../storyloom-core" }
@@ -19,6 +19,8 @@ pollster = { version = "=1.0.3", optional = true }
 bytemuck = { version = "=1.25.2", optional = true }
 
 zune-jpeg = { version = "=0.5.19", default-features = false, features = ["std"], optional = true }
+
+cosmic-text = { version = "=0.19.0", default-features = false, features = ["std", "swash"], optional = true }
 
 [[bin]]
 name = "storyloom-desktop"
