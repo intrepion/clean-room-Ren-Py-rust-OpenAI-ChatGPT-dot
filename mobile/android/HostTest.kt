@@ -17,5 +17,15 @@ fun main(args: Array<String>) {
     check(engine.state(5, input = saved) == choices)
     check(engine.state(6) == initial)
     File(args[0]).writeBytes(saved)
+    val library = File(args[1])
+    val rev = library.inputStream().use { engine.prepareMedia(it) }
+    check(rev.length == 64 && engine.state() == initial)
+    check(engine.activateMedia().contains("Media library"))
+    check(engine.state(1).contains("Second"))
+    val compact = engine.save()
+    check(compact.size < 256)
+    check(engine.state(6).contains("Media library"))
+    check(engine.restoreMedia(compact).contains("Second"))
+    File(args[0] + ".media").writeBytes(compact)
     println("Kotlin JNI host: replay, rollback, rejected choice and checkpoint passed")
 }

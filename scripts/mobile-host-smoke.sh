@@ -3,6 +3,7 @@ set -euo pipefail
 cd "$(dirname "$0")/.."
 cargo build --locked --release -p storyloom-mobile
 mkdir -p target/mobile-host
+python3 scripts/media-fixture.py target/mobile-host/library.slb --tracks 6
 case "$(uname -s)" in
  Linux)
    clang -Wall -Wextra -Werror -shared -fPIC -I"${JAVA_HOME:?}/include" -I"$JAVA_HOME/include/linux" \
@@ -11,16 +12,17 @@ case "$(uname -s)" in
    kotlinc mobile/android/src/main/java/com/intrepion/storyloom/NativeEngine.kt mobile/android/HostTest.kt \
      -include-runtime -d target/mobile-host/kotlin-test.jar
    java --enable-native-access=ALL-UNNAMED -Djava.library.path=target/mobile-host \
-     -jar target/mobile-host/kotlin-test.jar target/mobile-host/kotlin-checkpoint.json
+     -jar target/mobile-host/kotlin-test.jar target/mobile-host/kotlin-checkpoint.json target/mobile-host/library.slb
    swiftc -I crates/storyloom-mobile/include -L target/release -lstoryloom_mobile \
      mobile/ios/StoryEngine.swift mobile/ios/HostTest.swift -o target/mobile-host/swift-test
-   LD_LIBRARY_PATH=target/release target/mobile-host/swift-test target/mobile-host/swift-checkpoint.json
+   LD_LIBRARY_PATH=target/release target/mobile-host/swift-test target/mobile-host/swift-checkpoint.json target/mobile-host/library.slb
    cmp target/mobile-host/{swift,kotlin}-checkpoint.json
+   cmp target/mobile-host/{swift,kotlin}-checkpoint.json.media
    ;;
  Darwin)
    swiftc -I crates/storyloom-mobile/include -L target/release -lstoryloom_mobile \
      mobile/ios/StoryEngine.swift mobile/ios/HostTest.swift -o target/mobile-host/swift-test
-   DYLD_LIBRARY_PATH=target/release target/mobile-host/swift-test target/mobile-host/swift-checkpoint.json
+   DYLD_LIBRARY_PATH=target/release target/mobile-host/swift-test target/mobile-host/swift-checkpoint.json target/mobile-host/library.slb
    ;;
  *) echo 'Unsupported host' >&2; exit 1;;
 esac

@@ -1,4 +1,4 @@
-import type { Asset } from './assets';
+import { assetUrl,type PlayableAsset } from './assets';
 
 const channels = ['music', 'sound', 'voice'] as const;
 export type Channel = typeof channels[number];
@@ -23,7 +23,7 @@ export class StoryAudio {
       el.load();
     }
   }
-  sync(state: string, assets: Asset[], forward: boolean) {
+  sync(state: string, assets: PlayableAsset[], forward: boolean) {
     const ids = state.split('\n');
     const unavailable: string[] = [];
     channels.forEach((channel, i) => {
@@ -34,7 +34,7 @@ export class StoryAudio {
       }
       const asset=assets.find(a=>a.kind==='audio'&&a.id===id);
       if(!asset){this.clear(channel);unavailable.push(id);return;}
-      const src='data:audio/wav;base64,'+asset.data;
+      const src=assetUrl(asset,'audio/wav');
       if(channel==='music'&&el.getAttribute('src')===src&&!el.paused)return;
       this.clear(channel);
       el.loop=channel==='music';el.src=src;el.dataset.asset=id;

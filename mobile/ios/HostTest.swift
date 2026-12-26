@@ -26,6 +26,22 @@ import Foundation
         precondition(restarted == initial)
         let output = URL(fileURLWithPath: CommandLine.arguments[1])
         try saved.write(to: output, options: .atomic)
+        let library = try FileHandle(forReadingFrom: URL(fileURLWithPath: CommandLine.arguments[2]))
+        defer { try? library.close() }
+        let revision = try engine.prepareMedia(library)
+        precondition(revision.count == 64)
+        let beforeActivation = try engine.state()
+        precondition(beforeActivation == initial)
+        let media = try engine.activateMedia()
+        precondition(media.text == "Media library")
+        let second = try engine.state(1)
+        precondition(second.text == "Second")
+        let compact = try engine.save()
+        precondition(compact.count < 256)
+        _ = try engine.state(6)
+        let restored = try engine.restoreMedia(compact)
+        precondition(restored.text == "Second")
+        try compact.write(to: URL(fileURLWithPath: output.path + ".media"), options: .atomic)
         print("Swift host: replay, rollback, rejected choice and checkpoint passed")
     }
 }

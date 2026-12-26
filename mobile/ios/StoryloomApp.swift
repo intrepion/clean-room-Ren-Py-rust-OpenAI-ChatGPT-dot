@@ -2,6 +2,7 @@
 import SwiftUI
 import UniformTypeIdentifiers
 import AVFoundation
+import Darwin
 
 struct CheckpointDocument: FileDocument {
     static var readableContentTypes: [UTType] { [.json] }
@@ -59,7 +60,11 @@ struct CheckpointDocument: FileDocument {
     @Environment(\.scenePhase) private var scenePhase
     private func updateAudio(forward: Bool) {
         guard let stage else { return }
-        do { try audio.sync(stage.audio, assets: assets, forward: forward); audioStatus = "" }
+        do {
+            try refreshAssets(stage)
+            try audio.sync(stage.audio, assets: assets, forward: forward)
+            audioStatus = ""
+        }
         catch { audioStatus = error.localizedDescription }
     }
 
@@ -93,20 +98,92 @@ struct CheckpointDocument: FileDocument {
         guard bytes.count <= 4 * 1024 * 1024 else { throw StoryFailure(message: "File exceeds size limit") }
         return bytes
     }
+    private func refreshAssets(_ next: StoryState) throws {
+        var keys = Set(["background|\(next.background)|"])
+        for sprite in next.sprites { keys.insert("sprite|\(sprite.character)|\(sprite.pose)") }
+        if audioEnabled {
+            for id in [next.audio.music, next.audio.sound, next.audio.voice].compactMap({ $0 }) {
+                keys.insert("audio|\(id)|")
+            }
+        }
+        keys.formIntersection(next.assetKeys)
+        var current = assets.filter { keys.contains($0.key) }
+        for key in keys where current[key] == nil { current[key] = try engine.asset(key) }
+        assets = current
+    }
     private func replace(_ op: UInt32, input: Data = Data()) throws {
-        let next = try engine.state(op, input: input)
-        var images: [String: Data] = [:]
-        for key in next.assetKeys { images[key] = try engine.asset(key) }
+        try showReplacement(engine.state(op, input: input), forward: op == 0 || op == 7)
+    }
+    private func showReplacement(_ next: StoryState, forward: Bool) throws {
         audio.clear()
+        assets = [:]
+        try refreshAssets(next)
         stage = next
-        assets = images
-        animateStage(forward: op == 0 || op == 7)
-        updateAudio(forward: op == 0 || op == 7)
+        animateStage(forward: forward)
+        updateAudio(forward: forward)
+    }
+    private func mediaFile(_ revision: String) throws -> URL {
+        guard revision.utf8.count == 64 && revision.utf8.allSatisfy({ (48...57).contains($0) || (97...102).contains($0) }) else {
+            throw StoryFailure(message: "Invalid media revision")
+        }
+        return URL.documentsDirectory.appendingPathComponent("media-\(revision).slb")
+    }
+    private func checkpointRevision(_ bytes: Data) throws -> String? {
+        let value = try JSONSerialization.jsonObject(with: bytes) as? [String: Any]
+        if value?["format"] as? String == "storyloom-media-checkpoint-v1" {
+            guard let revision = value?["revision"] as? String else { throw StoryFailure(message: "Missing media revision") }
+            return revision
+        }
+        return nil
+    }
+    private func restoreSaved(_ bytes: Data) throws {
+        guard let revision = try checkpointRevision(bytes) else { try replace(5, input: bytes); return }
+        let handle = try FileHandle(forReadingFrom: mediaFile(revision))
+        defer { try? handle.close() }
+        do {
+            let actual = try engine.prepareMedia(handle)
+            guard actual == revision else { throw StoryFailure(message: "Stored media revision mismatch") }
+            try engine.prepareRestore(bytes)
+            try showReplacement(engine.activateMedia(), forward: false)
+        } catch { try? engine.abortMedia(); throw error }
+    }
+    private func importMedia(_ handle: FileHandle) throws {
+        let temp = URL.documentsDirectory.appendingPathComponent("storyloom-import-\(UUID().uuidString).slb")
+        guard FileManager.default.createFile(atPath: temp.path, contents: nil) else { throw StoryFailure(message: "Could not stage media") }
+        defer { try? FileManager.default.removeItem(at: temp) }
+        do {
+            let output = try FileHandle(forWritingTo: temp)
+            let revision: String
+            do {
+                revision = try engine.prepareMedia(handle) { try output.write(contentsOf: $0) }
+                try output.synchronize()
+                try output.close()
+            } catch { try? output.close(); throw error }
+            let destination = try mediaFile(revision)
+            // Same-directory rename is atomic; keep old revisions while their checkpoints may exist.
+            guard rename(temp.path, destination.path) == 0 else { throw StoryFailure(message: "Could not store media library") }
+            try showReplacement(engine.activateMedia(), forward: true)
+        } catch { try? engine.abortMedia(); throw error }
+    }
+    private func importDocument(_ url: URL) throws {
+        let handle = try FileHandle(forReadingFrom: url)
+        defer { try? handle.close() }
+        let header = try handle.read(upToCount: 4) ?? Data()
+        if header == Data("SLB1".utf8) {
+            try handle.seek(toOffset: 0)
+            try importMedia(handle)
+        } else {
+            let bytes = try readBounded(url)
+            if try checkpointRevision(bytes) != nil { try restoreSaved(bytes) }
+            else { do { try replace(5, input: bytes) } catch { try replace(7, input: bytes) } }
+        }
     }
     private func save() throws { try engine.save().write(to: localSave, options: .atomic) }
     private func act(_ op: UInt32, argument: UInt32 = 0) {
         do {
-            stage = try engine.state(op, argument: argument)
+            let next = try engine.state(op, argument: argument)
+            try refreshAssets(next)
+            stage = next
             animateStage(forward: op == 1 || op == 2 || op == 6)
             try save()
             updateAudio(forward: op == 1 || op == 2 || op == 6)
@@ -118,7 +195,7 @@ struct CheckpointDocument: FileDocument {
         loaded = true
         do {
             if FileManager.default.fileExists(atPath: localSave.path) {
-                try replace(5, input: readBounded(localSave))
+                try restoreSaved(readBounded(localSave))
             } else { try replace(0) }
         } catch {
             status = "Saved story could not be opened: \(error.localizedDescription)"
@@ -192,14 +269,12 @@ struct CheckpointDocument: FileDocument {
         }
         .onChange(of: reduceMotion) { _, reduced in if reduced { animateStage(forward: false) } }
         .onDisappear { audio.clear() }
-        .fileImporter(isPresented: $importing, allowedContentTypes: [.json]) { result in
+        .fileImporter(isPresented: $importing, allowedContentTypes: [.json, .data]) { result in
             do {
                 let url = try result.get()
                 let scoped = url.startAccessingSecurityScopedResource()
                 defer { if scoped { url.stopAccessingSecurityScopedResource() } }
-                let bytes = try readBounded(url)
-                // Try native checkpoint first, then project; rejected imports preserve the existing session.
-                do { try replace(5, input: bytes) } catch { try replace(7, input: bytes) }
+                try importDocument(url)
                 try save()
                 status = ""
             } catch { status = error.localizedDescription }

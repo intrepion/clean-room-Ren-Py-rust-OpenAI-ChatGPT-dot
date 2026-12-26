@@ -33,3 +33,17 @@ App-only idle benchmark: `python3 scripts/desktop-idle-smoke.py` (requires an al
 Production expansion audio baseline (Omarchy ARM64): playback-only rodio 0.23.0/CPAL 0.18.2, without codec, capture or dithering features, adds 9 distinct normal dependency-tree entries (158 to 167) and produces a 6,363,760-byte stripped desktop executable (196,616 bytes above the 6,167,144-byte foundation). No audio output/device opens unless the player enables audio and has a mapped cue. Idle software-rendered sample with audio disabled: zero extra frames and zero CPU ticks in each 0.8-second sample; median RSS 122,480 KiB. Browser decoded a local two-second silent PCM test and advanced its media clock; desktop device-independent mixer produced exact +0.5 and -0.5 samples. These are not physical speaker or microphone checks, nor a production audio latency benchmark.
 
 Production expansion final local measurements (Omarchy ARM64, uninstrumented release, Dec 25): CLI 529,304 bytes (source/project validation), desktop 6,363,760 bytes, browser WASM 128,180 bytes. Three serial 10,000 parse/replay/save/load runs: 119.720, 121.173 and 121.223 ms. The original offscreen render hashes remained d2e9c16189f28f12, 1778da5e7a6276e4, d2e9c16189f28f12 after rollback and bdf7c6ce178a9c1f after resize. The standalone test project also has distinct initial/advanced images and exactly restores its initial hash on rollback. Idle software graphics: zero extra redraws and zero process CPU ticks in three 0.8-second samples; median RSS 122,496 KiB. Native test game's archive was 2,837,764 bytes with 143 notice entries; two exact-input exports were byte-identical. Two independent web exports of the same project had identical five-file manifests and file bytes. These are local software-rendered/replay/package results, not physical GPU, audio-device latency or mobile power measurements.
+
+### Media library foundation (Omarchy ARM64, uninstrumented release)
+Reproduce the 17 MiB fixture using `python3 scripts/media-fixture.py target/library.slb`,
+then run `cargo build --locked --release -p storyloom` and
+`target/release/storyloom validate-bundle target/library.slb`. Measure wall
+time and process peak RSS over three independent processes (e.g. Linux
+`/usr/bin/time` or Python `os.wait4`); never mix instrumented coverage builds.
+Initial PCM-only 17,830,324-byte fixture validated in 22.43, 22.18, 21.40 ms
+with peak process RSS 36,912–36,928 KiB. The reusable fixture adds a tiny
+original PNG and explicit audio cue. CLI 529,304 → 594,840 bytes; native
+desktop 6,363,760 → 6,429,296 bytes; unchanged core baseline 10,000 replay
+workflows at 116.80–118.27 ms. The new hash implementation adds eight locked
+packages to the project crate closure, not the pure story core. These are
+local observations, not guaranteed budgets for physical mobile devices.

@@ -1,11 +1,21 @@
 ---
-import { readFileSync, statSync } from 'node:fs';
+import { readFileSync, statSync, openSync, readSync, closeSync } from 'node:fs';
 import { createHash } from 'node:crypto';
 const base = import.meta.env.BASE_URL.replace(/\/?$/, '/');
 const { gamePath, sampleLink = false } = Astro.props;
-if (gamePath && (statSync(gamePath).size > 4 * 1024 * 1024 || !statSync(gamePath).isFile())) throw new Error('Invalid game project file');
-const gameBytes = gamePath ? readFileSync(gamePath) : null;
-const game = gameBytes ? JSON.parse(gameBytes.toString('utf8')) : null;
+const mediaGame=!!gamePath&&gamePath.endsWith('.slb');
+if (gamePath && (statSync(gamePath).size > (mediaGame?256:4)*1024*1024 || !statSync(gamePath).isFile())) throw new Error('Invalid game project file');
+function gameManifest(path:string){
+ const fd=openSync(path,'r');
+ try{
+  const header=Buffer.alloc(8);if(readSync(fd,header)!==8||header.subarray(0,4).toString()!=='SLB1')throw Error('Invalid standalone bundle.');
+  const size=header.readUInt32BE(4);if(!size||size>1024*1024)throw Error('Invalid bundle manifest.');
+  const bytes=Buffer.alloc(size);if(readSync(fd,bytes)!==size)throw Error('Truncated bundle manifest.');return bytes;
+ }finally{closeSync(fd);}
+}
+const gameBytes = gamePath ? mediaGame?gameManifest(gamePath):readFileSync(gamePath) : null;
+const parsedGame = gameBytes ? JSON.parse(gameBytes.toString('utf8')) : null;
+const game=mediaGame?parsedGame.project:parsedGame;
 const gameId = gameBytes ? createHash('sha256').update(gameBytes).digest('hex') : '';
 // Escape "<" before embedding in a raw-text HTML script: authored strings
 // can contain markup, but must never close the script element.
@@ -21,7 +31,7 @@ const gameJson = game ? JSON.stringify(game).replace(/</g, '\\u003c') : '';
 <title>{game ? game.title : "Storyloom — The Glass Lantern"}</title>
 <meta name="description" content="An original offline-first visual novel engine written in Rust." />
 </head>
-<body data-base={base} data-game={gameId}>
+<body data-base={base} data-game={gameId} data-media-revision={mediaGame?gameId:""}>
 {game && <script is:inline type="application/json" id="game-project" set:html={gameJson}></script>}
 <header><a class="brand" href={base}><span class="mark" aria-hidden="true">✦</span> {game ? game.title : "Storyloom"}</a><span class="tag">{game ? "A Storyloom game" : "Independent visual novel engine"}</span><span id="offline" class="status">Loading runtime…</span></header>
 <main>
@@ -95,6 +105,9 @@ const gameJson = game ? JSON.stringify(game).replace(/</g, '\\u003c') : '';
     {!game && <section class="sample-card" aria-label="More samples"><div class="eyebrow">FULL-LENGTH SAMPLE / 02</div><h2>The Winter Signal</h2><p>A 20–30 minute winter railway mystery. Three endings, original illustrations, audio, inventory and a two-part signal puzzle.</p><a class="sample-play" href={base+"samples/winter-signal/"}>Play The Winter Signal →</a><a class="sample-download" href={base+"generated/winter-signal.json"} download="winter-signal.json">Download editable project</a></section>}
     {sampleLink && <p><a href={base}>← Back to Storyloom workbench</a> · <a href={base+"generated/winter-signal.json"} download="winter-signal.json">Download editable project</a></p>}
     <details hidden={!!game}><summary>Edit story script</summary><p class="hint">The draft and the playing story are independent. Resume a saved playthrough without replacing your draft.</p><label for="draft-title">Project title</label><input id="draft-title" type="text" maxlength="120" value="The Glass Lantern" disabled /><label for="file-select">Source file (execution order)</label><select id="file-select" disabled></select><div class="editor-actions"><button id="add-file" disabled>Add file</button><button id="move-earlier" disabled>Move earlier</button><button id="move-later" disabled>Move later</button><button id="remove-file" disabled>Remove file</button></div><label for="file-name">File name</label><div class="editor-actions"><input id="file-name" type="text" maxlength="64" disabled /><button id="rename-file" disabled>Rename</button></div><label for="script">Storyloom source</label><textarea id="script" spellcheck="false" rows="15" disabled></textarea><div class="editor-actions"><button id="run" class="primary" disabled>Run current draft</button><button id="validate-draft" disabled>Validate draft</button><button id="sample" disabled>Restore sample</button><button id="restore-previous-draft" disabled>Restore previous draft</button></div><div class="editor-actions"><button id="export-project" disabled>Export project</button><label class="file-control" for="import-project">Import project<input type="file" id="import-project" accept=".json,application/json" disabled /></label></div><details id="assets-panel"><summary>Image assets</summary><p class="hint">Import PNG backgrounds and sprites, or local PCM WAV music, sounds and voice. They stay in your draft until you run it.</p><label for="asset-kind">Asset type</label><select id="asset-kind" disabled><option value="background">Background</option><option value="sprite">Sprite</option><option value="audio">Audio (PCM WAV)</option></select><label for="asset-id">Background, character or audio ID</label><input id="asset-id" maxlength="64" type="text" placeholder="harbor" disabled /><label for="asset-pose">Sprite pose (leave blank for backgrounds and audio)</label><input id="asset-pose" maxlength="64" type="text" placeholder="neutral" disabled /><label class="file-control" for="asset-file">Import or replace media<input type="file" id="asset-file" accept="image/png,.png" disabled /></label><ul id="asset-list"></ul></details><p id="draft-status" role="status" class="notice">Draft loading…</p><p class="hint">Commands: scene, say, choice, set, when, add, when-num, roll, go, show, hide, transform, transition, play, stop, theme, panel, screen, translate, end. Fields are separated by pipes.</p></details>
+    {mediaGame && <section class="sample-card" aria-label="Offline media library"><h2>Media library</h2><p>Install the original movie, images and audio for this story. The small player is available independently.</p><button id="download-media" disabled>Install media library for offline play</button><p id="media-status" role="status">Media not installed.</p></section>}
+    {!game && <details id="media-library"><summary>Large media libraries</summary><p class="hint">Open a verified .slb library locally. This does not replace your editable draft. The binary library stays on this device and is not uploaded.</p><label class="file-control" for="import-media">Install and play media bundle<input id="import-media" type="file" accept=".slb,application/octet-stream" disabled /></label><div class="editor-actions"><button id="open-media" disabled>Open installed library</button><button id="export-media" disabled>Export current library</button><button id="edit-media" disabled>Copy library to editor</button></div>
+    <details><summary>Build a library from draft</summary><p class="hint">Large media selections are kept in memory until you install the library. Source comes from the current editable draft.</p><label for="library-kind">Media type</label><select id="library-kind"><option value="background">Background PNG</option><option value="sprite">Sprite PNG</option><option value="audio">PCM WAV</option></select><label for="library-id">Asset ID</label><input id="library-id" maxlength="64" /><label for="library-pose">Sprite pose</label><input id="library-pose" maxlength="64" /><label class="file-control" for="library-file">Add large asset<input id="library-file" type="file" accept=".png,.wav" disabled /></label><ul id="library-assets"></ul><button id="build-media" disabled>Build, install and play library</button></details><p id="media-status" role="status" class="notice">No library opened.</p></details>}
     <details><summary>Reading preferences</summary><label for="story-language">Story language</label><select id="story-language" disabled><option value="default">Original</option></select><label for="text-speed">Text speed</label><select id="text-speed" disabled><option value="instant">Instant</option><option value="readable">Readable</option><option value="slow">Slow</option></select><p class="hint">Continue reveals the full current line before advancing. Reduced-motion preference always reveals text immediately.</p></details><details hidden={!!game}><summary>Inspect playing story</summary><h2 class="eyebrow">Speakers</h2><ul id="inspect-speakers"></ul><h2 class="eyebrow">Background identifiers</h2><ul id="inspect-backgrounds"></ul><h2 class="eyebrow">Current variables</h2><ul id="inspect-variables"></ul></details><p class="hint">Keyboard: Enter or Space advances dialogue. Number keys select choices. Back restores the previous interaction.</p>
     <a href="https://github.com/intrepion/clean-room-Ren-Py-rust-OpenAI-ChatGPT-dot">Source &amp; documentation ↗</a>
   </aside>
@@ -119,11 +132,13 @@ const gameJson = game ? JSON.stringify(game).replace(/</g, '\\u003c') : '';
 </style>
 <script>
 import { StoryAudio, type Channel } from "../lib/audio";
-import { ASSET_LIMIT, AUDIO_LIMIT, assetKey, encodeBytes, readAssets, setImage, verifyAssets, type Asset } from "../lib/assets";
+import { ASSET_LIMIT, AUDIO_LIMIT, assetKey, encodeBytes, readAssets, decodePng, decodeWave, releaseMedia, setImage, verifyAssets, type Asset, type PlayableAsset } from "../lib/assets";
+import { createMediaBundle,fetchMedia,parseMediaBundle,installMedia,openInstalledMedia,readMediaCheckpoint,type LibraryDraftAsset,type MediaBundle } from "../lib/media";
 const $ = (id: string) => document.getElementById(id)!;
 const base = document.body.dataset.base!;
 const gameId=document.body.dataset.game||"";
 const standalone=gameId.length>0;
+const mediaRevision=document.body.dataset.mediaRevision||"";
 const status = $('offline');
 const notice = $('notice');
 const channelNames=['music','sound','voice'] as const;
@@ -149,7 +164,9 @@ const assetFile=$('asset-file') as HTMLInputElement;
 const assetKind=$('asset-kind') as HTMLSelectElement;
 const assetId=$('asset-id') as HTMLInputElement;
 const assetPose=$('asset-pose') as HTMLInputElement;
-let draftAssets:Asset[] = [], activeAssets:Asset[] = [];
+let draftAssets:Asset[] = [], activeAssets:PlayableAsset[] = [];
+let activeMedia:MediaBundle|null=null;
+let libraryDraft:LibraryDraftAsset[]=[];
 const draftKey = 'storyloom-v1-draft';
 const draftBackupKey = 'storyloom-v1-draft-backup';
 let previousDraft:Project|null=null;
@@ -278,7 +295,26 @@ function updateInspector(){
 }
 function perform(work:()=>void){try{work();}catch(e){notice.textContent=String(e);}}
 function act(op:number,arg=0){if(op===1&&finishTyping())return;perform(()=>{render(call(op,arg),op===1||op===2||op===6);notice.textContent='';});}
-function activate(source:string,assets:Asset[]=[]){const view=call(0,0,source);active=source;activeAssets=assets.map(a=>({...a}));render(view,true);}
+function replacePlaying(source:string,assets:PlayableAsset[],bundle:MediaBundle|null,view:string,forward=false){
+ releaseMedia(activeAssets);active=source;activeAssets=assets;activeMedia=bundle;
+ const exportMedia=$('export-media') as HTMLButtonElement|null;
+ if(exportMedia)exportMedia.disabled=!bundle;
+ const editMedia=$('edit-media') as HTMLButtonElement|null;if(editMedia)editMedia.disabled=!bundle;
+ const mediaStatus=$('media-status');if(mediaStatus)mediaStatus.textContent=bundle?'Verified library opened · '+bundle.assets.length+' assets · '+bundle.revision.slice(0,12):'No library opened.';
+ render(view,forward);
+}
+function activate(source:string,assets:Asset[]=[]){const view=call(0,0,source);replacePlaying(source,assets.map(a=>({...a})),null,view,true);}
+function mediaProject(bundle:MediaBundle){return readProject(bundle.project);}
+function activateMedia(bundle:MediaBundle,save?:string){
+ const data=mediaProject(bundle),source=combinedSource(data.files);
+ const view=save===undefined?call(0,0,source):call(9,0,source+'\0'+save);
+ replacePlaying(source,bundle.assets,bundle,view,save===undefined);
+}
+function currentCheckpoint(){
+ return (activeMedia||mediaRevision)?{format:'storyloom-media-checkpoint-v1',revision:activeMedia?.revision||mediaRevision,save:call(4)}:{format:checkpointFormat,source:active,save:call(4),assets:activeAssets};
+}
+function isMediaCheckpoint(value:unknown){return !!value&&typeof value==='object'&&'format' in value&&value.format==='storyloom-media-checkpoint-v1';}
+
 function project():Project{return {format:projectFormat,title:draftTitle.value,files:draftFiles.map(f=>({...f})),activeFile,assets:draftAssets.map(a=>({...a}))};}
 function validFileName(name:string){return /^[A-Za-z0-9][A-Za-z0-9_.-]{0,58}\.loom$/.test(name);}
 function combinedSource(files:StoryFile[]){return files.map(f=>f.source).join('\n');}
@@ -357,7 +393,7 @@ function restorePreviousDraft(){
  replaceDraft(previousDraft,'Previous draft restored; playthrough unchanged.');
 }
 function draftAction(work:()=>void){if(standalone)return;try{work();}catch(e){draftStatus.textContent=diagnostic(e,draftFiles);}}
-function download(name:string,data:Project|Checkpoint){
+function download(name:string,data:unknown){
  const url=URL.createObjectURL(new Blob([JSON.stringify(data,null,2)+'\n'],{type:'application/json'}));
  const a=document.createElement('a');a.href=url;a.download=name;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1000);
 }
@@ -367,7 +403,7 @@ async function readFile(input:HTMLInputElement):Promise<unknown>{
  try{return JSON.parse(new TextDecoder('utf-8',{fatal:true}).decode(await file.arrayBuffer()));}catch{throw new Error('Invalid JSON file.');}
 }
 function resume(data:Checkpoint){
- const view=call(9,0,data.source+'\0'+data.save);active=data.source;activeAssets=data.assets.map(a=>({...a}));render(view);
+ const view=call(9,0,data.source+'\0'+data.save);replacePlaying(data.source,data.assets.map(a=>({...a})),null,view);
 }
 const saveKey='storyloom-v1-save'+(standalone?'-'+gameId:'');
 async function init(){
@@ -380,13 +416,17 @@ async function init(){
  if(standalone){
   const data=readProject(JSON.parse($('game-project').textContent||''));
   await verifyAssets(data.assets);activate(combinedSource(data.files),data.assets);
+  if(mediaRevision){
+   try{activateMedia(await openInstalledMedia(base,mediaRevision));$('media-status').textContent='Verified offline library installed.';}catch{$('media-status').textContent='Media not installed.';}
+   ($('download-media') as HTMLButtonElement).disabled=false;
+  }
   for(const id of ['save','load','restart','export-checkpoint'])($(id) as HTMLButtonElement).disabled=false;
   checkpointFile.disabled=false;
  }else{
  activate(sample);setDraft(sampleProject());
  try{const raw=localStorage.getItem(draftKey);if(raw){const data=readProject(JSON.parse(raw));await verifyAssets(data.assets);setDraft(data);}draftStatus.textContent='Draft ready.';}catch{draftStatus.textContent='Stored draft could not be opened; export any edits before leaving.';}
  try{const raw=localStorage.getItem(draftBackupKey);if(raw){const saved=readProject(JSON.parse(raw));await verifyAssets(saved.assets);previousDraft=saved;($('restore-previous-draft') as HTMLButtonElement).disabled=false;}}catch{}
- buttons.slice(2).forEach(b=>b.disabled=false);[script,draftTitle,projectFile,checkpointFile,fileSelect,fileName,assetKind,assetId,assetPose,assetFile].forEach(x=>x.disabled=false);displayFiles();
+ buttons.slice(2).forEach(b=>b.disabled=false);[ $('import-media'), $('open-media'), $('library-file'), $('build-media') ].forEach(el=>(el as HTMLInputElement|HTMLButtonElement).disabled=false);[script,draftTitle,projectFile,checkpointFile,fileSelect,fileName,assetKind,assetId,assetPose,assetFile].forEach(x=>x.disabled=false);displayFiles();
  }
  status.textContent='Local runtime ready';
  if('serviceWorker' in navigator){try{await navigator.serviceWorker.register(base+'sw.js',{scope:base});await navigator.serviceWorker.ready;status.textContent='Offline ready';}catch{status.textContent='Local runtime ready';}}
@@ -394,8 +434,21 @@ async function init(){
 speedSelect.addEventListener('change',()=>{finishTyping();try{localStorage.setItem(speedKey,speedSelect.value);}catch{notice.textContent='Reading preference could not be saved.';}});
 historyPanel.addEventListener('toggle',()=>{if(runtime&&historyPanel.open)perform(updateHistory);});
 next.addEventListener('click',()=>act(1));back.addEventListener('click',()=>act(3));$('restart').addEventListener('click',()=>act(6));
-$('save').addEventListener('click',()=>perform(()=>{localStorage.setItem(saveKey,JSON.stringify({format:checkpointFormat,source:active,save:call(4),assets:activeAssets}));notice.textContent='Saved playthrough on this device.';}));
-$('load').addEventListener('click',async()=>{try{const raw=localStorage.getItem(saveKey);if(!raw)throw new Error('No saved story yet.');const data=readCheckpoint(JSON.parse(raw));await verifyAssets(data.assets);if(standalone&&(data.source!==active||JSON.stringify(data.assets)!==JSON.stringify(activeAssets)))throw new Error('Checkpoint does not match exported game revision or assets.');resume(data);notice.textContent=standalone?'Saved playthrough restored.':'Saved playthrough restored; draft unchanged.';}catch(e){notice.textContent=String(e);}});
+$('save').addEventListener('click',()=>perform(()=>{localStorage.setItem(saveKey,JSON.stringify(currentCheckpoint()));notice.textContent='Saved playthrough on this device.';}));
+$('load').addEventListener('click',async()=>{try{
+ const raw=localStorage.getItem(saveKey);if(!raw)throw new Error('No saved story yet.');const value=JSON.parse(raw);
+ if(isMediaCheckpoint(value)){
+  const cp=readMediaCheckpoint(value);
+  if(standalone&&mediaRevision!==cp.revision)throw Error('Checkpoint does not match exported game revision or assets.');
+  if(standalone&&!activeMedia){render(call(5,0,cp.save));}
+  else{const bundle=await openInstalledMedia(base,cp.revision);activateMedia(bundle,cp.save);}
+ }else{
+  const data=readCheckpoint(value);await verifyAssets(data.assets);
+  if(standalone&&(data.source!==active||JSON.stringify(data.assets)!==JSON.stringify(activeAssets)))throw new Error('Checkpoint does not match exported game revision or assets.');
+  resume(data);
+ }
+ notice.textContent=standalone?'Saved playthrough restored.':'Saved playthrough restored; draft unchanged.';
+}catch(e){notice.textContent=String(e);}});
 script.addEventListener('input',()=>{currentFile().source=script.value;draftPersist();});draftTitle.addEventListener('input',()=>draftPersist());
 fileSelect.addEventListener('change',()=>{activeFile=fileSelect.value;displayFiles();draftPersist();});
 $('add-file').addEventListener('click',()=>draftAction(()=>{if(draftFiles.length>=PROJECT_FILE_COUNT)throw new Error('Project file limit reached.');let i=2;while(draftFiles.some(f=>f.name.toLowerCase()==='scene-'+i+'.loom'))i++;activeFile='scene-'+i+'.loom';draftFiles.push({name:activeFile,source:''});displayFiles();draftPersist();}));
@@ -408,8 +461,71 @@ $('sample').addEventListener('click',()=>perform(()=>{if(standalone)return;repla
 $('restore-previous-draft').addEventListener('click',()=>draftAction(restorePreviousDraft));
 $('export-project').addEventListener('click',()=>draftAction(()=>{download('storyloom-project.json',readProject(project()));draftStatus.textContent='Project exported.';}));
 projectFile.addEventListener('change',async()=>{if(standalone)return;try{const parsed=readProject(await readFile(projectFile));await verifyAssets(parsed.assets);replaceDraft(parsed,'Project imported; current playthrough unchanged.');}catch(e){draftStatus.textContent=String(e);}});
-$('export-checkpoint').addEventListener('click',()=>perform(()=>{download('storyloom-checkpoint.json',{format:checkpointFormat,source:active,save:call(4),assets:activeAssets});notice.textContent='Checkpoint exported.';}));
-checkpointFile.addEventListener('change',async()=>{try{const data=readCheckpoint(await readFile(checkpointFile),true);if(data.source!==active||JSON.stringify(data.assets)!==JSON.stringify(activeAssets))throw new Error('Checkpoint does not match current story revision or assets.');render(call(5,0,data.save));notice.textContent='Checkpoint imported; draft unchanged.';}catch(e){notice.textContent=String(e);}});
+$('export-checkpoint').addEventListener('click',()=>perform(()=>{download('storyloom-checkpoint.json',currentCheckpoint());notice.textContent='Checkpoint exported.';}));
+checkpointFile.addEventListener('change',async()=>{try{
+ const value=await readFile(checkpointFile);
+ if(isMediaCheckpoint(value)){
+  const cp=readMediaCheckpoint(value);
+  if((activeMedia?.revision||mediaRevision)!==cp.revision)throw Error('Checkpoint does not match current media revision.');
+  render(call(5,0,cp.save));
+ }else{
+  const data=readCheckpoint(value,true);
+  if(activeMedia||mediaRevision||data.source!==active||JSON.stringify(data.assets)!==JSON.stringify(activeAssets))throw Error('Checkpoint does not match current story revision or assets.');
+  render(call(5,0,data.save));
+ }
+ notice.textContent='Checkpoint imported; draft unchanged.';
+}catch(e){notice.textContent=String(e);}});
+$('download-media')?.addEventListener('click',async()=>{
+ const button=$('download-media') as HTMLButtonElement;button.disabled=true;
+ try{
+  $('media-status').textContent='Verifying media download…';const bundle=await fetchMedia(base+'generated/game.slb');
+  if(bundle.revision!==mediaRevision)throw Error('Media revision mismatch.');
+  const source=combinedSource(mediaProject(bundle).files);if(source!==active)throw Error('Media source mismatch.');
+  await installMedia(base,bundle);activateMedia(bundle,call(4));$('media-status').textContent='Verified offline library installed.';
+ }catch(e){$('media-status').textContent='Media not installed: '+String(e);}
+ finally{button.disabled=false;}
+});
+const mediaInput=$('import-media') as HTMLInputElement|null;
+mediaInput?.addEventListener('change',async()=>{
+ const file=mediaInput.files?.[0];mediaInput.value='';if(!file)return;
+ const status=$('media-status');mediaInput.disabled=true;($('open-media') as HTMLButtonElement).disabled=true;status.textContent='Verifying library…';
+ try{
+  const bundle=await parseMediaBundle(file);call(8,0,combinedSource(mediaProject(bundle).files));
+  await installMedia(base,bundle);activateMedia(bundle);
+  status.textContent='Verified offline library installed · '+bundle.assets.length+' assets · '+bundle.revision.slice(0,12);
+ }catch(e){status.textContent='Library not opened: '+String(e);}
+ finally{mediaInput.disabled=false;($('open-media') as HTMLButtonElement).disabled=false;}
+});
+$('open-media')?.addEventListener('click',async()=>{try{activateMedia(await openInstalledMedia(base));}catch(e){$('media-status').textContent=String(e);}});
+$('export-media')?.addEventListener('click',()=>{if(!activeMedia)return;const url=URL.createObjectURL(activeMedia.file),a=document.createElement('a');a.href=url;a.download='storyloom-library.slb';document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1000);});
+function showLibraryDraft(){
+ const list=$('library-assets');list.replaceChildren(...libraryDraft.map(a=>{
+  const item=document.createElement('li'),remove=document.createElement('button');item.textContent=assetKey(a)+' · '+a.blob.size+' bytes ';remove.type='button';remove.textContent='Remove';
+  remove.addEventListener('click',()=>{libraryDraft=libraryDraft.filter(x=>x!==a);showLibraryDraft();});item.append(remove);return item;
+ }));
+}
+$('edit-media')?.addEventListener('click',()=>{if(!activeMedia)return;try{
+ replaceDraft(mediaProject(activeMedia),'Library source copied to draft.');libraryDraft=activeMedia.assets.map(a=>({...a}));showLibraryDraft();$('media-status').textContent='Library source and binary assets ready to edit.';
+}catch(e){$('media-status').textContent=String(e);}});
+const libraryFile=$('library-file') as HTMLInputElement|null;
+libraryFile?.addEventListener('change',()=>{
+ const file=libraryFile.files?.[0];libraryFile.value='';if(!file)return;
+ const kind=($('library-kind') as HTMLSelectElement).value as Asset['kind'],id=($('library-id') as HTMLInputElement).value.trim(),pose=kind==='sprite'?($('library-pose') as HTMLInputElement).value.trim():'';
+ if(!/^[A-Za-z0-9_-]{1,64}$/.test(id)||(kind==='sprite'&&!/^[A-Za-z0-9_-]{1,64}$/.test(pose))||!file.size||file.size>64*1024*1024){$('media-status').textContent='Invalid asset identifier or size.';return;}
+ const item={kind,id,pose,blob:file};libraryDraft=[...libraryDraft.filter(a=>a.kind!==kind||a.id!==id||a.pose!==pose),item];showLibraryDraft();$('media-status').textContent='Asset staged; install to save the library.';
+});
+$('build-media')?.addEventListener('click',async()=>{
+ const button=$('build-media') as HTMLButtonElement;button.disabled=true;
+ try{
+  const draft=readProject(project());call(8,0,combinedSource(draft.files));
+  const entries=new Map<string,LibraryDraftAsset>();
+  for(const a of draft.assets)entries.set(assetKey(a),{...a,blob:new Blob([new Uint8Array(a.kind==='audio'?decodeWave(a.data):decodePng(a.data))])});
+  for(const a of libraryDraft)entries.set(a.kind+'|'+a.id+'|'+a.pose,a);
+  const bundle=await createMediaBundle({format:'storyloom-project-v2',title:draft.title,files:draft.files,activeFile:draft.activeFile},[...entries.values()]);
+  await installMedia(base,bundle);activateMedia(bundle);$('media-status').textContent='Verified offline library installed · '+bundle.assets.length+' assets · '+bundle.revision.slice(0,12);
+ }catch(e){$('media-status').textContent='Library not built: '+String(e);}
+ finally{button.disabled=false;}
+});
 assetKind.addEventListener('change',()=>{assetFile.accept=assetKind.value==='audio'?'audio/wav,.wav':'image/png,.png';});
 assetFile.addEventListener('change',async()=>{if(standalone)return;const file=assetFile.files?.[0];assetFile.value='';if(!file)return;try{
  const kind=assetKind.value as Asset['kind'],id=assetId.value.trim(),pose=kind==='sprite'?assetPose.value.trim():'';

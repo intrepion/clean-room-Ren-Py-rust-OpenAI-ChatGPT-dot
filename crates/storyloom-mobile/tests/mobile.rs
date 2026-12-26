@@ -211,3 +211,125 @@ fn mobile_localization_is_presentation_only() {
     assert_eq!(scene(&mut session, 1, 0, &[])["choices"][0], "Jugar");
     assert_eq!(scene(&mut session, 6, 0, &[])["locale"], "es");
 }
+
+#[test]
+fn media_import_is_chunked_transactional_and_checkpoint_is_small() {
+    use serde_json::json;
+    // The previous version relied on a 4 MiB FFI message cap; exercise a
+    // >4 MiB valid bundle made from original silent PCM blobs.
+    fn digest(bytes: &[u8]) -> String {
+        use sha2::{Digest, Sha256};
+        Sha256::digest(bytes)
+            .iter()
+            .map(|b| format!("{b:02x}"))
+            .collect()
+    }
+    let mut wave = Vec::new();
+    let n = 5 * 1024 * 1024u32;
+    wave.extend(b"RIFF");
+    wave.extend((n + 36).to_le_bytes());
+    wave.extend(b"WAVEfmt ");
+    wave.extend(16_u32.to_le_bytes());
+    wave.extend(1_u16.to_le_bytes());
+    wave.extend(1_u16.to_le_bytes());
+    wave.extend(22050_u32.to_le_bytes());
+    wave.extend(44100_u32.to_le_bytes());
+    wave.extend(2_u16.to_le_bytes());
+    wave.extend(16_u16.to_le_bytes());
+    wave.extend(b"data");
+    wave.extend(n.to_le_bytes());
+    wave.resize(n as usize + 44, 0);
+    let hash = digest(&wave);
+    let m=json!({"format":"storyloom-media-v1","project":{"format":"storyloom-project-v2","title":"Library","activeFile":"s.loom","files":[{"name":"s.loom","source":"scene start|room\nsay A|Media\nsay A|Second\nend"}]},"blobs":[{"sha256":hash,"size":wave.len()}],"assets":[{"kind":"audio","id":"silence","pose":"","sha256":hash}]}).to_string();
+    let mut bundle = b"SLB1".to_vec();
+    bundle.extend((m.len() as u32).to_be_bytes());
+    bundle.extend(m.as_bytes());
+    bundle.extend(wave);
+    assert!(bundle.len() > storyloom_project::FILE_LIMIT);
+    let mut s = Session::default();
+    let demo = scene(&mut s, 0, 0, &[]);
+    let dummy = serde_json::json!({"format":"storyloom-media-checkpoint-v1","revision":"0".repeat(64),"save":"SL1:0123456789abcdef:"});
+    assert!(s.execute(16, 0, dummy.to_string().as_bytes()).is_err());
+    for op in [12, 13, 14, 16] {
+        assert!(s.execute(op, 0, &[]).is_err());
+    }
+    assert_eq!(s.execute(11, 0, &[]).unwrap(), b"");
+    assert!(s.execute(12, 0, &[]).is_err());
+    s.execute(12, 0, b"bad").unwrap();
+    assert!(s.execute(13, 0, &[]).is_err());
+    assert_eq!(scene(&mut s, 9, 0, &[]), demo);
+    s.execute(11, 0, &[]).unwrap();
+    for chunk in bundle.chunks(1024 * 1024) {
+        s.execute(12, 0, chunk).unwrap();
+    }
+    let rev = s.execute(13, 0, &[]).unwrap();
+    assert_eq!(rev, digest(m.as_bytes()).as_bytes());
+    assert_eq!(scene(&mut s, 9, 0, &[]), demo);
+    s.execute(15, 0, &[]).unwrap();
+    assert!(s.execute(14, 0, &[]).is_err());
+    let stage = |s: &mut Session| {
+        s.execute(11, 0, &[]).unwrap();
+        for chunk in bundle.chunks(1024 * 1024) {
+            s.execute(12, 0, chunk).unwrap();
+        }
+        s.execute(13, 0, &[]).unwrap();
+    };
+    stage(&mut s);
+    assert_eq!(scene(&mut s, 14, 0, &[])["text"], "Media");
+    assert_eq!(scene(&mut s, 1, 0, &[])["text"], "Second");
+    let saved = s.execute(4, 0, &[]).unwrap();
+    assert!(saved.len() < 256);
+    let mut reopened = Session::default();
+    assert!(reopened.execute(16, 0, &saved).is_err());
+    assert!(reopened.execute(17, 0, &saved).is_err());
+    stage(&mut reopened);
+    assert!(reopened.execute(17, 0, b"{}").is_err());
+    let mut mismatch: Value = serde_json::from_slice(&saved).unwrap();
+    mismatch["revision"] = json!("0".repeat(64));
+    assert!(
+        reopened
+            .execute(17, 0, mismatch.to_string().as_bytes())
+            .is_err()
+    );
+    mismatch = serde_json::from_slice(&saved).unwrap();
+    mismatch["save"] = json!("SL1:0123456789abcdef:");
+    assert!(
+        reopened
+            .execute(17, 0, mismatch.to_string().as_bytes())
+            .is_err()
+    );
+    reopened.execute(17, 0, &saved).unwrap();
+    assert_eq!(scene(&mut reopened, 14, 0, &[])["text"], "Second");
+    assert_eq!(scene(&mut reopened, 16, 0, &saved)["text"], "Second");
+    assert_eq!(reopened.execute(4, 0, &[]).unwrap(), saved);
+    assert!(reopened.execute(16, 0, b"{}").is_err());
+    let mut wrong: Value = serde_json::from_slice(&saved).unwrap();
+    wrong["revision"] = json!("0".repeat(64));
+    assert!(
+        reopened
+            .execute(16, 0, wrong.to_string().as_bytes())
+            .is_err()
+    );
+    wrong = serde_json::from_slice(&saved).unwrap();
+    wrong["save"] = json!("SL1:0123456789abcdef:");
+    assert!(
+        reopened
+            .execute(16, 0, wrong.to_string().as_bytes())
+            .is_err()
+    );
+    assert_eq!(reopened.execute(4, 0, &[]).unwrap(), saved);
+}
+
+#[test]
+fn media_chunk_cap_rejects_without_touching_active_session() {
+    let mut s = Session::default();
+    let initial = scene(&mut s, 0, 0, &[]);
+    s.execute(11, 0, &[]).unwrap();
+    let chunk = vec![0; storyloom_project::FILE_LIMIT];
+    for _ in 0..storyloom_project::BUNDLE_LIMIT / storyloom_project::FILE_LIMIT {
+        s.execute(12, 0, &chunk).unwrap();
+    }
+    assert!(s.execute(12, 0, &[1]).is_err());
+    s.execute(15, 0, &[]).unwrap();
+    assert_eq!(scene(&mut s, 9, 0, &[]), initial);
+}

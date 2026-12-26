@@ -2,11 +2,14 @@
 use serde_json::json;
 use std::cell::RefCell;
 use storyloom_core::{Action, Engine, Story, View};
-use storyloom_project::{Asset, Checkpoint, FILE_LIMIT, Project};
+use storyloom_project::{
+    Asset, BUNDLE_LIMIT, Checkpoint, FILE_LIMIT, MediaBundle, MediaCheckpoint, Project,
+};
 
 pub const DEMO: &str = include_str!("../../../examples/glass-lantern-stage.loom");
 
 struct Loaded {
+    revision: Option<String>,
     source: String,
     engine: Engine,
     assets: Vec<Asset>,
@@ -20,6 +23,7 @@ impl Loaded {
         }
         .map_err(|err| err.to_string())?;
         Ok(Self {
+            revision: None,
             source,
             engine,
             assets,
@@ -57,6 +61,8 @@ impl Loaded {
 #[derive(Default)]
 pub struct Session {
     loaded: Option<Loaded>,
+    pending_bytes: Option<Vec<u8>>,
+    pending: Option<Loaded>,
 }
 impl Session {
     fn loaded(&mut self) -> Result<&mut Loaded, String> {
@@ -86,6 +92,11 @@ impl Session {
                 .map_err(|e| e.to_string())?,
             4 => {
                 let l = self.loaded()?;
+                if let Some(revision) = &l.revision {
+                    return Ok(MediaCheckpoint::for_revision(revision, &l.engine.save())?
+                        .json()
+                        .into_bytes());
+                }
                 return Ok(Checkpoint {
                     source: l.source.clone(),
                     save: l.engine.save(),
@@ -123,6 +134,62 @@ impl Session {
                 .engine
                 .set_locale(utf8()?)
                 .map_err(|e| e.to_string())?,
+            // Chunked media import, prepared independently of the visible playthrough.
+            11 => {
+                self.pending = None;
+                self.pending_bytes = Some(Vec::new());
+                return Ok(Vec::new());
+            }
+            12 => {
+                let staged = self
+                    .pending_bytes
+                    .as_mut()
+                    .ok_or("no pending media import")?;
+                if input.is_empty() || staged.len() + input.len() > BUNDLE_LIMIT {
+                    return Err("invalid media chunk or bundle exceeds size limit".into());
+                }
+                staged.extend_from_slice(input);
+                return Ok(Vec::new());
+            }
+            13 => {
+                let raw = self.pending_bytes.take().ok_or("no pending media import")?;
+                let bundle = MediaBundle::parse(&raw)?;
+                let revision = bundle.revision().to_owned();
+                let p = bundle.into_project();
+                let mut next = Loaded::new(p.source, p.assets, None)?;
+                next.revision = Some(revision.clone());
+                self.pending = Some(next);
+                return Ok(revision.into_bytes());
+            }
+            14 => self.loaded = Some(self.pending.take().ok_or("no verified media import")?),
+            15 => {
+                self.pending_bytes = None;
+                self.pending = None;
+                return Ok(Vec::new());
+            }
+            16 => {
+                let checkpoint = MediaCheckpoint::parse(utf8()?)?;
+                let l = self.loaded()?;
+                let revision = l
+                    .revision
+                    .as_deref()
+                    .ok_or("load the matching media bundle first")?;
+                l.engine
+                    .restore(checkpoint.save_for(revision)?)
+                    .map_err(|e| e.to_string())?;
+            }
+            17 => {
+                let checkpoint = MediaCheckpoint::parse(utf8()?)?;
+                let next = self.pending.as_mut().ok_or("no verified media import")?;
+                let revision = next
+                    .revision
+                    .as_deref()
+                    .expect("verified media has revision");
+                next.engine
+                    .restore(checkpoint.save_for(revision)?)
+                    .map_err(|e| e.to_string())?;
+                return Ok(Vec::new());
+            }
             _ => return Err("unknown operation".into()),
         }
         Ok(self.loaded()?.snapshot())
