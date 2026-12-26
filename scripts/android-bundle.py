@@ -68,7 +68,7 @@ def check_game(archive, prefix, prepared):
     name=meta["game"]
     if name not in ("game.json","game.slb"):raise ValueError("invalid packaged game name")
     with zipfile.ZipFile(archive) as z:
-        assert json.loads(z.read(prefix+"assets/game-info.json"))==meta
+        if json.loads(z.read(prefix+"assets/game-info.json"))!=meta:raise ValueError("packaged metadata mismatch")
         with z.open(prefix+"assets/"+name) as stream:
             if hashlib.file_digest(stream,"sha256").hexdigest()!=meta["sha256"]:raise ValueError("packaged game digest mismatch")
         for abi in ("arm64-v8a","x86_64"):
@@ -112,7 +112,37 @@ def build(prepared,out,platform_jar,tools,zipalign):
             with z.open("universal.apk") as member:shutil.copyfileobj(member,stream)
         run(zipalign,"-c","-P","16","4",apk)
         check_game(apk,"",prepared)
-        print("Verified unsigned AAB + universal APK: ",aab.stat().st_size,"bytes",digest(aab))
+        # Exercise the ABI-specific delivery path as well as the universal QA APK.
+        spec=work/"arm64-device.json"
+        spec.write_text(json.dumps({"supportedAbis":["arm64-v8a"],"supportedLocales":["en"],"screenDensity":440,"sdkVersion":37}))
+        arm64=work/"arm64.apks"
+        run("java","-jar",bundletool,"build-apks","--bundle="+str(aab),"--output="+str(arm64),"--device-spec="+str(spec),
+            "--ks="+str(out/"debug.keystore"),"--ks-pass=pass:android","--ks-key-alias=storyloom","--key-pass=pass:android")
+        native_seen=0;game_seen=0;meta_seen=0
+        with zipfile.ZipFile(arm64) as splits:
+            for i,entry in enumerate(sorted(splits.namelist())):
+                if not entry.endswith(".apk"):continue
+                split=work/f"split-{i}.apk"
+                with splits.open(entry) as member,split.open("wb") as stream:shutil.copyfileobj(member,stream)
+                run(zipalign,"-c","-P","16","4",split)
+                with zipfile.ZipFile(split) as z:
+                    entries=set(z.namelist())
+                    if "lib/x86_64/libstoryloom_jni.so" in entries:raise ValueError("x86 library in arm64-targeted APK")
+                    native="lib/arm64-v8a/libstoryloom_jni.so"
+                    if native in entries:
+                        native_seen+=1
+                        with z.open(native) as stream:
+                            if hashlib.file_digest(stream,"sha256").hexdigest()!=digest(out/native):raise ValueError("delivered arm64 library differs")
+                    game="assets/"+meta["game"]
+                    if game in entries:
+                        game_seen+=1
+                        with z.open(game) as stream:
+                            if hashlib.file_digest(stream,"sha256").hexdigest()!=meta["sha256"]:raise ValueError("delivered game differs")
+                    if "assets/game-info.json" in entries:
+                        meta_seen+=1
+                        if json.loads(z.read("assets/game-info.json"))!=meta:raise ValueError("delivered game metadata differs")
+        if (native_seen,game_seen,meta_seen)!=(1,1,1):raise ValueError("arm64 targeted delivery missing or duplicated game/native resources")
+        print("Verified unsigned AAB + universal and arm64-targeted development APKs: ",aab.stat().st_size,"bytes",digest(aab))
 
 if __name__=="__main__":
     parser=argparse.ArgumentParser(description=__doc__)
