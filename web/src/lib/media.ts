@@ -1,9 +1,11 @@
 // SLB1: bounded, pathless, content-addressed source/media bundles.
 import type { Asset } from './assets';
+import {parseVideo,videoIndices} from './video';
 export const BUNDLE_LIMIT=256*1024*1024;
 const MANIFEST_LIMIT=1024*1024,BLOB_LIMIT=64*1024*1024,ENTRY_LIMIT=4096;
-export type LibraryAsset=Pick<Asset,'kind'|'id'|'pose'>&{sha256:string;blob:Blob};
+export type LibraryAsset=Pick<Asset,'id'|'pose'>&{kind:Asset['kind']|'video';sha256:string;blob:Blob};
 export type MediaBundle={revision:string;project:unknown;assets:LibraryAsset[];file:Blob};
+const mime=(kind:LibraryAsset['kind'])=>kind==='video'?'video/x-msvideo':kind==='audio'?'audio/wav':'image/png';
 const validId=(v:unknown):v is string=>typeof v==='string'&&/^[A-Za-z0-9_-]{1,64}$/.test(v);
 const validHash=(v:unknown):v is string=>typeof v==='string'&&/^[a-f0-9]{64}$/.test(v);
 const readList=(v:unknown):unknown[]=>{if(!Array.isArray(v)||v.length>ENTRY_LIMIT)throw Error('Invalid manifest list.');return v;};
@@ -12,7 +14,8 @@ export async function sha256(bytes:ArrayBuffer):Promise<string>{
  return Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',bytes)),b=>b.toString(16).padStart(2,'0')).join('');
 }
 function tag(bytes:Uint8Array,a:number,b:number){return String.fromCharCode(...bytes.subarray(a,b));}
-function verifyHeader(data:ArrayBuffer,kind:LibraryAsset['kind']) {
+function verifyHeader(data:ArrayBuffer,kind:LibraryAsset['kind'],blob?:Blob) {
+ if(kind==='video'){const index=parseVideo(data);if(blob)videoIndices.set(blob,index);return;}
  const b=new Uint8Array(data),v=new DataView(data);
  if(kind==='audio'){
   if(b.length<44||tag(b,0,4)!=='RIFF'||tag(b,8,16)!=='WAVEfmt '||tag(b,36,40)!=='data'||v.getUint32(4,true)!==b.length-8||v.getUint32(16,true)!==16||v.getUint16(20,true)!==1||v.getUint16(34,true)!==16)throw Error('Invalid PCM WAV header.');
@@ -38,12 +41,12 @@ export async function parseMediaBundle(file:Blob):Promise<MediaBundle>{
  const keys=new Set<string>();
  for(const item of readList(m.assets)){
   const a=record(item),kind=a.kind as LibraryAsset['kind'];
-  if(!['audio','sprite','background'].includes(kind)||!validId(a.id)||typeof a.pose!=='string'||(kind==='sprite'?!validId(a.pose):a.pose!=='')||!validHash(a.sha256))throw Error('Invalid asset metadata.');
+  if(!['audio','sprite','background','video'].includes(kind)||!validId(a.id)||typeof a.pose!=='string'||(kind==='sprite'?!validId(a.pose):a.pose!=='')||!validHash(a.sha256))throw Error('Invalid asset metadata.');
   const key=kind+'|'+a.id+'|'+a.pose;
   if(keys.has(key))throw Error('Duplicate asset mapping.');keys.add(key);
   const ref=refs.get(a.sha256);
   if(ref){
-   if((ref.kind==='audio')!==(kind==='audio'))throw Error('Incompatible blob kinds.');
+   if(mime(ref.kind)!==mime(kind))throw Error('Incompatible blob kinds.');
    ref.ids.push({id:key,pose:a.pose});
   }else refs.set(a.sha256,{kind,ids:[{id:key,pose:a.pose}]});
  }
@@ -55,9 +58,9 @@ export async function parseMediaBundle(file:Blob):Promise<MediaBundle>{
   const ref=refs.get(hash);
   if(!ref)throw Error('Unreferenced blob.');
   if(offset+size>file.size)throw Error('Truncated blob.');
-  const blob=file.slice(offset,offset+size,ref.kind==='audio'?'audio/wav':'image/png'),data=await blob.arrayBuffer();
+  const blob=file.slice(offset,offset+size,mime(ref.kind)),data=await blob.arrayBuffer();
   if(await sha256(data)!==hash)throw Error('Blob digest mismatch.');
-  verifyHeader(data,ref.kind);
+  verifyHeader(data,ref.kind,blob);
   for(const {id:key,pose} of ref.ids){const [kind,id]=key.split('|');assets.push({kind:kind as LibraryAsset['kind'],id,pose,sha256:hash,blob});}
   seen.add(hash);offset+=size;
  }
@@ -109,7 +112,7 @@ export async function createMediaBundle(project:unknown,entries:LibraryDraftAsse
  const keys=new Set<string>(),blobs=new Map<string,Blob>(),assets:Record<string,unknown>[]=[];
  let total=0;
  for(const entry of entries){
-  if(!['audio','background','sprite'].includes(entry.kind)||!validId(entry.id)||(entry.kind==='sprite'?!validId(entry.pose):entry.pose!=='')||!(entry.blob instanceof Blob)||!entry.blob.size||entry.blob.size>BLOB_LIMIT)throw Error('Invalid media draft asset.');
+  if(!['audio','background','sprite','video'].includes(entry.kind)||!validId(entry.id)||(entry.kind==='sprite'?!validId(entry.pose):entry.pose!=='')||!(entry.blob instanceof Blob)||!entry.blob.size||entry.blob.size>BLOB_LIMIT)throw Error('Invalid media draft asset.');
   const k=entry.kind+'|'+entry.id+'|'+entry.pose;
   if(keys.has(k))throw Error('Duplicate asset mapping.');keys.add(k);
   const data=await entry.blob.arrayBuffer();verifyHeader(data,entry.kind);

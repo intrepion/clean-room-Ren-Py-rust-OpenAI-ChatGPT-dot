@@ -81,6 +81,16 @@ import Foundation
         try Data(frame.utf8).write(to:URL(fileURLWithPath:output.path+".rig"),options:.atomic)
         let rigSaved=try engine.save();_=try engine.state(3);_=try engine.state(1)
         let rigRepeat=try engine.save();precondition(rigSaved==rigRepeat)
+        let video=try FileHandle(forReadingFrom:URL(fileURLWithPath:CommandLine.arguments[6]))
+        defer{try? video.close()}
+        _=try engine.prepareMedia(video);_=try engine.activateMedia()
+        let videoState=try engine.state(1)
+        precondition(videoState.videoWire=="tide|chart|Tide rises in the footage.|once")
+        let info=try engine.videoInfo();precondition(info.width==160 && info.height==90 && info.duration==2000 && info.frames==24)
+        let videoSave=try engine.save(),first=try engine.videoFrame(0),last=try engine.videoFrame(1500)
+        precondition(first != last)
+        let unchanged=try engine.save();precondition(videoSave==unchanged)
+        try last.write(to:URL(fileURLWithPath:output.path+".video"),options:.atomic)
         print("Swift host: replay, rollback, rejected choice and checkpoint passed")
     }
 }

@@ -9,7 +9,9 @@ use std::{
 };
 
 mod media;
+mod video;
 pub use media::{BUNDLE_LIMIT, MediaBundle, MediaCheckpoint};
+pub use video::VideoIndex;
 
 pub use storyloom_core::MAX_SOURCE as SOURCE_LIMIT;
 pub const PROJECT_FILE_COUNT: usize = 128;
@@ -39,6 +41,12 @@ impl Asset {
             return Err("not an audio asset".into());
         }
         wave_info(&self.bytes)
+    }
+    pub fn video_info(&self) -> Result<VideoIndex> {
+        if self.kind != "video" {
+            return Err("not a video asset".into());
+        }
+        VideoIndex::parse(&self.bytes)
     }
     pub fn decode(&self) -> Result<Image> {
         decode_png(&self.bytes)

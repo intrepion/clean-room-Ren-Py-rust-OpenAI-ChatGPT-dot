@@ -54,5 +54,11 @@ fun main(args: Array<String>) {
     check(frame==engine.rigFrame(1250) && frame!=engine.rigFrame())
     File(args[0]+".rig").writeText(frame)
     val rigSaved=engine.save();engine.state(3);engine.state(1);check(engine.save().contentEquals(rigSaved))
+    File(args[5]).inputStream().use{engine.prepareMedia(it)}
+    engine.activateMedia();check(engine.state(1).contains("tide|chart|Tide rises in the footage.|once"))
+    val metadata=engine.videoInfo();check(metadata.contains("\"duration\":2000") && metadata.contains("\"frames\":24"))
+    val videoSaved=engine.save();val first=engine.videoFrame(0);val last=engine.videoFrame(1500)
+    check(!first.contentEquals(last) && engine.save().contentEquals(videoSaved))
+    File(args[0]+".video").writeBytes(last)
     println("Kotlin JNI host: replay, rollback, rejected choice and checkpoint passed")
 }

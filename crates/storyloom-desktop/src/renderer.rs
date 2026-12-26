@@ -1,13 +1,19 @@
 use std::collections::HashMap;
 use storyloom_core::{RigMesh, Slot, Theme, Transform, Transition, UiKind, View};
 use storyloom_desktop::{Canvas, HEIGHT, Host, Layout, WIDTH};
-use storyloom_project::Asset;
+use storyloom_project::{Asset, Image, VideoIndex};
+use zune_jpeg::{
+    JpegDecoder,
+    zune_core::{bytestream::ZCursor, colorspace::ColorSpace, options::DecoderOptions},
+};
+const VIDEO_IMAGE: usize = usize::MAX;
 use wgpu::*;
 
 #[derive(Default)]
 pub struct FrameMotion {
     pub transition: Option<(Transition, f32)>,
     pub rig_ms: Option<u32>,
+    pub video_ms: Option<u32>,
 }
 
 const ATLAS: u32 = 1024;
@@ -141,9 +147,27 @@ struct ImageMeta {
     height: u32,
 }
 struct ImageGpu {
+    texture: Texture,
     bind: BindGroup,
     width: u32,
     height: u32,
+}
+fn decode_video(index: &VideoIndex, bytes: &[u8]) -> Result<Image, String> {
+    let options = DecoderOptions::default()
+        .set_max_width(index.width as usize)
+        .set_max_height(index.height as usize)
+        .set_strict_mode(true)
+        .jpeg_set_out_colorspace(ColorSpace::RGBA);
+    let mut decoder = JpegDecoder::new_with_options(ZCursor::new(bytes), options);
+    let rgba = decoder.decode().map_err(|e| e.to_string())?;
+    if rgba.len() != (index.width * index.height * 4) as usize {
+        return Err("unexpected video dimensions".into());
+    }
+    Ok(Image {
+        width: index.width,
+        height: index.height,
+        rgba,
+    })
 }
 fn image_index(host: &Host, kind: &str, id: &str, pose: &str) -> Option<usize> {
     host.assets()
@@ -499,6 +523,31 @@ impl Mesh {
         self.batched = 0;
         self.stage(host, images, rig_time);
         self.animate_stage(effect);
+        if let Some(cue) = host.engine().video() {
+            let picture = images.iter().find(|m| m.index == VIDEO_IMAGE).or_else(|| {
+                image_index(host, "background", &cue.poster, "")
+                    .and_then(|i| images.iter().find(|m| m.index == i))
+            });
+            self.rect(270., 12., 420., 216., [0.012, 0.027, 0.036, 0.95]);
+            if let Some(image) = picture {
+                let ratio = (400. / image.width as f32).min(160. / image.height as f32);
+                let w = image.width as f32 * ratio;
+                let h = image.height as f32 * ratio;
+                self.image(image.index, [(WIDTH - w) / 2., 18., w, h], [0., 0., 1., 1.]);
+            }
+            self.text(
+                atlas,
+                host.engine().translated(&cue.caption),
+                [282., 183.],
+                (14., INK, 396.),
+            );
+            self.text(
+                atlas,
+                "V play/pause   , . seek   X skip",
+                [282., 204.],
+                (14., GOLD, 396.),
+            );
+        }
         let layout = Layout::for_engine(host.engine());
         let p = layout.panel;
         let (mut panel, mut button, mut accent) = match host.engine().theme() {
@@ -718,6 +767,8 @@ pub struct Renderer {
     bind_layout: BindGroupLayout,
     image_sampler: Sampler,
     images: HashMap<usize, ImageGpu>,
+    video_index: Option<(usize, VideoIndex)>,
+    video_frame: Option<(usize, usize)>,
     bind: BindGroup,
     vertex: Buffer,
     capacity: u64,
@@ -826,6 +877,8 @@ impl Renderer {
             bind_layout,
             image_sampler,
             images: HashMap::new(),
+            video_index: None,
+            video_frame: None,
             bind,
             vertex,
             capacity,
@@ -835,6 +888,9 @@ impl Renderer {
     }
     fn upload_image(&self, asset: &Asset) -> Result<ImageGpu, String> {
         let image = asset.decode()?;
+        self.upload_rgba(&image)
+    }
+    fn upload_rgba(&self, image: &Image) -> Result<ImageGpu, String> {
         let size = Extent3d {
             width: image.width,
             height: image.height,
@@ -882,12 +938,17 @@ impl Renderer {
             ],
         });
         Ok(ImageGpu {
+            texture,
             bind,
             width: image.width,
             height: image.height,
         })
     }
-    fn prepare_images(&mut self, host: &Host) -> Result<Vec<ImageMeta>, String> {
+    fn prepare_images(
+        &mut self,
+        host: &Host,
+        video_ms: Option<u32>,
+    ) -> Result<Vec<ImageMeta>, String> {
         let mut needed = Vec::with_capacity(4);
         if let Some(i) = image_index(host, "background", host.engine().background(), "") {
             needed.push(i);
@@ -912,7 +973,73 @@ impl Renderer {
                 needed.push(i);
             }
         }
-        self.images.retain(|i, _| needed.contains(i));
+        if let Some(cue) = host.engine().video()
+            && let Some(i) = image_index(host, "background", &cue.poster, "")
+            && !needed.contains(&i)
+        {
+            needed.push(i);
+        }
+        let video_asset = host
+            .engine()
+            .video()
+            .and_then(|cue| image_index(host, "video", &cue.asset, ""));
+        let show_video = video_ms.is_some() && video_asset.is_some();
+        self.images
+            .retain(|i, _| needed.contains(i) || (*i == VIDEO_IMAGE && show_video));
+        if !show_video {
+            self.video_frame = None;
+        }
+        if let (Some(ms), Some(i)) = (video_ms, video_asset) {
+            if self.video_index.as_ref().is_none_or(|(j, _)| *j != i) {
+                self.video_index = host.assets()[i].video_info().ok().map(|v| (i, v));
+                self.video_frame = None;
+            }
+            if let Some((_, index)) = &self.video_index {
+                let frame = index.frame_at(ms);
+                if self.video_frame != Some((i, frame)) {
+                    let decoded = index
+                        .frame(host.assets()[i].bytes(), frame)
+                        .and_then(|bytes| decode_video(index, bytes).ok());
+                    if let Some(image) = decoded {
+                        if let Some(old) = self
+                            .images
+                            .get(&VIDEO_IMAGE)
+                            .filter(|old| old.width == image.width && old.height == image.height)
+                        {
+                            self.queue.write_texture(
+                                TexelCopyTextureInfo {
+                                    texture: &old.texture,
+                                    mip_level: 0,
+                                    origin: Origin3d::ZERO,
+                                    aspect: TextureAspect::All,
+                                },
+                                &image.rgba,
+                                TexelCopyBufferLayout {
+                                    offset: 0,
+                                    bytes_per_row: Some(image.width * 4),
+                                    rows_per_image: Some(image.height),
+                                },
+                                Extent3d {
+                                    width: image.width,
+                                    height: image.height,
+                                    depth_or_array_layers: 1,
+                                },
+                            );
+                        } else {
+                            let gpu = self.upload_rgba(&image)?;
+                            self.images.insert(VIDEO_IMAGE, gpu);
+                        }
+                        self.video_frame = Some((i, frame));
+                    } else {
+                        self.images.remove(&VIDEO_IMAGE);
+                        self.video_frame = None;
+                    }
+                }
+                if self.images.contains_key(&VIDEO_IMAGE) {
+                    needed.push(VIDEO_IMAGE);
+                }
+            }
+        }
         let mut result = Vec::with_capacity(needed.len());
         for i in needed {
             if !self.images.contains_key(&i) {
@@ -950,7 +1077,7 @@ impl Renderer {
         let Some(canvas) = Canvas::new(width, height) else {
             return Ok(());
         };
-        let images = self.prepare_images(host)?;
+        let images = self.prepare_images(host, motion.video_ms)?;
         self.mesh.draw(
             host,
             &self.atlas,

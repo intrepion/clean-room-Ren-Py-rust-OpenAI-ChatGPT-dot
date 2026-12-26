@@ -7,7 +7,7 @@ license.workspace = true
 
 [features]
 default = []
-native = ["dep:wgpu", "dep:winit", "dep:pollster", "dep:bytemuck", "dep:rodio"]
+native = ["dep:wgpu", "dep:winit", "dep:pollster", "dep:bytemuck", "dep:rodio", "dep:zune-jpeg"]
 
 [dependencies]
 storyloom-core = { path = "../storyloom-core" }
@@ -17,6 +17,8 @@ winit = { version = "=0.30.13", default-features = false, features = ["rwh_06", 
 rodio = { version = "=0.23.0", default-features = false, features = ["playback"], optional = true }
 pollster = { version = "=1.0.3", optional = true }
 bytemuck = { version = "=1.25.2", optional = true }
+
+zune-jpeg = { version = "=0.5.19", default-features = false, features = ["std"], optional = true }
 
 [[bin]]
 name = "storyloom-desktop"

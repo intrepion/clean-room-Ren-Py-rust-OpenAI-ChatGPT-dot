@@ -44,6 +44,8 @@ class NativeEngine {
     fun abortMedia() { exchange(15) }
     fun restoreMedia(input: ByteArray): String = state(16, input = input)
     fun rigFrame(elapsed: Int = -1): String = exchange(18, elapsed).toString(Charsets.UTF_8)
+    fun videoInfo(): String = exchange(19).toString(Charsets.UTF_8)
+    fun videoFrame(position: Int): ByteArray = exchange(20, position)
     fun save(): ByteArray = exchange(4)
     fun asset(key: String): ByteArray = exchange(8, input = key.toByteArray(Charsets.UTF_8))
 }

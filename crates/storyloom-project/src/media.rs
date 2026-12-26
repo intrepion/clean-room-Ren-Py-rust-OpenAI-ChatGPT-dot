@@ -106,7 +106,7 @@ impl MediaBundle {
             let id = string(entry, "id")?;
             let pose = string(entry, "pose")?;
             if !valid_id(id)
-                || !matches!(kind, "audio" | "background" | "sprite")
+                || !matches!(kind, "audio" | "background" | "sprite" | "video")
                 || (kind != "sprite" && !pose.is_empty())
                 || (kind == "sprite" && !valid_id(pose))
             {
@@ -126,6 +126,8 @@ impl MediaBundle {
             }
             if kind == "audio" {
                 wave_info(data)?;
+            } else if kind == "video" {
+                asset.video_info()?;
             } else {
                 // Inspect dimensions without allocating the decoded image. The existing
                 // bounded PNG decoder fully validates data when the asset is displayed.
