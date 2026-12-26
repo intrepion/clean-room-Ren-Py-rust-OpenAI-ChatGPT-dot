@@ -104,6 +104,33 @@ python3 scripts/package-native.py --component desktop --project my-game.slb
 
 A standalone web export offers an explicit offline media install without preloading the entire library; installing media preserves the current playthrough.
 
+### Original layered character animation
+
+Storyloom's clean-room 2D rig system uses original sprite PNG layers, regular
+control grids, independent vertex and opacity keyframes, smooth/linear curves,
+and finite animation cycles. No Live2D/Cubism SDK, file format or business
+license is required. Define rigs before scenes and trigger `rig-show`,
+`rig-play` and `rig-hide` inside scenes:
+
+```text
+rig paper|2|2
+rig-layer paper|body|familiar|body|-150|150|300|600
+rig-clip paper|wave|1000|1|smooth
+rig-key paper|wave|body|0|4|0|0
+rig-key paper|wave|body|500|4|100|-40
+rig-key paper|wave|body|1000|4|0|0
+scene start|archive
+rig-show paper|center
+rig-play paper|wave
+say Clerk|Hello.
+end
+```
+
+Coordinates and samples are deterministic integer thousandths of the stage.
+The player can enjoy animation or use the settled reduced-motion pose with
+identical choices and saves. Browser Canvas, raw-wgpu desktop, Android
+BitmapMesh and iOS Metal use the same mesh samples. See [ADR 0010](docs/adr/0010-original-rigs.md).
+
 ### Authored interface panels
 
 Use `ui row`, `ui column`, `ui grid|2` or `ui anchor`, then style the panel and

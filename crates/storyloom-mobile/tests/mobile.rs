@@ -347,3 +347,25 @@ fn mobile_custom_ui_wire_matches_shared_model() {
     assert_eq!(scene(&mut s, 2, 2, &[])["text"], "Low.");
     assert_eq!(scene(&mut s, 3, 0, &[]), state);
 }
+
+#[test]
+fn mobile_rig_samples_equal_shared_integer_mesh() {
+    let source = include_str!("../../../examples/rig-fixture.loom");
+    let project =
+        serde_json::json!({"format":"storyloom-project-v1","title":"Rig","source":source});
+    let mut s = Session::default();
+    assert!(s.execute(18, 0, &[]).is_err());
+    scene(&mut s, 7, 0, project.to_string().as_bytes());
+    let state = scene(&mut s, 1, 0, &[]);
+    let mut e = storyloom_core::Engine::new(storyloom_core::Story::parse(source).unwrap()).unwrap();
+    e.apply(storyloom_core::Action::Advance).unwrap();
+    assert_eq!(state["rigWire"], e.rig_wire(None));
+    assert_eq!(
+        s.execute(18, 250, &[]).unwrap(),
+        e.rig_wire(Some(250)).as_bytes()
+    );
+    assert_eq!(
+        s.execute(18, u32::MAX, &[]).unwrap(),
+        e.rig_wire(None).as_bytes()
+    );
+}

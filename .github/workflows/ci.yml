@@ -66,6 +66,8 @@ jobs:
         run: |
           cargo run --locked --release -p storyloom-desktop --features native -- --render-smoke
           cargo run --locked --release -p storyloom-desktop --features native -- --story examples/custom-ui.loom --render-smoke
+          python3 scripts/rig-fixture.py target/rig-fixture.json
+          cargo run --locked --release -p storyloom-desktop --features native -- --project target/rig-fixture.json --render-smoke
           python3 scripts/desktop-smoke.py
         env:
           WGPU_BACKEND: gl

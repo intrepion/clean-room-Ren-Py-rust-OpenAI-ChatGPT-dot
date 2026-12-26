@@ -1,8 +1,14 @@
 use std::collections::HashMap;
-use storyloom_core::{Slot, Theme, Transform, Transition, UiKind, View};
+use storyloom_core::{RigMesh, Slot, Theme, Transform, Transition, UiKind, View};
 use storyloom_desktop::{Canvas, HEIGHT, Host, Layout, WIDTH};
 use storyloom_project::Asset;
 use wgpu::*;
+
+#[derive(Default)]
+pub struct FrameMotion {
+    pub transition: Option<(Transition, f32)>,
+    pub rig_ms: Option<u32>,
+}
 
 const ATLAS: u32 = 1024;
 const FONT_SIZE: f32 = 28.;
@@ -295,7 +301,50 @@ impl Mesh {
             v[7] *= f32::from(t.opacity) / 100.;
         }
     }
-    fn stage(&mut self, host: &Host, images: &[ImageMeta]) {
+    fn rig_mesh(&mut self, mesh: &RigMesh, image: Option<usize>) {
+        self.finish_geometry();
+        let alpha = f32::from(mesh.opacity) / 1000.;
+        let cols = usize::from(mesh.cols);
+        let rows = usize::from(mesh.rows);
+        let color = if image.is_some() {
+            [1., 1., 1., alpha]
+        } else if mesh.layer == "face" {
+            [0.7, 0.48, 0.23, alpha]
+        } else {
+            [0.18, 0.36, 0.38, alpha]
+        };
+        for y in 0..rows {
+            for x in 0..cols {
+                let i = y * (cols + 1) + x;
+                let j = i + cols + 1;
+                for index in [i, i + 1, j + 1, i, j + 1, j] {
+                    let p = mesh.points[index];
+                    let uv = if image.is_some() {
+                        [
+                            (index % (cols + 1)) as f32 / cols as f32,
+                            (index / (cols + 1)) as f32 / rows as f32,
+                        ]
+                    } else {
+                        WHITE_UV
+                    };
+                    self.vertex(
+                        p[0] as f32 * WIDTH / 1000.,
+                        p[1] as f32 * HEIGHT / 1000.,
+                        uv,
+                        color,
+                    );
+                }
+            }
+        }
+        let end = (self.data.len() / 8) as u32;
+        self.batches.push(Batch {
+            image,
+            start: self.batched,
+            end,
+        });
+        self.batched = end;
+    }
+    fn stage(&mut self, host: &Host, images: &[ImageMeta], rig_time: Option<u32>) {
         let background = host.engine().background();
         if let Some(image) = image_index(host, "background", background, "")
             .and_then(|i| images.iter().find(|m| m.index == i))
@@ -411,6 +460,11 @@ impl Mesh {
             );
             self.transform_sprite(start, x, sprite.transform);
         }
+        for mesh in host.engine().rig_frame(rig_time) {
+            let image = image_index(host, "sprite", &mesh.character, &mesh.pose)
+                .filter(|i| images.iter().any(|m| m.index == *i));
+            self.rig_mesh(&mesh, image);
+        }
     }
     fn animate_stage(&mut self, effect: Option<(Transition, f32)>) {
         let Some((transition, p)) = effect else {
@@ -438,11 +492,12 @@ impl Mesh {
         notice: &str,
         images: &[ImageMeta],
         effect: Option<(Transition, f32)>,
+        rig_time: Option<u32>,
     ) {
         self.data.clear();
         self.batches.clear();
         self.batched = 0;
-        self.stage(host, images);
+        self.stage(host, images, rig_time);
         self.animate_stage(effect);
         let layout = Layout::for_engine(host.engine());
         let p = layout.panel;
@@ -842,6 +897,13 @@ impl Renderer {
                 needed.push(i);
             }
         }
+        for mesh in host.engine().rig_frame(None) {
+            if let Some(i) = image_index(host, "sprite", &mesh.character, &mesh.pose)
+                && !needed.contains(&i)
+            {
+                needed.push(i);
+            }
+        }
         for item in host.engine().ui_items() {
             if let UiKind::Image(id) = item.kind
                 && let Some(i) = image_index(host, "background", &id, "")
@@ -874,7 +936,7 @@ impl Renderer {
         host: &Host,
         notice: &str,
     ) -> Result<(), String> {
-        self.render_effect(view, width, height, host, notice, None)
+        self.render_effect(view, width, height, host, notice, FrameMotion::default())
     }
     pub fn render_effect(
         &mut self,
@@ -883,13 +945,20 @@ impl Renderer {
         height: u32,
         host: &Host,
         notice: &str,
-        effect: Option<(Transition, f32)>,
+        motion: FrameMotion,
     ) -> Result<(), String> {
         let Some(canvas) = Canvas::new(width, height) else {
             return Ok(());
         };
         let images = self.prepare_images(host)?;
-        self.mesh.draw(host, &self.atlas, notice, &images, effect);
+        self.mesh.draw(
+            host,
+            &self.atlas,
+            notice,
+            &images,
+            motion.transition,
+            motion.rig_ms,
+        );
         let data = bytemuck::cast_slice(&self.mesh.data);
         let required = data.len() as u64;
         if required > self.capacity {

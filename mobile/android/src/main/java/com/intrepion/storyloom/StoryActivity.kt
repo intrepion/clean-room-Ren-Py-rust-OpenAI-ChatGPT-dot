@@ -193,6 +193,7 @@ class StoryActivity : Activity() {
     }
     private fun animateStage(value: JSONObject?, forward: Boolean) {
         stage.animate().cancel()
+        stage.animateRig(forward && value != null && android.animation.ValueAnimator.areAnimatorsEnabled())
         stage.alpha = 1f
         stage.translationX = 0f
         if (!forward || value == null || !android.animation.ValueAnimator.areAnimatorsEnabled()) return
@@ -375,19 +376,45 @@ class StoryActivity : Activity() {
         } catch (e: Exception) { status.text = e.message }
     }
 }
+private data class RigLayerFrame(val rig:String,val layer:String,val character:String,val pose:String,val cols:Int,val rows:Int,val opacity:Int,val points:FloatArray){
+    val key:String get()="sprite|$character|$pose"
+}
+private data class RigFrame(val duration:Int,val meshes:List<RigLayerFrame>){
+    companion object{
+        fun parse(wire:String):RigFrame{
+            val rows=wire.lines()
+            val meshes=rows.drop(1).filter{it.isNotEmpty()}.map{line->
+                val p=line.split('|');val points=p.drop(8).flatMap{it.split(',').map(String::toFloat)}.toFloatArray()
+                RigLayerFrame(p[1],p[2],p[3],p[4],p[5].toInt(),p[6].toInt(),p[7].toInt(),points)
+            }
+            return RigFrame(rows.firstOrNull()?.toIntOrNull()?:0,meshes)
+        }
+    }
+}
 private class StageView(context: Context) : View(context) {
     private val paint = Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG)
     private val visible = mutableMapOf<String, Bitmap>()
     private var scene: JSONObject? = null
-    fun clear() { visible.clear() }
+    private var engine:NativeEngine?=null
+    private var rig=RigFrame(0,emptyList())
+    private var rigStart:Long?=null
+    fun clear() { visible.clear();rigStart=null }
+    fun animateRig(forward:Boolean){
+        rigStart=if(forward && rig.duration>0)android.os.SystemClock.uptimeMillis() else null
+        invalidate()
+    }
     fun update(value: JSONObject, engine: NativeEngine) {
         scene = value
+        this.engine=engine
+        rig=RigFrame.parse(value.optString("rigWire"))
+        rigStart=null
         val keys = mutableSetOf("background|${value.getString("background")}|")
         val sprites = value.getJSONArray("sprites")
         for (i in 0 until sprites.length()) {
             val s = sprites.getJSONObject(i)
             keys.add("sprite|${s.getString("character")}|${s.getString("pose")}")
         }
+        for(mesh in rig.meshes)keys.add(mesh.key)
         visible.keys.retainAll(keys)
         val mappings = value.getJSONArray("assetKeys")
         for (i in 0 until mappings.length()) {
@@ -449,5 +476,30 @@ private class StageView(context: Context) : View(context) {
             canvas.restoreToCount(checkpoint)
             opacity=255
         }
+        val start=rigStart
+        val frame=if(start!=null){
+            val elapsed=(android.os.SystemClock.uptimeMillis()-start).coerceAtLeast(0)
+            if(elapsed>=rig.duration.toLong()){rigStart=null;rig}
+            else {postInvalidateOnAnimation();engine?.let{RigFrame.parse(it.rigFrame(elapsed.toInt()))}?:rig}
+        }else rig
+        for(mesh in frame.meshes){
+            val vertices=FloatArray(mesh.points.size){i->mesh.points[i]*(if(i%2==0)w else h)/1000f}
+            val bitmap=visible[mesh.key]
+            paint.alpha=mesh.opacity*255/1000
+            if(bitmap!=null){
+                canvas.drawBitmapMesh(bitmap,mesh.cols,mesh.rows,vertices,0,null,0,paint)
+            }else{
+                paint.color=if(mesh.layer=="face")Color.rgb(230,184,115) else Color.rgb(112,154,157)
+                paint.alpha=mesh.opacity*255/1000
+                for(y in 0 until mesh.rows)for(x in 0 until mesh.cols){
+                    val i=y*(mesh.cols+1)+x;val j=i+mesh.cols+1
+                    val path=android.graphics.Path().apply{
+                        moveTo(vertices[i*2],vertices[i*2+1]);lineTo(vertices[(i+1)*2],vertices[(i+1)*2+1]);lineTo(vertices[(j+1)*2],vertices[(j+1)*2+1]);lineTo(vertices[j*2],vertices[j*2+1]);close()
+                    }
+                    canvas.drawPath(path,paint)
+                }
+            }
+        }
+        paint.alpha=255
     }
 }

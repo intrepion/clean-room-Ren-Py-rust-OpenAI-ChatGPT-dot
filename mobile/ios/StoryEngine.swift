@@ -40,7 +40,34 @@ struct AuthoredUI: Equatable {
     }
     var columns:Int { max(1,Set(widgets.map(\.x)).count) }
 }
+struct RigPoint:Equatable {let x:Int;let y:Int}
+struct RigLayerFrame:Equatable {
+    let slot:String,rig:String,layer:String,character:String,pose:String
+    let cols:Int,rows:Int,opacity:Int
+    let points:[RigPoint]
+    var assetKey:String{"sprite|\(character)|\(pose)"}
+    init?(_ row:Substring){
+        let p=row.split(separator:"|",omittingEmptySubsequences:false)
+        guard p.count>=8,let cols=Int(p[5]),let rows=Int(p[6]),let opacity=Int(p[7]),(1...4).contains(cols),(1...4).contains(rows) else{return nil}
+        let points=p.dropFirst(8).compactMap{v->RigPoint? in
+            let xy=v.split(separator:",");guard xy.count==2,let x=Int(xy[0]),let y=Int(xy[1]) else{return nil};return RigPoint(x:x,y:y)
+        }
+        guard points.count==(cols+1)*(rows+1) else{return nil}
+        self.slot=String(p[0]);self.rig=String(p[1]);self.layer=String(p[2]);self.character=String(p[3]);self.pose=String(p[4]);self.cols=cols;self.rows=rows;self.opacity=opacity;self.points=points
+    }
+}
+struct RigFrame:Equatable {
+    let duration:Int
+    let meshes:[RigLayerFrame]
+    init(_ wire:String){
+        let rows=wire.split(separator:"\n")
+        self.duration=Int(rows.first ?? "0") ?? 0
+        self.meshes=rows.dropFirst().compactMap(RigLayerFrame.init)
+    }
+}
 struct StoryState: Decodable, Equatable {
+    let rigWire:String
+    var rigFrame:RigFrame{RigFrame(rigWire)}
     let uiWire:String
     var authoredUI: AuthoredUI? { AuthoredUI(uiWire) }
     let locale: String
@@ -108,6 +135,12 @@ struct StoryFailure: LocalizedError {
     func activateMedia() throws -> StoryState { try state(14) }
     func abortMedia() throws { _ = try exchange(15) }
     func restoreMedia(_ input: Data) throws -> StoryState { try state(16, input: input) }
+    func rigFrame(_ elapsed:UInt32?=nil) throws -> RigFrame {
+        RigFrame(String(decoding:try exchange(18,elapsed ?? UInt32.max),as:UTF8.self))
+    }
+    func rigWire(_ elapsed:UInt32?=nil) throws -> String {
+        String(decoding:try exchange(18,elapsed ?? UInt32.max),as:UTF8.self)
+    }
     func save() throws -> Data { try exchange(4) }
     func asset(_ key: String) throws -> Data { try exchange(8, 0, Data(key.utf8)) }
 }

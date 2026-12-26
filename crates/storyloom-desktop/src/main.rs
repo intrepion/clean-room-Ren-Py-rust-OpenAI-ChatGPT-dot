@@ -1,7 +1,7 @@
 mod audio;
 mod renderer;
 use audio::DesktopAudio;
-use renderer::Renderer;
+use renderer::{FrameMotion, Renderer};
 use std::{
     path::{Path, PathBuf},
     sync::Arc,
@@ -91,6 +91,7 @@ impl GpuWindow {
         host: &Host,
         notice: &str,
         effect: Option<(storyloom_core::Transition, f32)>,
+        rig_time: Option<u32>,
     ) -> Result<bool, String> {
         let size = self.window.inner_size();
         if size.width == 0 || size.height == 0 {
@@ -121,8 +122,17 @@ impl GpuWindow {
             CurrentSurfaceTexture::Validation => return Err("surface validation failed".into()),
         };
         let view = frame.texture.create_view(&TextureViewDescriptor::default());
-        self.renderer
-            .render_effect(&view, size.width, size.height, host, notice, effect)?;
+        self.renderer.render_effect(
+            &view,
+            size.width,
+            size.height,
+            host,
+            notice,
+            FrameMotion {
+                transition: effect,
+                rig_ms: rig_time,
+            },
+        )?;
         self.renderer.queue.present(frame);
         if suboptimal {
             self.resize(size.width, size.height);
@@ -167,7 +177,8 @@ impl App {
                         && self.animations
                         && !self.smoke
                         && !self.idle_smoke
-                        && self.host.engine().transition_duration_ms() > 0
+                        && (self.host.engine().transition_duration_ms() > 0
+                            || self.host.engine().rig_duration_ms() > 0)
                     {
                         Some(Instant::now())
                     } else {
@@ -226,6 +237,13 @@ impl ApplicationHandler for App {
         }
         match GpuWindow::new(event_loop) {
             Ok(gpu) => {
+                if self.animations
+                    && !self.smoke
+                    && !self.idle_smoke
+                    && self.host.engine().rig_duration_ms() > 0
+                {
+                    self.animation_start = Some(Instant::now());
+                }
                 gpu.window.request_redraw();
                 self.gpu = Some(gpu);
             }
@@ -241,7 +259,12 @@ impl ApplicationHandler for App {
                 self.audio.clear();
                 event_loop.exit();
             }
-            WindowEvent::Focused(false) => self.audio.clear(),
+            WindowEvent::Focused(false) => {
+                self.audio.clear();
+                if self.animation_start.take().is_some() {
+                    self.gpu.as_ref().unwrap().window.request_redraw();
+                }
+            }
             WindowEvent::Focused(true) => {
                 if let Err(e) =
                     self.audio
@@ -338,18 +361,23 @@ impl ApplicationHandler for App {
                     let p = start.elapsed().as_secs_f32() * 1000. / duration;
                     (p < 1.).then_some((self.host.engine().transition(), p))
                 });
-                if effect.is_none() {
+                let rig_time = self.animation_start.and_then(|start| {
+                    let duration = self.host.engine().rig_duration_ms();
+                    let elapsed = start.elapsed().as_millis();
+                    (elapsed < u128::from(duration)).then_some(elapsed as u32)
+                });
+                if effect.is_none() && rig_time.is_none() {
                     self.animation_start = None;
                 }
                 match self
                     .gpu
                     .as_mut()
                     .unwrap()
-                    .draw(&self.host, &self.notice, effect)
+                    .draw(&self.host, &self.notice, effect, rig_time)
                 {
                     Ok(true) => {
                         self.frames += 1;
-                        if effect.is_some() {
+                        if effect.is_some() || rig_time.is_some() {
                             self.gpu.as_ref().unwrap().window.request_redraw();
                         }
                         if self.idle_smoke && self.idle_deadline.is_none() {
@@ -407,6 +435,15 @@ fn offscreen_hash(
     width: u32,
     height: u32,
 ) -> Result<(u64, usize, [u8; 4], [u8; 4]), String> {
+    offscreen_hash_at(renderer, host, width, height, None)
+}
+fn offscreen_hash_at(
+    renderer: &mut Renderer,
+    host: &Host,
+    width: u32,
+    height: u32,
+    rig_time: Option<u32>,
+) -> Result<(u64, usize, [u8; 4], [u8; 4]), String> {
     let format = TextureFormat::Rgba8UnormSrgb;
     let texture = renderer.device.create_texture(&TextureDescriptor {
         label: None,
@@ -424,7 +461,21 @@ fn offscreen_hash(
         texture_binding_view_dimension: None,
     });
     let view = texture.create_view(&TextureViewDescriptor::default());
-    renderer.render(&view, width, height, host, "")?;
+    if let Some(t) = rig_time {
+        renderer.render_effect(
+            &view,
+            width,
+            height,
+            host,
+            "",
+            FrameMotion {
+                transition: None,
+                rig_ms: Some(t),
+            },
+        )?;
+    } else {
+        renderer.render(&view, width, height, host, "")?;
+    }
     let stride = (width * 4).div_ceil(256) * 256;
     let output = renderer.device.create_buffer(&BufferDescriptor {
         label: None,
@@ -515,6 +566,19 @@ fn render_smoke(mut host: Host) -> Result<(), String> {
     let first = offscreen_hash(&mut renderer, &host, 960, 540)?;
     host.dispatch(Command::Advance, Path::new("unused"))?;
     let second = offscreen_hash(&mut renderer, &host, 960, 540)?;
+    if host.engine().rig_duration_ms() > 0 {
+        let frame = offscreen_hash_at(
+            &mut renderer,
+            &host,
+            960,
+            540,
+            Some(host.engine().rig_duration_ms() / 4),
+        )?;
+        if frame.0 == second.0 {
+            return Err("rig animation did not deform rendered pixels".into());
+        }
+        println!("RIG FRAME {:016x}, SETTLED {:016x}", frame.0, second.0);
+    }
     host.dispatch(Command::Back, Path::new("unused"))?;
     let back = offscreen_hash(&mut renderer, &host, 960, 540)?;
     let resized = offscreen_hash(&mut renderer, &host, 640, 360)?;

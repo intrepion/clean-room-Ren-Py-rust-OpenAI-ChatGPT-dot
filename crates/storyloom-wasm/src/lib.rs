@@ -214,6 +214,15 @@ impl Bridge {
                     .into_bytes();
                 return Ok(());
             }
+            19 => {
+                self.output = self
+                    .engine
+                    .as_ref()
+                    .ok_or("no story loaded")?
+                    .rig_wire((arg != u32::MAX).then_some(arg))
+                    .into_bytes();
+                return Ok(());
+            }
             _ => return Err("unknown operation".into()),
         }
         self.render()
@@ -257,6 +266,26 @@ pub extern "C" fn output_len() -> usize {
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn rig_wire_is_read_only_and_replayable() {
+        let mut b = Bridge::default();
+        assert!(b.execute(19, 0).is_err());
+        b.input = include_bytes!("../../../examples/rig-fixture.loom").to_vec();
+        b.execute(0, 0).unwrap();
+        b.execute(19, u32::MAX).unwrap();
+        assert_eq!(b.output, b"0");
+        b.execute(1, 0).unwrap();
+        b.execute(4, 0).unwrap();
+        let saved = b.output.clone();
+        b.execute(19, 250).unwrap();
+        let animated = b.output.clone();
+        b.execute(19, 1250).unwrap();
+        assert_eq!(animated, b.output);
+        b.execute(19, u32::MAX).unwrap();
+        assert_ne!(animated, b.output);
+        b.execute(4, 0).unwrap();
+        assert_eq!(saved, b.output);
+    }
     #[test]
     fn custom_ui_wire_roundtrips() {
         let mut b = Bridge::default();

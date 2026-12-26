@@ -58,6 +58,8 @@ struct CheckpointDocument: FileDocument {
     @State private var stageOffset = 0.0
     @State private var transitionGeneration = 0
     @State private var uiGeneration=0
+    @State private var rigGeneration=0
+    @State private var rigForward=false
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.scenePhase) private var scenePhase
     private func updateAudio(forward: Bool) {
@@ -71,6 +73,8 @@ struct CheckpointDocument: FileDocument {
     }
 
     private func animateStage(forward: Bool) {
+        rigGeneration &+= 1
+        rigForward=forward && !reduceMotion && scenePhase == .active
         transitionGeneration &+= 1
         let generation = transitionGeneration
         withTransaction(Transaction(animation: nil)) {
@@ -109,6 +113,7 @@ struct CheckpointDocument: FileDocument {
             }
         }
         if let ui=next.authoredUI{for item in ui.widgets where item.kind=="image"{keys.insert("background|\(item.asset)|")}}
+        for mesh in next.rigFrame.meshes {keys.insert(mesh.assetKey)}
         keys.formIntersection(next.assetKeys)
         var current = assets.filter { keys.contains($0.key) }
         for key in keys where current[key] == nil { current[key] = try engine.asset(key) }
@@ -208,7 +213,7 @@ struct CheckpointDocument: FileDocument {
         }
     }
     private func stageView(_ state: StoryState) -> some View {
-        MetalStage(state: state, assets: assets).aspectRatio(16.0/9.0, contentMode: .fit)
+        MetalStage(state: state, assets: assets,engine:engine,rigGeneration:rigGeneration,animateRig:rigForward).aspectRatio(16.0/9.0, contentMode: .fit)
             .opacity(stageAlpha).offset(x: stageOffset).clipped()
     }
     var body: some View {

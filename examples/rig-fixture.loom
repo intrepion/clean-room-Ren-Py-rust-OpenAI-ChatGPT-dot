@@ -1,0 +1,19 @@
+# Original layered paper familiar animation fixture; no proprietary model assets.
+rig paper|2|2
+rig-layer paper|body|familiar|body|-150|150|300|600
+rig-layer paper|face|familiar|face|-90|200|180|200
+rig-clip paper|greet|1000|2|smooth
+rig-key paper|greet|body|0|4|0|0
+rig-key paper|greet|body|500|4|100|-40
+rig-key paper|greet|body|1000|4|0|0
+rig-opacity paper|greet|face|0|1000
+rig-opacity paper|greet|face|500|0
+rig-opacity paper|greet|face|1000|1000
+scene start|archive
+say Clerk|Ready.
+rig-show paper|center
+rig-play paper|greet
+say Clerk|Greetings.
+say Clerk|Done.
+rig-hide paper
+end

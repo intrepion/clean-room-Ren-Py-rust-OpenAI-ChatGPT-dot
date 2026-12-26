@@ -72,3 +72,14 @@ browser replay operations rather than displayed frame times. The raw-wgpu
 software render fixture draws the custom notebook, verifies that the advanced
 image differs, that rollback reproduces the exact original buffer, and that
 a smaller surface still draws. No perpetual redraw is introduced.
+
+### Original rig animation
+No new dependencies; lean WASM 162,513 → 230,085 bytes and script-enabled
+WASM 1,147,829 → 1,215,176 bytes. The private textured rig fixture validates
+an intermediate frame distinct from the settled frame, original buffer
+restored byte-for-byte on rollback, and nonblank resized rendering via
+software OpenGL. Mesh size is bounded to 25 vertices per layer; animation
+runs only during finite explicit cues. Swift/Kotlin native bridge samples
+match exactly (229 bytes in the fixture). Browser validation compares the
+synthetic rig canvas's settled pixels after animation and reduced motion;
+no screen recording or manual desktop control is required.
