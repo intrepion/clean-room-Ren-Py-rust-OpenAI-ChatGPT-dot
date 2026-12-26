@@ -1,0 +1,28 @@
+# Original bounded scripting fixture: reconstructing a tide record.
+scene start|archive
+set credits|4
+say Clerk|Choose an action.
+choice Inspect evidence|inspect
+choice Leave|leave
+scene inspect|archive
+script-begin
+fn score(values) {
+    let sum = 0;
+    for x in values { sum += x; }
+    sum
+}
+let evidence = [1, 2, 3];
+let labels = #{found: true, name: "Tide"};
+vars.credits += score(evidence);
+vars.discovered = labels.found;
+vars.record = labels.name;
+vars.die = roll(6);
+script-end
+when-num credits|eq|10|success
+end
+scene success|archive
+say Clerk|Record recovered.
+end
+scene leave|archive
+say Clerk|Leaving.
+end

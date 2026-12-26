@@ -27,5 +27,14 @@ fun main(args: Array<String>) {
     check(engine.state(6).contains("Media library"))
     check(engine.restoreMedia(compact).contains("Second"))
     File(args[0] + ".media").writeBytes(compact)
+    val code = File(args[2]).readText().replace("\\","\\\\").replace("\"","\\\"").replace("\n","\\n")
+    val project = "{\"format\":\"storyloom-project-v1\",\"title\":\"Script fixture\",\"source\":\"$code\"}"
+    check(engine.state(7, input=project.toByteArray()).contains("Choose an action."))
+    engine.state(1)
+    check(engine.state(2,0).contains("Record recovered."))
+    val scripted=engine.save()
+    engine.state(3);check(engine.state(2,0).contains("Record recovered."))
+    check(engine.save().contentEquals(scripted))
+    File(args[0]+".script").writeBytes(scripted)
     println("Kotlin JNI host: replay, rollback, rejected choice and checkpoint passed")
 }

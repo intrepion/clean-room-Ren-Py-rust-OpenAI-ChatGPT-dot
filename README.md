@@ -90,7 +90,41 @@ Extract and launch the included executable with its `storyloom-game.json` beside
 
 ## Audio playback
 
-Story authors can import original or licensed local canonical PCM16 WAV files (mono/stereo, 8–48 kHz, 44-byte header without metadata chunks). In the browser choose Audio (PCM WAV) in the asset workbench; assign an ID, then write `play music|theme`, `play sound|bell`, `play voice|line-one`, or `stop music`. Audio ships inside portable project/checkpoint JSON; use the explicit audio enable control (desktop M). Music loops; effects and voice are one-interaction cues, with one-shot replays suppressed on rollback, save restore and enabling audio. Browser channel volumes are independent. Native players use fixed channel levels (music/effects 70%, voice 100%) and stop on loss of focus/background. Missing assets or devices do not prevent story progression. Maximum 1 MiB per WAV, 2 MiB audio total, with a 4 MiB portable JSON cap; large media libraries and compressed formats are not yet supported. Browser writes can fail at storage quota; export files to preserve your work. Desktop playback uses playback-only rodio; Linux builds require ALSA development headers. No externally sourced audio assets are included; the full-length sample includes original synthesized ambience and effects.
+Story authors can import original or licensed local canonical PCM16 WAV files (mono/stereo, 8–48 kHz, 44-byte header without metadata chunks). In the browser choose Audio (PCM WAV) in the asset workbench; assign an ID, then write `play music|theme`, `play sound|bell`, `play voice|line-one`, or `stop music`. Audio ships inside portable project/checkpoint JSON; use the explicit audio enable control (desktop M). Music loops; effects and voice are one-interaction cues, with one-shot replays suppressed on rollback, save restore and enabling audio. Browser channel volumes are independent. Native players use fixed channel levels (music/effects 70%, voice 100%) and stop on loss of focus/background. Missing assets or devices do not prevent story progression. Legacy portable JSON retains its 1 MiB per WAV, 2 MiB audio total and 4 MiB project cap. For larger uncompressed PNG/PCM libraries, use SLB1 below; compressed audio formats are not supported yet. Browser writes can fail at storage quota; export files to preserve your work. Desktop playback uses playback-only rodio; Linux builds require ALSA development headers. No externally sourced audio assets are included; the full-length sample includes original synthesized ambience and effects.
+
+### Large binary media libraries
+
+Use **Large media libraries → Build a library from draft** to select larger PNG or PCM WAV assets, install and play the verified SLB1 library, or export the exact binary bundle. You can copy an imported library's source and binary assets back to the editor. Each bundle contains up to 4096 mappings and 256 MiB total, with deduplicated SHA-256-addressed assets. Browser installation is explicit and persists the verified bundle locally, independently of the small shell cache. Compact checkpoints contain only the exact manifest revision and action journal; keep the matching bundle. Native desktop accepts `--bundle FILE.slb`; mobile Open supports SLB1 libraries and compact checkpoints with the corresponding library retained in private storage.
+
+```sh
+cargo run --locked -p storyloom -- validate-bundle my-game.slb
+python3 scripts/export-web-game.py --project my-game.slb --out target/my-media-game --base /my-game/
+python3 scripts/package-native.py --component desktop --project my-game.slb
+```
+
+A standalone web export offers an explicit offline media install without preloading the entire library; installing media preserves the current playthrough.
+
+### General-purpose deterministic game scripting
+
+Storyloom supports bounded Rhai author scripts with integer arithmetic, functions, loops, arrays and maps. One-line `script ...` and multiline `script-begin` / `script-end` commands operate on the scalar `vars` map. The explicit `roll(sides)` function shares Storyloom's deterministic PRNG. Example:
+
+```text
+scene start|archive
+set score|0
+script-begin
+fn total(items) {
+    let sum = 0;
+    for item in items { sum += item; }
+    sum
+}
+vars.score = total([2, 3, 5]);
+vars.token = roll(6);
+script-end
+say Clerk|The record is ready.
+end
+```
+
+Scripts cannot read/write files, access the network or OS, sleep, inspect clocks, import modules, or execute dynamic eval. Resource caps are enforced and failed scripts roll back the entire attempted interaction, including random state. Persistent variables are scalar; local collections need not be persisted because the journal reproduces them. The browser downloads the larger, checksum-verified script interpreter only when needed (or using **Install script engine for offline use**); simple stories use the lean WASM. See [ADR 0008](docs/adr/0008-sandboxed-scripting.md).
 
 ## Run locally
 
