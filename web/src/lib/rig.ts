@@ -70,7 +70,7 @@ export class RigCanvas{
    const uv=(i:number):Point=>[(i%(m.cols+1))*iw/m.cols,Math.floor(i/(m.cols+1))*ih/m.rows];
    const triangle=(ids:number[])=>{
     const d=ids.map(point);
-    if(image&&iw&&ih)texturedTriangle(ctx,image,ids.map(uv),d);
+    if(image){if(iw&&ih)texturedTriangle(ctx,image,ids.map(uv),d);}
     else{ctx.beginPath();ctx.moveTo(...d[0]);ctx.lineTo(...d[1]);ctx.lineTo(...d[2]);ctx.closePath();ctx.fillStyle=m.layer==='face'?'#d9b888':'#709a9d';ctx.fill();}
    };
    for(let y=0;y<m.rows;y++)for(let x=0;x<m.cols;x++){

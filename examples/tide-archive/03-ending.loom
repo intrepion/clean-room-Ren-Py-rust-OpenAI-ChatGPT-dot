@@ -8,6 +8,20 @@ say Fold|Three observations, in their proper order. That is a record.
 say Iona|I copy the times onto the dry sheet: 07:10 opened, 07:20 warning, 07:30 departures held.
 say Iona|Underneath, I write the fact that no instrument witnessed the instant when the wave hit. The record is complete about what we know. It does not pretend to know everything.
 say Fold|The distinction is the entire reason this building exists.
+when-num seals|ge|1|duplicate_choice
+go courier
+scene duplicate_choice|dawn
+screen Copy for the next watch|Use the spare seal to prepare a second verified copy for the archive?
+choice Seal a duplicate.|duplicate
+choice Keep the spare seal.|courier
+scene duplicate|dawn
+add seals|-1
+set duplicate|1
+play sound|paper
+say Iona|I press the spare seal onto a second copy. Tomorrow's archivist will have the same record as the harbor master.
+go courier
+scene courier|dawn
+rig-show paper|center
 say Iona|The courier looks at the sheet, checks the seal, and nods.
 say Courier|The harbor master will have this before the ferries begin their preparations. Thank you.
 say Iona|After the courier leaves, the building seems to straighten a little. The last of the dark sky turns blue at the window.
@@ -18,7 +32,7 @@ say Fold|I do not remember them. I help people put them somewhere they can find 
 say Iona|Then I suppose we make a good team.
 say Fold|That is a reasonable conclusion.
 typography mono|center|110
-say Archive|RECORD RECOVERED — 3/3 verified. 潮汐記録 完成.
+say Archive|RECORD RECOVERED — 3/3 verified.
 end
 scene uncertain|archive
 theme rose

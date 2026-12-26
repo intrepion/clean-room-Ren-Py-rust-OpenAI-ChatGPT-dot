@@ -6,15 +6,31 @@ const scriptRuntimeHash=createHash("sha256").update(readFileSync("public/generat
 const { gamePath, sampleLink = false, sampleDownload = "winter-signal.json" } = Astro.props;
 const mediaGame=!!gamePath&&gamePath.endsWith('.slb');
 if (gamePath && (statSync(gamePath).size > (mediaGame?256:4)*1024*1024 || !statSync(gamePath).isFile())) throw new Error('Invalid game project file');
+// Include a bounded static-art preview in media games. Audio and video remain
+// opt-in; small artwork is drawn from the exact content-addressed library.
 function gameManifest(path:string){
  const fd=openSync(path,'r');
  try{
   const header=Buffer.alloc(8);if(readSync(fd,header)!==8||header.subarray(0,4).toString()!=='SLB1')throw Error('Invalid standalone bundle.');
   const size=header.readUInt32BE(4);if(!size||size>1024*1024)throw Error('Invalid bundle manifest.');
-  const bytes=Buffer.alloc(size);if(readSync(fd,bytes)!==size)throw Error('Truncated bundle manifest.');return bytes;
+  const bytes=Buffer.alloc(size);if(readSync(fd,bytes)!==size)throw Error('Truncated bundle manifest.');
+  const manifest=JSON.parse(bytes.toString('utf8'));
+  const preview=[];let offset=8+size,total=0;
+  for(const blob of manifest.blobs){
+   const refs=manifest.assets.filter(a=>a.sha256===blob.sha256&&(a.kind==='sprite'||a.kind==='background'));
+   if(refs.length&&blob.size<=256*1024&&preview.length+refs.length<=16&&total+blob.size*refs.length<=512*1024){
+    const image=Buffer.alloc(blob.size);
+    if(readSync(fd,image,0,blob.size,offset)!==blob.size||createHash('sha256').update(image).digest('hex')!==blob.sha256)throw Error('Invalid preview artwork.');
+    for(const {kind,id,pose} of refs)preview.push({kind,id,pose,data:image.toString('base64')});
+    total+=blob.size*refs.length;
+   }
+   offset+=blob.size;
+  }
+  return {bytes,preview};
  }finally{closeSync(fd);}
 }
-const gameBytes = gamePath ? mediaGame?gameManifest(gamePath):readFileSync(gamePath) : null;
+const mediaManifest=mediaGame?gameManifest(gamePath):null;
+const gameBytes = gamePath ? mediaManifest?mediaManifest.bytes:readFileSync(gamePath) : null;
 const parsedGame = gameBytes ? JSON.parse(gameBytes.toString('utf8')) : null;
 const game=mediaGame?parsedGame.project:parsedGame;
 const gameId = gameBytes ? createHash('sha256').update(gameBytes).digest('hex') : '';
@@ -34,6 +50,7 @@ const gameJson = game ? JSON.stringify(game).replace(/</g, '\\u003c') : '';
 </head>
 <body data-base={base} data-game={gameId} data-media-revision={mediaGame?gameId:""} data-media-url={mediaGame?base+"generated/"+(sampleLink?sampleDownload:"game.slb"):""} data-script-runtime-hash={scriptRuntimeHash}>
 {game && <script is:inline type="application/json" id="game-project" set:html={gameJson}></script>}
+{mediaManifest && <script is:inline type="application/json" id="media-preview" set:html={JSON.stringify(mediaManifest.preview).replace(/</g, "\\u003c")}></script>}
 <header><a class="brand" href={base}><span class="mark" aria-hidden="true">✦</span> {game ? game.title : "Storyloom"}</a><span class="tag">{game ? "A Storyloom game" : "Independent visual novel engine"}</span><span id="offline" class="status">Loading runtime…</span></header>
 <main>
   <section class="player" aria-label="Visual novel player">
@@ -108,7 +125,7 @@ const gameJson = game ? JSON.stringify(game).replace(/</g, '\\u003c') : '';
     {!game && <section class="sample-card" aria-label="Production authoring sample"><div class="eyebrow">PRODUCTION SAMPLE / 03</div><h2>The Tide Archive</h2><p>Reconstruct a lost harbor record with a paper familiar, a custom notebook, multilingual typography and optional offline footage.</p><a class="sample-play" href={base+"samples/tide-archive/"}>Play The Tide Archive →</a><a class="sample-download" href={base+"generated/tide-archive.slb"} download="tide-archive.slb">Download editable media library</a></section>}
     {sampleLink && <p><a href={base}>← Back to Storyloom workbench</a> · <a href={base+"generated/"+sampleDownload} download={sampleDownload}>{mediaGame?"Download editable media library":"Download editable project"}</a></p>}
     <details hidden={!!game}><summary>Edit story script</summary><button id="prepare-scripts" disabled>Install script engine for offline use</button><p id="script-status" class="hint">Lightweight runtime ready for ordinary stories.</p><p class="hint">The draft and the playing story are independent. Resume a saved playthrough without replacing your draft.</p><label for="draft-title">Project title</label><input id="draft-title" type="text" maxlength="120" value="The Glass Lantern" disabled /><label for="file-select">Source file (execution order)</label><select id="file-select" disabled></select><div class="editor-actions"><button id="add-file" disabled>Add file</button><button id="move-earlier" disabled>Move earlier</button><button id="move-later" disabled>Move later</button><button id="remove-file" disabled>Remove file</button></div><label for="file-name">File name</label><div class="editor-actions"><input id="file-name" type="text" maxlength="64" disabled /><button id="rename-file" disabled>Rename</button></div><label for="script">Storyloom source</label><textarea id="script" spellcheck="false" rows="15" disabled></textarea><div class="editor-actions"><button id="run" class="primary" disabled>Run current draft</button><button id="validate-draft" disabled>Validate draft</button><button id="sample" disabled>Restore sample</button><button id="restore-previous-draft" disabled>Restore previous draft</button></div><div class="editor-actions"><button id="export-project" disabled>Export project</button><label class="file-control" for="import-project">Import project<input type="file" id="import-project" accept=".json,application/json" disabled /></label></div><details id="assets-panel"><summary>Image assets</summary><p class="hint">Import PNG backgrounds and sprites, or local PCM WAV music, sounds and voice. They stay in your draft until you run it.</p><label for="asset-kind">Asset type</label><select id="asset-kind" disabled><option value="background">Background</option><option value="sprite">Sprite</option><option value="audio">Audio (PCM WAV)</option></select><label for="asset-id">Background, character or audio ID</label><input id="asset-id" maxlength="64" type="text" placeholder="harbor" disabled /><label for="asset-pose">Sprite pose (leave blank for backgrounds and audio)</label><input id="asset-pose" maxlength="64" type="text" placeholder="neutral" disabled /><label class="file-control" for="asset-file">Import or replace media<input type="file" id="asset-file" accept="image/png,.png" disabled /></label><ul id="asset-list"></ul></details><p id="draft-status" role="status" class="notice">Draft loading…</p><p class="hint">Commands: scene, say, choice, set, when, add, when-num, roll, go, show, hide, transform, transition, play, stop, theme, panel, screen, ui, ui-style, widget, widget-if, place, rig, rig-layer, rig-clip, rig-key, rig-opacity, rig-show, rig-play, rig-hide, video, stop-video, typography, script, translate, end. Fields are separated by pipes.</p></details>
-    {mediaGame && <section class="sample-card" aria-label="Offline media library"><h2>Media library</h2><p>Install the original movie, images and audio for this story. The small player is available independently.</p><button id="download-media" disabled>Install media library for offline play</button><p id="media-status" role="status">Media not installed.</p></section>}
+    {mediaGame && <section class="sample-card" aria-label="Offline media library"><h2>Media library</h2><p>The story and small artwork preview work without this download. Install the complete verified library for full media playback and offline use.</p><button id="download-media" disabled>Install media library for offline play</button><p id="media-status" role="status">Media not installed.</p></section>}
     {!game && <details id="media-library"><summary>Large media libraries</summary><p class="hint">Open a verified .slb library locally. This does not replace your editable draft. The binary library stays on this device and is not uploaded.</p><label class="file-control" for="import-media">Install and play media bundle<input id="import-media" type="file" accept=".slb,application/octet-stream" disabled /></label><div class="editor-actions"><button id="open-media" disabled>Open installed library</button><button id="export-media" disabled>Export current library</button><button id="edit-media" disabled>Copy library to editor</button></div>
     <details><summary>Build a library from draft</summary><p class="hint">Large media selections are kept in memory until you install the library. Source comes from the current editable draft.</p><label for="library-kind">Media type</label><select id="library-kind"><option value="background">Background PNG</option><option value="sprite">Sprite PNG</option><option value="audio">PCM WAV</option><option value="video">Motion JPEG AVI (silent)</option></select><label for="library-id">Asset ID</label><input id="library-id" maxlength="64" /><label for="library-pose">Sprite pose</label><input id="library-pose" maxlength="64" /><label class="file-control" for="library-file">Add large asset<input id="library-file" type="file" accept=".png,.wav,.avi" disabled /></label><ul id="library-assets"></ul><button id="build-media" disabled>Build, install and play library</button></details><p id="media-status" role="status" class="notice">No library opened.</p></details>}
     <details><summary>Reading preferences</summary><label for="story-language">Story language</label><select id="story-language" disabled><option value="default">Original</option></select><label for="text-speed">Text speed</label><select id="text-speed" disabled><option value="instant">Instant</option><option value="readable">Readable</option><option value="slow">Slow</option></select><p class="hint">Continue reveals the full current line before advancing. Reduced-motion preference always reveals text immediately.</p></details><details hidden={!!game}><summary>Inspect playing story</summary><h2 class="eyebrow">Speakers</h2><ul id="inspect-speakers"></ul><h2 class="eyebrow">Background identifiers</h2><ul id="inspect-backgrounds"></ul><h2 class="eyebrow">Current variables</h2><ul id="inspect-variables"></ul></details><p class="hint">Keyboard: Enter or Space advances dialogue. Number keys select choices. Back restores the previous interaction.</p>
@@ -503,7 +520,8 @@ async function init(){
  speedSelect.disabled=false;audioToggle.disabled=false;($('prepare-scripts') as HTMLButtonElement).disabled=false;
  if(standalone){
   const data=readProject(JSON.parse($('game-project').textContent||''));
-  await verifyAssets(data.assets);await ensureScriptRuntime(combinedSource(data.files));activate(combinedSource(data.files),data.assets);
+  const artwork=mediaRevision?readAssets(JSON.parse($('media-preview').textContent||'[]')):data.assets;
+  await verifyAssets(artwork);await ensureScriptRuntime(combinedSource(data.files));activate(combinedSource(data.files),artwork);
   if(mediaRevision){
    try{await activateMedia(await openInstalledMedia(base,mediaRevision));$('media-status').textContent='Verified offline library installed.';}catch{$('media-status').textContent='Media not installed.';}
    ($('download-media') as HTMLButtonElement).disabled=false;

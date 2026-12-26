@@ -10,6 +10,7 @@ say Fold|He would have called that an unnecessary adjective.
 say Iona|The day's sheet is crumpled and damp at the edges. Someone put a glass weight in the middle to keep it flat.
 say Iona|I can make out the word "departure" on the last line. Beneath it is a rectangular seal.
 typography mono|center|105
+play sound|paper
 say Ledger|07:30 — Departures held. Warning acknowledged. Seal applied.
 typography serif|auto|100
 say Fold|That stamp had to be applied after the gauge warning was acknowledged. No ship could enter the channel without it.
@@ -41,8 +42,9 @@ typography mono|auto|100
 screen Reconstruction notebook|Choose the chronological order of the three verified observations.
 ui grid|2
 ui-style #102934|#fff0cf|#7ad2c3|105
-widget label|title|Chronology / سجلّ / 潮汐
+widget label|title|Chronology
 widget progress|evidence|clues|3|Evidence ready
+widget-if protected|1|label|protected|Original bell strip protected
 widget label|times|Bell 07:10 · Gauge 07:20 · Ledger 07:30
 widget slider|order|1|4|Select the order, then submit
 choice Bell → Gauge → Ledger|bgl

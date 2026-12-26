@@ -328,7 +328,8 @@ pins and limits.
 Play **The Tide Archive** from the workbench to see the full production
 authoring stack in one story: a three-clue harbor mystery, scripted
 chronology scoring, custom notebook controls, a layered paper familiar,
-optional video with equivalent written evidence, multilingual typography
-and an explicitly installed 8 MB offline media library. Download the
+optional video with equivalent written evidence, selectable English/Spanish
+story text, deterministic supply choices and a bounded initial art preview,
+plus an explicitly installed 8 MB offline media library. Download the
 editable SLB1 to build the same game as a standalone mobile application.
 See [the sample's source and authoring notes](examples/tide-archive/README.md).

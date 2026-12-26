@@ -6,7 +6,9 @@ const SOURCE: &str = concat!(
     "\n",
     include_str!("../../../examples/tide-archive/02-ledger.loom"),
     "\n",
-    include_str!("../../../examples/tide-archive/03-ending.loom")
+    include_str!("../../../examples/tide-archive/03-ending.loom"),
+    "\n",
+    include_str!("../../../examples/tide-archive/04-es-MX.loom")
 );
 
 fn reach_decision(engine: &mut Engine) {
@@ -36,6 +38,20 @@ fn archive_notebook_submission_replay_and_correction() {
     let story = Story::parse(SOURCE).unwrap();
     let mut engine = Engine::new(story.clone()).unwrap();
     reach_decision(&mut engine);
+    assert!(matches!(engine.view(),View::Choices(choices) if choices.len()==2));
+    engine.apply(Action::Choose(0)).unwrap(); // sleeve
+    reach_decision(&mut engine);
+    assert!(matches!(engine.view(),View::Choices(choices) if choices.len()==2));
+    let condition = engine.variable("condition").unwrap().to_owned();
+    assert!(["1", "2"].contains(&condition.as_str()));
+    let inventory_save = engine.save();
+    engine.apply(Action::Choose(0)).unwrap(); // protect strip
+    assert_eq!(engine.variable("sleeves"), Some("0"));
+    assert_eq!(engine.variable("protected"), Some("1"));
+    let mut repeat = Engine::load(story.clone(), &inventory_save).unwrap();
+    repeat.apply(Action::Choose(0)).unwrap();
+    assert_eq!(repeat.save(), engine.save());
+    reach_decision(&mut engine);
     assert_eq!(engine.variable("clues"), Some("3"));
     assert!(matches!(engine.view(),View::Choices(choices) if choices.len()==4));
     let before = engine.save();
@@ -58,4 +74,28 @@ fn archive_notebook_submission_replay_and_correction() {
     replay.rollback().unwrap();
     replay.apply(Action::Advance).unwrap();
     assert_eq!(replay.save(), recovered);
+}
+
+#[test]
+fn spare_seal_and_locale_are_real_story_choices() {
+    let story = Story::parse(SOURCE).unwrap();
+    let mut engine = Engine::new(story.clone()).unwrap();
+    let initial = engine.save();
+    assert!(engine.locales().contains(&"es-MX"));
+    engine.set_locale("es-MX").unwrap();
+    assert!(matches!(engine.view(), View::Dialogue{text, ..} if text.starts_with("Al final")));
+    assert_eq!(engine.save(), initial);
+    engine.set_locale("default").unwrap();
+    reach_decision(&mut engine);
+    engine.apply(Action::Choose(1)).unwrap();
+    assert_eq!(engine.variable("seals"), Some("1"));
+    reach_decision(&mut engine);
+    assert_eq!(engine.variable("clues"), Some("3"));
+    engine.apply(Action::Choose(0)).unwrap();
+    reach_decision(&mut engine);
+    engine.apply(Action::Choose(0)).unwrap();
+    assert_eq!(engine.variable("seals"), Some("0"));
+    assert_eq!(engine.variable("duplicate"), Some("1"));
+    reach_end(&mut engine);
+    assert_eq!(engine.variable("complete"), Some("true"));
 }
