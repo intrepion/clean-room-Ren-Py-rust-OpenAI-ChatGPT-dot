@@ -82,8 +82,8 @@ jobs:
         run: |
           python3 -B -m unittest discover -s scripts -p test_prepare_mobile_game.py
           python3 -B -m unittest discover -s scripts -p test_mobile_distribution.py
-          python3 scripts/video-library-fixture.py target/mobile-distribution.slb
-          python3 scripts/prepare-mobile-game.py --project target/mobile-distribution.slb --out target/mobile-distribution-game --title "Storyloom Media QA" --id com.intrepion.storyloom.distributionqa --version 0.2.0 --build 2
+          node examples/tide-archive/build-bundle.mjs target/mobile-distribution.slb
+          python3 scripts/prepare-mobile-game.py --project target/mobile-distribution.slb --out target/mobile-distribution-game --title "The Tide Archive" --id com.intrepion.storyloom.distributionqa --version 0.2.0 --build 2
       - if: runner.os == 'Linux'
         run: |
           bash scripts/build-android.sh

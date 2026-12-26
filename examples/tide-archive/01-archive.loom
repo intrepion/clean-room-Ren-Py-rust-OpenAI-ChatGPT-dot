@@ -1,0 +1,113 @@
+# The Tide Archive — original story and characters. All route evidence is also in text.
+rig paper|3|3
+rig-layer paper|body|fold|body|-170|190|340|520
+rig-layer paper|eyes|fold|eyes|-95|260|190|150
+rig-layer paper|wing|fold|wing|-175|350|350|310
+rig-clip paper|wake|1200|1|smooth
+rig-key paper|wake|body|0|5|0|0
+rig-key paper|wake|body|600|5|45|-45
+rig-key paper|wake|body|1200|5|0|0
+rig-key paper|wake|wing|0|8|0|0
+rig-key paper|wake|wing|400|8|-80|-55
+rig-key paper|wake|wing|800|8|70|40
+rig-key paper|wake|wing|1200|8|0|0
+rig-opacity paper|wake|eyes|0|1000
+rig-opacity paper|wake|eyes|540|0
+rig-opacity paper|wake|eyes|660|1000
+rig-opacity paper|wake|eyes|1200|1000
+rig-clip paper|bow|1600|1|smooth
+rig-key paper|bow|body|0|1|0|0
+rig-key paper|bow|body|800|1|30|80
+rig-key paper|bow|body|1600|1|0|0
+rig-key paper|bow|wing|0|6|0|0
+rig-key paper|bow|wing|800|6|-65|30
+rig-key paper|bow|wing|1600|6|0|0
+scene start|archive
+theme midnight
+typography serif|auto|110
+play music|archive-air
+set clues|0
+set score|0
+say Iona|At the end of the breakwater, a narrow building leans into the wind. It has no sign, only three bronze bells above the door.
+say Iona|The Tide Archive used to keep the clocks for all seven fishing villages. Tonight the clocks have stopped agreeing.
+say Iona|My first shift alone. Naturally.
+say Iona|The evening courier will take one sealed copy of the day's record to the harbor master. If it is missing, tomorrow's ferries will sail on guesswork.
+say Iona|The master key turns reluctantly. Inside, the shelves smell of varnish, oysters, and rain that has forgotten how to leave.
+show iona|neutral|left
+say Iona|The outgoing archivist left a note: "Don't invent certainty. If the evidence is incomplete, say so."
+typography mono|center|100
+say Note|潮汐記録 — دفتر المد والجزر — TIDE RECORD
+typography serif|auto|110
+say Iona|Below that, in smaller writing: "Ask Fold. It remembers how to look."
+rig-show paper|right
+rig-play paper|wake
+say Fold|Fffft. Please do not file me under correspondence again.
+say Iona|A paper bird unfolds itself from the corner of the desk. Its eyes appear to have been drawn with an ink that never dries.
+say Iona|You must be Fold.
+say Fold|A reasonable conclusion. I was folded by the previous archivist, and then refolded after someone spilled tea on me.
+say Fold|My wings have three creases and my memory has rather more. I am not an official clock.
+say Iona|Neither am I. What happened tonight?
+say Fold|A wave struck the sea door. The glass gauge overflowed into the record cabinet. The day's summary slipped out of its binder.
+say Fold|We have three surviving clues. A bell log, a gauge recording, and a departure ledger. They have to be put back in the right order.
+say Iona|And if I get the order wrong?
+say Fold|Then write that it is uncertain. A record is a promise to the person who reads it tomorrow.
+say Iona|We have an hour before the courier. Show me the bell room.
+stop music
+transition fade|400
+go bellroom
+scene bellroom|bellroom
+play music|wind
+typography classic|auto|100
+show iona|neutral|left
+rig-show paper|right
+say Iona|The bell room is round, with a rope running down the wall into a copper drum. A small slit lets the ocean light in.
+say Fold|Three bells mark a change in conditions. A single note is an observation, two mean a warning, three mean the harbor has closed.
+say Iona|The wind is very loud.
+say Fold|The rope is dry. The strike counter is not.
+say Iona|A wax strip is pinned to the frame. Its left end is folded into a little arrow.
+say Fold|That arrow points toward the next instrument, not toward a particular time. Start with the written mark.
+typography mono|center|105
+say Bell log|07:10 — One bell. Watch opened. Water below red line.
+typography serif|auto|100
+say Iona|The ink is legible except for a drip across the date. The bell was struck at ten past seven, before the water reached the warning line.
+say Fold|Do you need me to remember it for you?
+say Iona|No. I'd like to mark it in the notebook.
+say Fold|Good. Paper appreciates being employed honestly.
+add clues|1
+ui grid|2
+ui-style #193a43|#fff0cf|#e6ba76|100
+widget image|bellpic|bellchart|Bell log, 07:10: water below the red line
+widget progress|found|clues|3|Evidence collected
+widget label|belltext|First clue: bell log marked 07:10
+widget advance|continue|Go to the gauge
+say Iona|The bell log is accounted for.
+stop music
+transition dissolve|400
+go gauge
+scene gauge|gauge
+play music|water
+show iona|neutral|left
+rig-show paper|right
+say Iona|A stair goes down into a glass-lined observation well. The water outside is close enough that I can see each floating fragment of foam.
+say Fold|The gauge was repaired last spring. Its markings go from blue to gold to red.
+say Iona|There are two scratches across the red enamel.
+say Fold|One made by salt, one by the old person who thought the numbers should be easier to read in the dark.
+say Iona|A photographic recorder is fitted behind the dial. It was running when the wave hit.
+say Fold|We can inspect the clip. But you don't have to watch it to know what happened. The operator wrote the result on the frame.
+video tide|gaugechart|07:20 — Rising water crosses the red warning line; no departure stamp yet.|once
+say Iona|The written record says: at 07:20 the rising water crossed the red warning line. The departure had not yet been stamped. That is the second clue.
+say Iona|The gold mark moves up the scale as the current rises. The recording is partial but the time on the frame is intact.
+say Fold|If you like, play the clip, scrub it backward, or skip it. The written description is the same on a still page.
+say Iona|We aren't trying to tell the future. We are checking a past observation.
+say Fold|Exactly. A convincing picture is not automatically a convincing record.
+stop-video
+add clues|1
+ui column
+ui-style #132b3a|#fff3d5|#76c6bc|100
+widget image|gaugepic|gaugechart|Gauge frame, 07:20, red warning line crossed
+widget progress|found|clues|3|Evidence collected
+widget advance|continue|Inspect departure ledger
+say Iona|The gauge is accounted for.
+stop music
+transition slide|450
+go ledger
