@@ -39,3 +39,7 @@ These files supplement the dependency metadata and upstream distribution notices
 - objc2-core-audio-0.3.2: [exact source commit](https://github.com/madsmtm/objc2/tree/7b1abfd750a2cacaea71d6a56ecfb83cb7de560b), LICENSE.md, same upstream notice already pinned for objc2-metal.
 
 - objc2-core-audio-types-0.3.2: [exact source commit](https://github.com/madsmtm/objc2/tree/7b1abfd750a2cacaea71d6a56ecfb83cb7de560b), LICENSE.md, same upstream notice already pinned for objc2-metal.
+
+- harfrust 0.5.2: upstream MIT LICENSE at crate-published commit efdae3142ab76a2f1524d72cff9e3dfdc5afd7ca, https://raw.githubusercontent.com/harfbuzz/harfrust/efdae3142ab76a2f1524d72cff9e3dfdc5afd7ca/LICENSE (crate archive omits root license).
+
+- rhai_codegen 3.3.0: root MIT and Apache-2.0 notices from crate-published upstream commit aaf90906bfa7eae090fc236b8572a67528cab3ed, https://github.com/rhaiscript/rhai/tree/aaf90906bfa7eae090fc236b8572a67528cab3ed (LICENSE-MIT.txt and LICENSE-APACHE.txt). Both match locked sibling rhai 1.27.0 license texts after CRLF normalization; codegen archive omits notices.
