@@ -71,6 +71,9 @@ jobs:
           python3 scripts/video-library-fixture.py target/video-fixture.slb
           cargo run --locked --release -p storyloom-desktop --features native -- --bundle target/video-fixture.slb --render-smoke
           cargo run --locked --release -p storyloom-desktop --features native -- --story examples/typography.loom --render-smoke
+          node examples/tide-archive/build-bundle.mjs target/tide-archive.slb
+          cargo run --locked --release -p storyloom-desktop --features native -- --bundle target/tide-archive.slb --render-replay | tee target/tide-render.txt
+          grep -E 'ADVENTURE RENDER PASS: interactions=[0-9]+ rig_changes=[1-9][0-9]* video_changes=[1-9][0-9]* authored=[1-9][0-9]*' target/tide-render.txt
           python3 scripts/desktop-smoke.py
         env:
           WGPU_BACKEND: gl
@@ -153,6 +156,14 @@ jobs:
           STORYLOOM_MEDIA_EXPORT: '1'
           STORYLOOM_BASE: /media-story/
           STORYLOOM_OUT_DIR: ${{ github.workspace }}/target/exported-media-game
+      - run: node examples/tide-archive/build-bundle.mjs target/tide-export.slb
+      - run: python3 scripts/export-web-game.py --project target/tide-export.slb --out target/exported-tide --base /tide/
+      - run: npx playwright test -c playwright-export.config.mjs
+        working-directory: web
+        env:
+          STORYLOOM_TIDE_EXPORT: '1'
+          STORYLOOM_BASE: /tide/
+          STORYLOOM_OUT_DIR: ${{ github.workspace }}/target/exported-tide
       - run: wc -c web/dist/generated/runtime.wasm web/dist/generated/runtime-script.wasm
       - uses: actions/upload-pages-artifact@184611a949513b20f61dfa428290541c8711cfdf # v5.0.1
         if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
