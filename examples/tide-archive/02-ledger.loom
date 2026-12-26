@@ -3,17 +3,17 @@ play music|archive-air
 typography serif|auto|110
 show iona|neutral|left
 rig-show paper|right
-say Iona|Thirty drawers in a room the size of a cupboard. At least the window gives us a good view of the harbor.
+say Narrator|The ledger room is warmer. Rows of little drawers line the wall, and through the window I can see the ferries tied up at the pier.
 say Fold|The keeper can remember what you paid for a crossing six years ago, but forgets your name while you're standing there. Thank goodness he wrote everything down.
 say Iona|Sounds like my uncle.
 say Fold|Then the two of you would've got on famously.
-say Iona|I find yesterday's sheet under a glass paperweight. It's crumpled, but the middle's still dry.
+say Narrator|Fold points out a glass paperweight on the keeper's desk. Below it is yesterday's sheet. The corners are curled, but the middle is dry.
 say Iona|Here! The last line says "departure." There's a seal underneath.
 typography mono|center|105
 play sound|paper
 say Ledger|07:30 — Departures held. Warning acknowledged. Seal applied.
 typography serif|auto|100
-say Fold|Seven thirty. They couldn't put that stamp on until they'd acknowledged the warning. No boat gets through the channel before that.
+say Fold|Seven thirty. That's the stamp they use to suspend departures. So at least we know when the order went into effect.
 say Iona|So: the watch started, the water rose, and then somebody stopped the boats.
 say Fold|That's how it looks. Let's put the actual times in the notebook before we get carried away.
 say Iona|Look at the pen. The nib's snapped off. He must have been rushing.
@@ -26,7 +26,7 @@ widget image|ledgerpic|ledgerchart|Departure ledger, 07:30, warning acknowledged
 widget progress|found|clues|3|Evidence collected
 widget label|summary|All three clues recovered.
 widget advance|continue|Return to the archive
-say Iona|That's all three. I can finally feel my fingers again.
+say Narrator|I close my notebook and rub my hands together. We have what we came for. Now we just need to make sense of it.
 stop music
 transition fade|450
 go notebook
