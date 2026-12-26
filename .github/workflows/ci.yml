@@ -70,6 +70,7 @@ jobs:
           cargo run --locked --release -p storyloom-desktop --features native -- --project target/rig-fixture.json --render-smoke
           python3 scripts/video-library-fixture.py target/video-fixture.slb
           cargo run --locked --release -p storyloom-desktop --features native -- --bundle target/video-fixture.slb --render-smoke
+          cargo run --locked --release -p storyloom-desktop --features native -- --story examples/typography.loom --render-smoke
           python3 scripts/desktop-smoke.py
         env:
           WGPU_BACKEND: gl

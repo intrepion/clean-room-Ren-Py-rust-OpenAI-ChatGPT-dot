@@ -1,0 +1,29 @@
+Storyloom embedded desktop fonts
+
+Liberation Sans, Serif and Mono Regular: unmodified OFL 1.1 fonts.
+Digitized data copyright (c) 2010 Google Corporation.
+Copyright (c) 2012 Red Hat, Inc.
+Source: https://github.com/liberation-fonts/liberation-fonts
+Additional Serif and Mono source package ttf-liberation 2.1.5-2:
+Serif SHA-256 a50d0d163ca00bd55b0a9ad229bc2ac17c2ed43115cdbfc06cc0d63588cb4cb1
+Mono SHA-256 293cb55971c7161586ce43e0589ca96b53f811349ee58f8e7d35c658eb9c65be
+
+Noto Sans Arabic Regular: Copyright 2022 The Noto Project Authors
+https://github.com/notofonts/arabic
+SHA-256 bdff3e5659d67e67def05b33f749683b9376ae819d65d3dd62ac4640b3aaef48
+Noto Sans Hebrew Regular: Copyright 2024 The Noto Project Authors
+https://github.com/notofonts/hebrew
+SHA-256 cdefaf8efd47045f6820928eba84db5bed7559328952b5f828315485e02ee
+Unmodified OFL 1.1 fonts from noto-fonts 1:2026.12.01-1.
+
+Storyloom JP Regular is a renamed, subset derivative of Noto Sans CJK JP
+Regular, © 2014–2021 Adobe (http://www.adobe.com/), OFL 1.1.
+Source: https://github.com/notofonts/noto-cjk
+Original TTC: noto-fonts-cjk 20240730-1 (face 0, Japanese).
+Source SHA-256 b76b0433203017ca80401b2ee0dd69350349871c4b19d504c34dbdd80541690a
+Subset SHA-256 146e67b20ac9dd495d5e374926f99efe8ccede4ae69ce723e6f96117c41d9bc8
+Generated with scripts/subset-japanese-font.py and FontTools 4.69.1.
+Subset includes JIS X 0208 level-one kanji, kana, symbols and story fixture
+characters; it does not claim complete CJK language coverage.
+No upstream Reserved Font Name is used for the derivative family.
+All OFL notices accompany redistribution.

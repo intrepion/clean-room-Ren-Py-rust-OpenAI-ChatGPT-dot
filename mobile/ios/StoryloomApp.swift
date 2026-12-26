@@ -241,16 +241,16 @@ struct CheckpointDocument: FileDocument {
                             StoryVideoView(wire:stage.videoWire,assets:assets,engine:engine).id(uiGeneration)
                         }
                         if let ui=stage.authoredUI {
-                            if stage.kind=="dialogue"{Text(stage.speaker).font(.headline);Text(stage.text)}
-                            else if !stage.screenTitle.isEmpty{Text(stage.screenTitle).font(.headline);Text(stage.screenPrompt)}
-                            AuthoredControls(ui:ui,choices:stage.choices,assets:assets,act:{op,arg in act(op,argument:arg)}).id(uiGeneration)
+                            if stage.kind=="dialogue"{Text(stage.speaker).font(.headline);NarrativeText(text:stage.text,wire:stage.typographyWire)}
+                            else if !stage.screenTitle.isEmpty{Text(stage.screenTitle).font(.headline);NarrativeText(text:stage.screenPrompt,wire:stage.typographyWire)}
+                            AuthoredControls(ui:ui,choices:stage.choices,assets:assets,typography:stage.typographyWire,act:{op,arg in act(op,argument:arg)}).id(uiGeneration)
                         } else if stage.kind == "dialogue" {
                             Text(stage.speaker).font(.headline)
-                            Text(stage.text).font(.body)
+                            NarrativeText(text:stage.text,wire:stage.typographyWire)
                             Button("Continue") { act(1) }.buttonStyle(.borderedProminent)
                         } else if stage.kind == "choices" {
                             Text(stage.screenTitle.isEmpty ? "Choose a path" : stage.screenTitle).font(.headline)
-                            if !stage.screenPrompt.isEmpty { Text(stage.screenPrompt) }
+                            if !stage.screenPrompt.isEmpty { NarrativeText(text:stage.screenPrompt,wire:stage.typographyWire) }
                             ForEach(Array(stage.choices.enumerated()), id: \.offset) { index, label in
                                 Button(label) { act(2, argument: UInt32(index)) }.buttonStyle(.borderedProminent)
                             }
@@ -310,11 +310,16 @@ private func authoredColor(_ hex:String)->Color {
 private struct AuthoredControls:View {
     let ui:AuthoredUI
     let choices:[String],assets:[String:Data]
+    let typography:String
     let act:(UInt32,UInt32)->Void
+    @ScaledMetric(relativeTo:.body) private var size=16.0
     @Environment(\.horizontalSizeClass) var horizontalSize
     private func cell(_ widget:AuthoredWidget)->some View {
-        AuthoredCell(widget:widget,choices:choices,assets:assets,act:act)
-            .font(.system(size:16*Double(ui.scale)/100))
+        let fields=typography.split(separator:"|",omittingEmptySubsequences:false)
+        let scale=fields.count>2 ? Double(fields[2]) ?? 100:100
+        let design:Font.Design=fields.first=="serif" ? .serif:fields.first=="mono" ? .monospaced:.default
+        return AuthoredCell(widget:widget,choices:choices,assets:assets,act:act)
+            .font(.system(size:size*Double(ui.scale)*scale/10000,design:design))
     }
     var body:some View {
         Group {
@@ -359,8 +364,6 @@ private struct AuthoredCell:View {
         }.frame(maxWidth:.infinity,minHeight:44)
     }
 }
-
-#endif
 
 
 /// Explicit playback, bounded frame transfers, and no changes to story state.
@@ -429,3 +432,24 @@ private struct AuthoredCell:View {
         .onDisappear{playing=false}
     }
 }
+
+
+/// Native Unicode shaping, Dynamic Type, and author-selected presentation.
+private struct NarrativeText: View {
+    let text:String, wire:String
+    @ScaledMetric(relativeTo:.body) private var bodySize=17.0
+    var body:some View{
+        let fields=wire.split(separator:"|",omittingEmptySubsequences:false)
+        let family=fields.first ?? "classic"
+        let alignment=fields.count>1 ? fields[1]:"auto"
+        let scale=fields.count>2 ? Double(fields[2]) ?? 100:100
+        let design:Font.Design=family=="serif" ? .serif:family=="mono" ? .monospaced:.default
+        let textAlignment:TextAlignment=alignment=="center" ? .center:alignment=="end" ? .trailing:.leading
+        Text(text)
+            .font(.system(size:bodySize*scale/100,design:design))
+            .multilineTextAlignment(textAlignment)
+            .frame(maxWidth:.infinity,alignment:alignment=="center" ? .center:alignment=="end" ? .trailing:.leading)
+    }
+}
+
+#endif

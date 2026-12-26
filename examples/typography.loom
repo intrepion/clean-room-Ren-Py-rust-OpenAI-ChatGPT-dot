@@ -1,0 +1,8 @@
+scene start|archive
+say Clerk|The archive opens.
+typography serif|center|115
+say Clerk|office café é — العربية שלום 海潮記録
+typography mono|end|90
+say Clerk|潮汐 07:30 — العربية ١٢٣ — filing complete.
+typography classic|auto|100
+end

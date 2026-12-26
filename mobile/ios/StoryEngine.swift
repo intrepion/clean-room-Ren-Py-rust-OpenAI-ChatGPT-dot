@@ -67,6 +67,7 @@ struct RigFrame:Equatable {
 }
 struct VideoInfo: Decodable {let width:Int, height:Int, duration:Int, frames:Int}
 struct StoryState: Decodable, Equatable {
+    let typographyWire:String
     let videoWire:String
     let rigWire:String
     var rigFrame:RigFrame{RigFrame(rigWire)}

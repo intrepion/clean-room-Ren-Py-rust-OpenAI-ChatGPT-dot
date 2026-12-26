@@ -287,3 +287,16 @@ MJPEG AVI (1280×720, 1–30 fps, at most 120 seconds / 64 MiB per clip).
 No H.264, WebM, video audio, streaming codec or proprietary SDK is claimed.
 Desktop uses the optional permissively licensed zune-jpeg decoder; web and
 native mobile use their host JPEG decoder. See [ADR 0011](docs/adr/0011-portable-video.md).
+
+### Multilingual typography
+
+Authors can use `typography serif|center|115` or `typography mono|end|90`
+to change narrative typography. Families are classic, sans, serif and
+mono; alignment is auto (first-strong paragraph direction), center or end;
+scale ranges from 80 to 120 percent. `typography classic|auto|100` resets
+the style. Browser and mobile use native shaping; raw wgpu uses a lazy
+bounded text atlas with embedded OFL fonts for Latin, Greek, Cyrillic,
+Arabic, Hebrew and a common Japanese subset. This does not claim
+every CJK character, emoji, vertical typesetting or arbitrary imported
+fonts. All fonts are accounted for in the native package notices.
+See [ADR 0012](docs/adr/0012-typography.md) for sizes, licenses and limits.

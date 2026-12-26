@@ -1,4 +1,5 @@
-use std::collections::HashMap;
+use crate::typography::{ATLAS_HEIGHT, ATLAS_WIDTH, Style, Typesetter};
+use std::{cell::RefCell, collections::HashMap};
 use storyloom_core::{RigMesh, Slot, Theme, Transform, Transition, UiKind, View};
 use storyloom_desktop::{Canvas, HEIGHT, Host, Layout, WIDTH};
 use storyloom_project::{Asset, Image, VideoIndex};
@@ -21,7 +22,7 @@ const FONT_SIZE: f32 = 28.;
 type Color4 = [f32; 4];
 const INK: Color4 = [0.94, 0.91, 0.82, 1.];
 const GOLD: Color4 = [0.84, 0.56, 0.24, 1.];
-const WHITE_UV: [f32; 2] = [0.5 / ATLAS as f32, 0.5 / ATLAS as f32];
+const WHITE_UV: [f32; 2] = [0.5 / ATLAS_WIDTH as f32, 0.5 / ATLAS_HEIGHT as f32];
 
 #[derive(Clone, Copy)]
 struct Metrics {
@@ -49,6 +50,9 @@ struct GlyphRecord {
 include!("../assets/glyph-metrics.rs");
 struct Atlas {
     texture: Texture,
+    queue: Queue,
+    shaped: RefCell<Option<Typesetter>>,
+    style: Style,
 }
 impl Atlas {
     fn new(device: &Device, queue: &Queue) -> Result<Self, String> {
@@ -69,8 +73,8 @@ impl Atlas {
         let texture = device.create_texture(&TextureDescriptor {
             label: Some("glyph atlas"),
             size: Extent3d {
-                width: ATLAS,
-                height: ATLAS,
+                width: ATLAS_WIDTH,
+                height: ATLAS_HEIGHT,
                 depth_or_array_layers: 1,
             },
             mip_level_count: 1,
@@ -100,7 +104,12 @@ impl Atlas {
                 depth_or_array_layers: 1,
             },
         );
-        Ok(Self { texture })
+        Ok(Self {
+            texture,
+            queue: queue.clone(),
+            shaped: RefCell::new(None),
+            style: Style::default(),
+        })
     }
     fn record(c: char) -> &'static GlyphRecord {
         let index = GLYPHS
@@ -123,9 +132,9 @@ impl Atlas {
                 advance_width: r.advance,
             },
             uv: [
-                r.x as f32 / ATLAS as f32,
+                r.x as f32 / ATLAS_WIDTH as f32,
                 r.y as f32 / ATLAS as f32,
-                (r.x as f32 + r.width as f32) / ATLAS as f32,
+                (r.x as f32 + r.width as f32) / ATLAS_WIDTH as f32,
                 (r.y as f32 + r.height as f32) / ATLAS as f32,
             ],
         }
@@ -239,6 +248,30 @@ impl Mesh {
     fn text(&mut self, atlas: &Atlas, text: &str, position: [f32; 2], style: (f32, Color4, f32)) {
         let [x, y] = position;
         let (size, color, max) = style;
+        if size <= 0. || max <= 0. {
+            return;
+        }
+        if atlas.style.shaped(text) {
+            let mut cache = atlas.shaped.borrow_mut();
+            if let Some(tile) = cache.get_or_insert_with(Typesetter::new).tile(
+                &atlas.queue,
+                &atlas.texture,
+                text,
+                size,
+                max,
+                atlas.style,
+            ) {
+                self.quad(
+                    x + tile.offset[0] as f32,
+                    y + tile.offset[1] as f32,
+                    tile.width as f32,
+                    tile.height as f32,
+                    tile.uv,
+                    color,
+                );
+                return;
+            }
+        }
         let mut left = x;
         let scale = size / FONT_SIZE;
         for c in text.chars() {
@@ -261,6 +294,16 @@ impl Mesh {
         }
     }
     fn wrap(atlas: &Atlas, text: &str, size: f32, max: f32) -> Vec<String> {
+        if size <= 0. || max <= 0. {
+            return Vec::new();
+        }
+        if atlas.style.shaped(text) {
+            return atlas
+                .shaped
+                .borrow_mut()
+                .get_or_insert_with(Typesetter::new)
+                .wrap(text, size, max, atlas.style);
+        }
         let mut lines = Vec::new();
         let mut line = String::new();
         let mut width = 0.;
@@ -565,7 +608,7 @@ impl Mesh {
         };
         let screen = host.engine().screen();
         let mut ink = INK;
-        let mut scale = 1.;
+        let mut scale = f32::from(host.engine().typography().scale) / 100.;
         if let Some(ui) = host.engine().ui() {
             let linear = |c: u8| {
                 let v = f32::from(c) / 255.;
@@ -585,7 +628,7 @@ impl Mesh {
                 panel[2] * 0.8 + accent[2] * 0.2,
                 1.,
             ];
-            scale = f32::from(ui.style.text_scale) / 100.;
+            scale *= f32::from(ui.style.text_scale) / 100.;
         }
         self.rect(p.x, p.y, p.w, p.h, panel);
         if !layout.ui_cells.is_empty() {
@@ -676,17 +719,20 @@ impl Mesh {
             match host.engine().view() {
                 View::Dialogue { speaker, text } => {
                     self.text(atlas, speaker, [40., p.y + 4.], (21., accent, 880.));
-                    let lines = Self::wrap(atlas, text, 23., 735.);
-                    let offset = host.scroll().min(lines.len().saturating_sub(3));
-                    for (i, line) in lines.iter().skip(offset).take(3).enumerate() {
+                    let size = 23. * scale;
+                    let spacing = 27. * scale;
+                    let visible = (81. / spacing + 0.0001).floor().max(1.) as usize;
+                    let lines = Self::wrap(atlas, text, size, 735.);
+                    let offset = host.scroll().min(lines.len().saturating_sub(visible));
+                    for (i, line) in lines.iter().skip(offset).take(visible).enumerate() {
                         self.text(
                             atlas,
                             line,
-                            [40., p.y + 35. + i as f32 * 27.],
-                            (23., INK, 735.),
+                            [40., p.y + 35. + i as f32 * spacing],
+                            (size, INK, 735.),
                         );
                     }
-                    if lines.len() > 3 {
+                    if lines.len() > visible {
                         self.text(
                             atlas,
                             "PgUp / PgDn: read more",
@@ -1078,6 +1124,10 @@ impl Renderer {
             return Ok(());
         };
         let images = self.prepare_images(host, motion.video_ms)?;
+        self.atlas.style = Style::from_story(host.engine().typography());
+        if let Some(shaped) = self.atlas.shaped.get_mut().as_mut() {
+            shaped.begin_frame();
+        }
         self.mesh.draw(
             host,
             &self.atlas,
@@ -1086,6 +1136,30 @@ impl Renderer {
             motion.transition,
             motion.rig_ms,
         );
+        // The previous interactions may have filled the atlas. Retry the current
+        // frame once after clearing stale tiles, before any geometry is submitted.
+        if self
+            .atlas
+            .shaped
+            .get_mut()
+            .as_ref()
+            .is_some_and(Typesetter::exhausted)
+        {
+            self.atlas
+                .shaped
+                .get_mut()
+                .as_mut()
+                .expect("initialized atlas")
+                .begin_frame();
+            self.mesh.draw(
+                host,
+                &self.atlas,
+                notice,
+                &images,
+                motion.transition,
+                motion.rig_ms,
+            );
+        }
         let data = bytemuck::cast_slice(&self.mesh.data);
         let required = data.len() as u64;
         if required > self.capacity {

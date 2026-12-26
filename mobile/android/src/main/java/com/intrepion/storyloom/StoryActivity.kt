@@ -262,25 +262,33 @@ class StoryActivity : Activity() {
             video=StoryVideoPanel(this,engine,cue,value.getJSONArray("assetKeys"))
             story.addView(video)
         }
+        fun narrative(content:String):TextView=label(content,18f).apply{
+            val typography=value.optString("typographyWire","classic|auto|100").split('|')
+            val scale=typography.getOrNull(2)?.toFloatOrNull()?:100f
+            textSize=18f*scale/100f
+            textDirection=View.TEXT_DIRECTION_FIRST_STRONG
+            typeface=when(typography.firstOrNull()){"serif"->android.graphics.Typeface.SERIF;"mono"->android.graphics.Typeface.MONOSPACE;else->android.graphics.Typeface.SANS_SERIF}
+            textAlignment=when(typography.getOrNull(1)){"center"->View.TEXT_ALIGNMENT_CENTER;"end"->View.TEXT_ALIGNMENT_TEXT_END;else->View.TEXT_ALIGNMENT_TEXT_START}
+        }
         val custom=AuthoredUI.parse(value.optString("uiWire"))
         if(custom!=null){
             if(value.getString("kind")=="dialogue"){
-                story.addView(label(value.getString("speaker"),20f));story.addView(label(value.getString("text"),18f))
+                story.addView(label(value.getString("speaker"),20f));story.addView(narrative(value.getString("text")))
             }else{
                 if(value.getString("screenTitle").isNotEmpty())story.addView(label(value.getString("screenTitle"),20f))
-                if(value.getString("screenPrompt").isNotEmpty())story.addView(label(value.getString("screenPrompt"),18f))
+                if(value.getString("screenPrompt").isNotEmpty())story.addView(narrative(value.getString("screenPrompt")))
             }
             story.addView(authoredControls(custom,value))
         }else when (value.getString("kind")) {
             "dialogue" -> {
                 story.addView(label(value.getString("speaker"), 20f))
-                story.addView(label(value.getString("text"), 18f))
+                story.addView(narrative(value.getString("text")))
                 story.addView(button("Continue") { act(1) })
             }
             "choices" -> {
                 val choices = value.getJSONArray("choices")
                 story.addView(label(value.getString("screenTitle").ifEmpty { "Choose a path" }, 20f))
-                if (value.getString("screenPrompt").isNotEmpty()) story.addView(label(value.getString("screenPrompt"), 18f))
+                if (value.getString("screenPrompt").isNotEmpty()) story.addView(narrative(value.getString("screenPrompt")))
                 for (i in 0 until choices.length()) story.addView(button(choices.getString(i)) { act(2, i) })
             }
             else -> story.addView(label("The End", 24f))
@@ -289,9 +297,12 @@ class StoryActivity : Activity() {
     }
     private fun authoredControls(ui:AuthoredUI,value:JSONObject):View {
         val choices=value.getJSONArray("choices")
-        fun title(text:String)=TextView(this).apply{textSize=16f*ui.scale/100f;this.text=text;setTextColor(ui.ink)}
+        val typography=value.optString("typographyWire","classic|auto|100").split('|')
+        val typeScale=typography.getOrNull(2)?.toFloatOrNull()?:100f
+        val family=when(typography.firstOrNull()){"serif"->android.graphics.Typeface.SERIF;"mono"->android.graphics.Typeface.MONOSPACE;else->android.graphics.Typeface.SANS_SERIF}
+        fun title(text:String)=TextView(this).apply{textSize=16f*ui.scale*typeScale/10000f;this.text=text;setTextColor(ui.ink);typeface=family;textDirection=View.TEXT_DIRECTION_FIRST_STRONG}
         fun styled(text:String,onClick:()->Unit)=button(text,onClick).apply{
-            setTextColor(ui.ink);textSize=16f*ui.scale/100f
+            setTextColor(ui.ink);textSize=16f*ui.scale*typeScale/10000f;typeface=family;textDirection=View.TEXT_DIRECTION_FIRST_STRONG
             backgroundTintList=android.content.res.ColorStateList.valueOf(Color.rgb(
                 (Color.red(ui.panel)*4+Color.red(ui.accent))/5,
                 (Color.green(ui.panel)*4+Color.green(ui.accent))/5,

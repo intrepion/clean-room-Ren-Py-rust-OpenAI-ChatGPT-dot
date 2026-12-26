@@ -60,5 +60,11 @@ fun main(args: Array<String>) {
     val videoSaved=engine.save();val first=engine.videoFrame(0);val last=engine.videoFrame(1500)
     check(!first.contentEquals(last) && engine.save().contentEquals(videoSaved))
     File(args[0]+".video").writeBytes(last)
+    val typ=File(args[6]).readText().replace("\\","\\\\").replace("\"","\\\"").replace("\n","\\n")
+    val typeProject="{\"format\":\"storyloom-project-v1\",\"title\":\"Typography\",\"source\":\"$typ\"}"
+    engine.state(7,input=typeProject.toByteArray())
+    val styled=engine.state(1);check(styled.contains("serif|center|115")&&styled.contains("العربية")&&styled.contains("海潮記録"))
+    val typeSaved=engine.save();engine.state(3);engine.state(1);check(engine.save().contentEquals(typeSaved))
+    File(args[0]+".typography").writeBytes(typeSaved)
     println("Kotlin JNI host: replay, rollback, rejected choice and checkpoint passed")
 }

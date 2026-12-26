@@ -223,6 +223,15 @@ impl Bridge {
                     .into_bytes();
                 return Ok(());
             }
+            21 => {
+                self.output = self
+                    .engine
+                    .as_ref()
+                    .ok_or("no story loaded")?
+                    .typography_wire()
+                    .into_bytes();
+                return Ok(());
+            }
             20 => {
                 self.output = self
                     .engine
@@ -474,6 +483,15 @@ mod tests {
         b.execute(3, 0).unwrap();
         b.execute(12, 32).unwrap();
         assert_eq!(String::from_utf8_lossy(&b.output), "dialogue\nMira\nHi\n");
+    }
+    #[test]
+    fn typography_wire_replays() {
+        let mut b = Bridge::default();
+        assert!(b.execute(21, 0).is_err());
+        b.input = b"scene start|room\ntypography serif|center|110\nsay A|Hi\nend".to_vec();
+        b.execute(0, 0).unwrap();
+        b.execute(21, 0).unwrap();
+        assert_eq!(b.output, b"serif|center|110");
     }
     #[test]
     fn video_wire_does_not_advance_the_story() {

@@ -84,7 +84,7 @@ const gameJson = game ? JSON.stringify(game).replace(/</g, '\\u003c') : '';
       <div class="stage-shade"></div>
       <div class="scene-label" id="scene-label">THE GLASS LANTERN · HARBOR</div>
       <div id="dialogue" class="dialogue" aria-live="polite">
-        <span id="speaker" class="speaker">Storyloom</span><p id="line" aria-hidden="true">Starting the story…</p><p id="speech-announcement" class="sr-only">Starting the story…</p>
+        <span id="speaker" class="speaker" dir="auto">Storyloom</span><p id="line" aria-hidden="true">Starting the story…</p><p id="speech-announcement" class="sr-only" dir="auto">Starting the story…</p>
         <div id="choices" class="choices"></div><div id="authored-ui" class="authored-ui" hidden aria-label="Authored controls"></div>
         <button id="next" class="primary" disabled>Continue <span aria-hidden="true">→</span></button>
       </div>
@@ -106,7 +106,7 @@ const gameJson = game ? JSON.stringify(game).replace(/</g, '\\u003c') : '';
   <aside><div class="eyebrow">{game ? "PLAYER / SETTINGS" : "AUTHOR WORKBENCH / 01"}</div><h1>{game ? game.title : "The story is yours."}</h1><p>{game ? "Play online or offline after the first load." : "Follow the lantern, explore different endings, or write a scene of your own. Everything runs locally in your browser."}</p>
     {!game && <section class="sample-card" aria-label="More samples"><div class="eyebrow">FULL-LENGTH SAMPLE / 02</div><h2>The Winter Signal</h2><p>A 20–30 minute winter railway mystery. Three endings, original illustrations, audio, inventory and a two-part signal puzzle.</p><a class="sample-play" href={base+"samples/winter-signal/"}>Play The Winter Signal →</a><a class="sample-download" href={base+"generated/winter-signal.json"} download="winter-signal.json">Download editable project</a></section>}
     {sampleLink && <p><a href={base}>← Back to Storyloom workbench</a> · <a href={base+"generated/winter-signal.json"} download="winter-signal.json">Download editable project</a></p>}
-    <details hidden={!!game}><summary>Edit story script</summary><button id="prepare-scripts" disabled>Install script engine for offline use</button><p id="script-status" class="hint">Lightweight runtime ready for ordinary stories.</p><p class="hint">The draft and the playing story are independent. Resume a saved playthrough without replacing your draft.</p><label for="draft-title">Project title</label><input id="draft-title" type="text" maxlength="120" value="The Glass Lantern" disabled /><label for="file-select">Source file (execution order)</label><select id="file-select" disabled></select><div class="editor-actions"><button id="add-file" disabled>Add file</button><button id="move-earlier" disabled>Move earlier</button><button id="move-later" disabled>Move later</button><button id="remove-file" disabled>Remove file</button></div><label for="file-name">File name</label><div class="editor-actions"><input id="file-name" type="text" maxlength="64" disabled /><button id="rename-file" disabled>Rename</button></div><label for="script">Storyloom source</label><textarea id="script" spellcheck="false" rows="15" disabled></textarea><div class="editor-actions"><button id="run" class="primary" disabled>Run current draft</button><button id="validate-draft" disabled>Validate draft</button><button id="sample" disabled>Restore sample</button><button id="restore-previous-draft" disabled>Restore previous draft</button></div><div class="editor-actions"><button id="export-project" disabled>Export project</button><label class="file-control" for="import-project">Import project<input type="file" id="import-project" accept=".json,application/json" disabled /></label></div><details id="assets-panel"><summary>Image assets</summary><p class="hint">Import PNG backgrounds and sprites, or local PCM WAV music, sounds and voice. They stay in your draft until you run it.</p><label for="asset-kind">Asset type</label><select id="asset-kind" disabled><option value="background">Background</option><option value="sprite">Sprite</option><option value="audio">Audio (PCM WAV)</option></select><label for="asset-id">Background, character or audio ID</label><input id="asset-id" maxlength="64" type="text" placeholder="harbor" disabled /><label for="asset-pose">Sprite pose (leave blank for backgrounds and audio)</label><input id="asset-pose" maxlength="64" type="text" placeholder="neutral" disabled /><label class="file-control" for="asset-file">Import or replace media<input type="file" id="asset-file" accept="image/png,.png" disabled /></label><ul id="asset-list"></ul></details><p id="draft-status" role="status" class="notice">Draft loading…</p><p class="hint">Commands: scene, say, choice, set, when, add, when-num, roll, go, show, hide, transform, transition, play, stop, theme, panel, screen, ui, ui-style, widget, widget-if, place, rig, rig-layer, rig-clip, rig-key, rig-opacity, rig-show, rig-play, rig-hide, video, stop-video, script, translate, end. Fields are separated by pipes.</p></details>
+    <details hidden={!!game}><summary>Edit story script</summary><button id="prepare-scripts" disabled>Install script engine for offline use</button><p id="script-status" class="hint">Lightweight runtime ready for ordinary stories.</p><p class="hint">The draft and the playing story are independent. Resume a saved playthrough without replacing your draft.</p><label for="draft-title">Project title</label><input id="draft-title" type="text" maxlength="120" value="The Glass Lantern" disabled /><label for="file-select">Source file (execution order)</label><select id="file-select" disabled></select><div class="editor-actions"><button id="add-file" disabled>Add file</button><button id="move-earlier" disabled>Move earlier</button><button id="move-later" disabled>Move later</button><button id="remove-file" disabled>Remove file</button></div><label for="file-name">File name</label><div class="editor-actions"><input id="file-name" type="text" maxlength="64" disabled /><button id="rename-file" disabled>Rename</button></div><label for="script">Storyloom source</label><textarea id="script" spellcheck="false" rows="15" disabled></textarea><div class="editor-actions"><button id="run" class="primary" disabled>Run current draft</button><button id="validate-draft" disabled>Validate draft</button><button id="sample" disabled>Restore sample</button><button id="restore-previous-draft" disabled>Restore previous draft</button></div><div class="editor-actions"><button id="export-project" disabled>Export project</button><label class="file-control" for="import-project">Import project<input type="file" id="import-project" accept=".json,application/json" disabled /></label></div><details id="assets-panel"><summary>Image assets</summary><p class="hint">Import PNG backgrounds and sprites, or local PCM WAV music, sounds and voice. They stay in your draft until you run it.</p><label for="asset-kind">Asset type</label><select id="asset-kind" disabled><option value="background">Background</option><option value="sprite">Sprite</option><option value="audio">Audio (PCM WAV)</option></select><label for="asset-id">Background, character or audio ID</label><input id="asset-id" maxlength="64" type="text" placeholder="harbor" disabled /><label for="asset-pose">Sprite pose (leave blank for backgrounds and audio)</label><input id="asset-pose" maxlength="64" type="text" placeholder="neutral" disabled /><label class="file-control" for="asset-file">Import or replace media<input type="file" id="asset-file" accept="image/png,.png" disabled /></label><ul id="asset-list"></ul></details><p id="draft-status" role="status" class="notice">Draft loading…</p><p class="hint">Commands: scene, say, choice, set, when, add, when-num, roll, go, show, hide, transform, transition, play, stop, theme, panel, screen, ui, ui-style, widget, widget-if, place, rig, rig-layer, rig-clip, rig-key, rig-opacity, rig-show, rig-play, rig-hide, video, stop-video, typography, script, translate, end. Fields are separated by pipes.</p></details>
     {mediaGame && <section class="sample-card" aria-label="Offline media library"><h2>Media library</h2><p>Install the original movie, images and audio for this story. The small player is available independently.</p><button id="download-media" disabled>Install media library for offline play</button><p id="media-status" role="status">Media not installed.</p></section>}
     {!game && <details id="media-library"><summary>Large media libraries</summary><p class="hint">Open a verified .slb library locally. This does not replace your editable draft. The binary library stays on this device and is not uploaded.</p><label class="file-control" for="import-media">Install and play media bundle<input id="import-media" type="file" accept=".slb,application/octet-stream" disabled /></label><div class="editor-actions"><button id="open-media" disabled>Open installed library</button><button id="export-media" disabled>Export current library</button><button id="edit-media" disabled>Copy library to editor</button></div>
     <details><summary>Build a library from draft</summary><p class="hint">Large media selections are kept in memory until you install the library. Source comes from the current editable draft.</p><label for="library-kind">Media type</label><select id="library-kind"><option value="background">Background PNG</option><option value="sprite">Sprite PNG</option><option value="audio">PCM WAV</option><option value="video">Motion JPEG AVI (silent)</option></select><label for="library-id">Asset ID</label><input id="library-id" maxlength="64" /><label for="library-pose">Sprite pose</label><input id="library-pose" maxlength="64" /><label class="file-control" for="library-file">Add large asset<input id="library-file" type="file" accept=".png,.wav,.avi" disabled /></label><ul id="library-assets"></ul><button id="build-media" disabled>Build, install and play library</button></details><p id="media-status" role="status" class="notice">No library opened.</p></details>}
@@ -133,7 +133,7 @@ const gameJson = game ? JSON.stringify(game).replace(/</g, '\\u003c') : '';
 }
 
 #choices[hidden],#authored-ui[hidden]{display:none}
-.authored-ui{position:relative;width:100%;margin:.5rem 0;color:var(--ui-ink);font-size:calc(1rem * var(--ui-scale,1))}
+.authored-ui{position:relative;width:100%;margin:.5rem 0;color:var(--ui-ink);font-size:calc(1rem * var(--ui-scale,1) * var(--type-scale,1))}
 .authored-ui .ui-widget{position:absolute;display:flex;flex-direction:column;justify-content:center;min-width:0;gap:.35rem;padding:.35rem;overflow:auto;overflow-wrap:anywhere}
 .authored-ui button{width:100%;height:100%;min-height:44px;background:var(--ui-panel);border:1px solid var(--ui-accent);color:var(--ui-ink)}
 .authored-ui button:focus-visible,.authored-ui input:focus-visible{outline:3px solid var(--ui-accent);outline-offset:-3px}
@@ -242,6 +242,14 @@ function render(output:string,forward=false) {
   language.replaceChildren(...locales.map(value=>new Option(value==='default'?'Original':value,value)));
  }
  language.value=locale;language.disabled=locales.length<=1;
+ const [family,align,scale]=call(21).split('|');
+ const fonts:Record<string,string>={classic:'Georgia,serif',sans:'system-ui,sans-serif',serif:'Georgia,serif',mono:'ui-monospace,monospace'};
+ const line=$('line');line.style.fontFamily=fonts[family]||fonts.classic;line.style.fontSize='calc(clamp(1.12rem,2vw,1.5rem) * '+Number(scale)/100+')';
+ line.style.textAlign=align==='center'?'center':align==='end'?'end':'start';
+ $('authored-ui').style.fontFamily=family==='classic'?'':fonts[family];$('authored-ui').style.setProperty('--type-scale',String(Number(scale)/100));
+ $('choices').style.fontFamily=family==='classic'?'':fonts[family];
+ line.lang=locale==='default'?(document.documentElement.lang||'en'):locale;
+ $('stage').dataset.typography=family+'|'+align+'|'+scale;
  $('stage').dataset.theme=theme;
  $('stage').dataset.panel=panel;
  $('stage').dataset.scene=scene;
@@ -250,7 +258,7 @@ function render(output:string,forward=false) {
  setLine(kind==='dialogue'?details[1]:kind==='choices'?(prompt||'What will you do?'):'Your story ends here. You can go back or start again.',kind==='dialogue');
  const choices=$('choices');choices.replaceChildren();
  next.hidden=kind!=='dialogue';next.disabled=kind!=='dialogue';back.disabled=rollback!=='1';
- if(kind==='choices')details.forEach((text,i)=>{const button=document.createElement('button');button.textContent=text;button.addEventListener('click',()=>act(2,i));choices.append(button);});
+ if(kind==='choices')details.forEach((text,i)=>{const button=document.createElement('button');button.textContent=text;button.dir='auto';button.addEventListener('click',()=>act(2,i));choices.append(button);});
  const custom=renderAuthoredUi(kind==='choices'?details:[]);
  if(playerFocus&&(focused instanceof HTMLButtonElement||focused instanceof HTMLInputElement)&&(!focused.isConnected||focused.hidden||focused.disabled)){
   const target=custom?authored.querySelector('button,input')??back:kind==='choices'?choices.querySelector('button'):kind==='dialogue'?next:back.disabled?$('restart'):back;
@@ -275,14 +283,14 @@ function renderAuthoredUi(labels:string[]):boolean{
   const [kind,id,x,y,w,h,text,arg,count,value,max,asset]=row.split('|');
   const wrapper=document.createElement('div');wrapper.className='ui-widget ui-'+kind;wrapper.dataset.widget=id;
   wrapper.style.left=Number(x)/10+'%';wrapper.style.top=Number(y)/10+'%';wrapper.style.width=Number(w)/10+'%';wrapper.style.height=Number(h)/10+'%';
-  const button=(label:string,handler:()=>void)=>{const b=document.createElement('button');b.type='button';b.textContent=label;b.addEventListener('click',handler);wrapper.append(b);return b;};
-  if(kind==='label'){const p=document.createElement('p');p.textContent=text;wrapper.append(p);}
-  else if(kind==='image'){const img=document.createElement('img');img.alt=text;setImage(img,activeAssets.find(a=>a.kind==='background'&&a.id===asset));const caption=document.createElement('p');caption.textContent=text;wrapper.append(img,caption);}
-  else if(kind==='progress'){const caption=document.createElement('p');caption.textContent=text+' · '+value+'/'+max;const progress=document.createElement('progress');progress.max=Number(max);progress.value=Number(value);progress.setAttribute('aria-label',text);wrapper.append(caption,progress);}
+  const button=(label:string,handler:()=>void)=>{const b=document.createElement('button');b.type='button';b.textContent=label;b.dir='auto';b.addEventListener('click',handler);wrapper.append(b);return b;};
+  if(kind==='label'){const p=document.createElement('p');p.textContent=text;p.dir='auto';wrapper.append(p);}
+  else if(kind==='image'){const img=document.createElement('img');img.alt=text;setImage(img,activeAssets.find(a=>a.kind==='background'&&a.id===asset));const caption=document.createElement('p');caption.textContent=text;caption.dir='auto';wrapper.append(img,caption);}
+  else if(kind==='progress'){const caption=document.createElement('p');caption.textContent=text+' · '+value+'/'+max;caption.dir='auto';const progress=document.createElement('progress');progress.max=Number(max);progress.value=Number(value);progress.setAttribute('aria-label',text);wrapper.append(caption,progress);}
   else if(kind==='choice'){button(text,()=>act(2,Number(arg)));minActionHeight=Math.min(minActionHeight,Number(h));}
   else if(kind==='advance'){const b=button(text,()=>act(1));b.dataset.uiAdvance='true';minActionHeight=Math.min(minActionHeight,Number(h));}
   else if(kind==='slider'){
-   const label=document.createElement('label');label.textContent=text;const input=document.createElement('input');input.type='range';input.min=arg;input.max=String(Number(arg)+Number(count)-1);input.step='1';input.value=arg;
+   const label=document.createElement('label');label.textContent=text;label.dir='auto';const input=document.createElement('input');input.type='range';input.min=arg;input.max=String(Number(arg)+Number(count)-1);input.step='1';input.value=arg;
    input.id='ui-slider-'+id;label.htmlFor=input.id;wrapper.append(label,input);
    const submit=button('',()=>act(2,Number(input.value)));
    const update=()=>{const value=labels[Number(input.value)]||'';submit.textContent='Submit: '+value;input.setAttribute('aria-valuetext',value);};input.addEventListener('input',update);update();minActionHeight=Math.min(minActionHeight,Number(h)/2);
@@ -298,7 +306,7 @@ function finishTyping(){
  $('line').textContent=typingText;cancelTyping();return true;
 }
 function setLine(text:string,pace:boolean){
- cancelTyping();$('speech-announcement').textContent=text;
+ cancelTyping();$('speech-announcement').textContent=text;($('line') as HTMLElement).dir=getComputedStyle($('speech-announcement')).direction;
  const speed=speedSelect.value;
  if(!pace||speed==='instant'||matchMedia('(prefers-reduced-motion: reduce)').matches||text.length>4096){$('line').textContent=text;return;}
  const letters=Array.from(new Intl.Segmenter(undefined,{granularity:'grapheme'}).segment(text),part=>part.segment);
@@ -317,7 +325,7 @@ function updateHistory(){
  const list=$('history-list');list.replaceChildren();
  const rows=call(12,32).split('\n');
  for(let i=0;i+2<rows.length;i+=3){
-  const li=document.createElement('li'),strong=document.createElement('strong');
+  const li=document.createElement('li'),strong=document.createElement('strong');li.dir='auto';
   strong.textContent=rows[i]==='choice'?'Choice: ':rows[i+1]+': ';
   li.append(strong,document.createTextNode(rows[i+2]));list.append(li);
  }
