@@ -1,6 +1,6 @@
 """Original geometric coastal art and nonmusical ambience, reproducibly generated."""
 from pathlib import Path
-import random,struct,subprocess,wave,sys
+import random,struct,subprocess,wave,sys,tempfile
 ROOT=Path(__file__).resolve().parent;ART=ROOT/"art";MEDIA=ROOT/"media"
 ART.mkdir(exist_ok=True);MEDIA.mkdir(exist_ok=True)
 def svg(name,body,w=960,h=540):
@@ -78,5 +78,26 @@ def ambience(name,seed,level,decay):
   data.extend(struct.pack("<h",sample))
  with wave.open(str(MEDIA/(name+".wav")),"wb") as w:w.setnchannels(1);w.setsampwidth(2);w.setframerate(44100);w.writeframes(data)
 ambience("archive-air",971,2800,.995);ambience("wind",123,6800,.985);ambience("water",466,5200,.96)
+# A brief original paper handling effect using shaped, filtered noise.
+def paper_effect():
+    rng=random.Random(81);state=0.;data=bytearray();rate=22050
+    for i in range(rate//2):
+        t=i/rate;state=.4*state+.6*(rng.random()*2-1)
+        envelope=max(0,1-abs(t-.09)/.09)*.8+max(0,1-abs(t-.27)/.13)*.5
+        data.extend(struct.pack("<h",int(state*envelope*7200)))
+    with wave.open(str(MEDIA/"paper.wav"),"wb") as w:
+        w.setnchannels(1);w.setsampwidth(2);w.setframerate(rate);w.writeframes(data)
+paper_effect()
 # Existing original silent clip, not external footage.
 (MEDIA/"tide.avi").write_bytes((ROOT.parent/"video-fixture.avi").read_bytes())
+
+# Optional authoring-time speech synthesis; the checked-in canonical PCM
+# asset is sufficient for normal builds. No Flite runtime is distributed.
+if "--voice" in sys.argv:
+    with tempfile.TemporaryDirectory() as tmp:
+        raw=Path(tmp)/"fold.wav"
+        subprocess.run(["flite","-voice","kal16","-t","Fold.","-o",str(raw)],check=True)
+        with wave.open(str(raw),"rb") as source:
+            params=source.getparams(); data=source.readframes(source.getnframes())
+        with wave.open(str(MEDIA/"fold-name.wav"),"wb") as target:
+            target.setparams(params); target.writeframes(data)

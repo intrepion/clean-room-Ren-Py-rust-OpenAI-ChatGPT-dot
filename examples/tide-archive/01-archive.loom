@@ -24,10 +24,15 @@ rig-key paper|bow|wing|800|6|-65|30
 rig-key paper|bow|wing|1600|6|0|0
 scene start|archive
 theme midnight
+panel bottom
 typography serif|auto|110
 play music|archive-air
 set clues|0
 set score|0
+set sleeves|0
+set seals|0
+set protected|0
+set condition|0
 say Iona|At the end of the breakwater, a narrow building leans into the wind. It has no sign, only three bronze bells above the door.
 say Iona|The Tide Archive used to keep the clocks for all seven fishing villages. Tonight the clocks have stopped agreeing.
 say Iona|My first shift alone. Naturally.
@@ -36,14 +41,17 @@ say Iona|The master key turns reluctantly. Inside, the shelves smell of varnish,
 show iona|neutral|left
 say Iona|The outgoing archivist left a note: "Don't invent certainty. If the evidence is incomplete, say so."
 typography mono|center|100
-say Note|潮汐記録 — دفتر المد والجزر — TIDE RECORD
+say Note|TIDE RECORD — Evening shift
 typography serif|auto|110
 say Iona|Below that, in smaller writing: "Ask Fold. It remembers how to look."
 rig-show paper|right
 rig-play paper|wake
+play sound|paper
 say Fold|Fffft. Please do not file me under correspondence again.
 say Iona|A paper bird unfolds itself from the corner of the desk. Its eyes appear to have been drawn with an ink that never dries.
 say Iona|You must be Fold.
+play voice|fold-name
+say Fold|Fold.
 say Fold|A reasonable conclusion. I was folded by the previous archivist, and then refolded after someone spilled tea on me.
 say Fold|My wings have three creases and my memory has rather more. I am not an official clock.
 say Iona|Neither am I. What happened tonight?
@@ -51,7 +59,20 @@ say Fold|A wave struck the sea door. The glass gauge overflowed into the record 
 say Fold|We have three surviving clues. A bell log, a gauge recording, and a departure ledger. They have to be put back in the right order.
 say Iona|And if I get the order wrong?
 say Fold|Then write that it is uncertain. A record is a promise to the person who reads it tomorrow.
-say Iona|We have an hour before the courier. Show me the bell room.
+say Iona|We have an hour before the courier. The supply drawer is nearly empty, but there are two things I could take with me.
+screen Pack for the watch|Choose one supply. A wax sleeve protects fragile evidence; a spare seal helps prepare a duplicate record.
+choice Take a wax sleeve.|pack_sleeve
+choice Take a spare seal.|pack_seal
+scene pack_sleeve|archive
+add sleeves|1
+say Iona|I slide the empty wax sleeve into my coat. One fragile document will fit inside.
+go depart
+scene pack_seal|archive
+add seals|1
+say Iona|I put the spare seal in my pocket. If the courier needs a duplicate, I can prepare one.
+go depart
+scene depart|archive
+say Fold|Ready? The bell room first.
 stop music
 transition fade|400
 go bellroom
@@ -59,12 +80,28 @@ scene bellroom|bellroom
 play music|wind
 typography classic|auto|100
 show iona|neutral|left
+transform iona|-5|0|110|100
 rig-show paper|right
 say Iona|The bell room is round, with a rope running down the wall into a copper drum. A small slit lets the ocean light in.
 say Fold|Three bells mark a change in conditions. A single note is an observation, two mean a warning, three mean the harbor has closed.
 say Iona|The wind is very loud.
 say Fold|The rope is dry. The strike counter is not.
-say Iona|A wax strip is pinned to the frame. Its left end is folded into a little arrow.
+roll condition|2
+when-num condition|eq|1|bell_dry
+go bell_damp
+scene bell_dry|bellroom
+show iona|neutral|left
+rig-show paper|right
+say Iona|A dry wax strip is pinned to the frame. Its left end is folded into a little arrow.
+go bell_read
+scene bell_damp|bellroom
+show iona|neutral|left
+rig-show paper|right
+say Iona|A damp wax strip is pinned to the frame. I lift the edge carefully. Its left end is folded into a little arrow.
+go bell_read
+scene bell_read|bellroom
+show iona|neutral|left
+rig-show paper|right
 say Fold|That arrow points toward the next instrument, not toward a particular time. Start with the written mark.
 typography mono|center|105
 say Bell log|07:10 — One bell. Watch opened. Water below red line.
@@ -72,6 +109,21 @@ typography serif|auto|100
 say Iona|The ink is legible except for a drip across the date. The bell was struck at ten past seven, before the water reached the warning line.
 say Fold|Do you need me to remember it for you?
 say Iona|No. I'd like to mark it in the notebook.
+when-num sleeves|ge|1|sleeve_choice
+go bell_record
+scene sleeve_choice|bellroom
+screen Preserve the wax strip|The sleeve is reusable only if we leave it empty. Use it to protect this original, or copy the mark and keep the sleeve.
+choice Protect the original strip.|use_sleeve
+choice Copy the mark and keep the sleeve.|bell_record
+scene use_sleeve|bellroom
+add sleeves|-1
+set protected|1
+play sound|paper
+say Iona|The wax strip slides into the sleeve without smudging. We can carry it safely.
+go bell_record
+scene bell_record|bellroom
+show iona|neutral|left
+rig-show paper|right
 say Fold|Good. Paper appreciates being employed honestly.
 add clues|1
 ui grid|2
@@ -86,7 +138,9 @@ transition dissolve|400
 go gauge
 scene gauge|gauge
 play music|water
+panel top
 show iona|neutral|left
+transform iona|5|-5|90|100
 rig-show paper|right
 say Iona|A stair goes down into a glass-lined observation well. The water outside is close enough that I can see each floating fragment of foam.
 say Fold|The gauge was repaired last spring. Its markings go from blue to gold to red.
@@ -101,6 +155,8 @@ say Fold|If you like, play the clip, scrub it backward, or skip it. The written 
 say Iona|We aren't trying to tell the future. We are checking a past observation.
 say Fold|Exactly. A convincing picture is not automatically a convincing record.
 stop-video
+panel bottom
+play sound|paper
 add clues|1
 ui column
 ui-style #132b3a|#fff3d5|#76c6bc|100
