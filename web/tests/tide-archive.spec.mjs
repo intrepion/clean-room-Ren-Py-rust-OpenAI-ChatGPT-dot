@@ -1,4 +1,5 @@
 import {test,expect} from '@playwright/test';
+const storyUrl=process.env.STORYLOOM_TIDE_EXPORT?'./':'./samples/tide-archive/';
 async function reachNotebook(page,rich){
  let sawVideo=false,sawRig=false,sawClues=false;
  for(let i=0;i<110;i++){
@@ -47,7 +48,7 @@ test('The Tide Archive rich and fallback routes share an exact offline result',a
  const rich=await browser.newContext({baseURL}),p=await rich.newPage(),fallback=await browser.newContext({baseURL,reducedMotion:'reduce'}),q=await fallback.newPage();
  let bytes=0;p.on('response',r=>{if(r.url().endsWith('.slb'))bytes=Number(r.headers()['content-length']||0);});
  try{
-  await p.goto('./samples/tide-archive/');await expect(p.locator('#next')).toBeEnabled();
+  await p.goto(storyUrl);await expect(p.locator('#next')).toBeEnabled();
   expect(bytes).toBe(0);
   await p.locator('#download-media').click();await expect(p.locator('#media-status')).toContainText('Verified offline library installed',{timeout:20000});
   await expect(p.locator('#custom-background')).toHaveAttribute('src',/^blob:/);
@@ -55,7 +56,7 @@ test('The Tide Archive rich and fallback routes share an exact offline result',a
   expect(await reachNotebook(p,true)).toMatchObject({sawVideo:true,sawRig:true,sawClues:true});
   const good=await finish(p,0);
   await p.reload();await expect(p.locator('#next')).toBeEnabled();await p.locator('#load').click();await expect(p.locator('#speaker')).toHaveText('THE END');
-  await q.goto('./samples/tide-archive/');await expect(q.locator('#next')).toBeEnabled();
+  await q.goto(storyUrl);await expect(q.locator('#next')).toBeEnabled();
   await offline(q,fallback);expect(await reachNotebook(q,false)).toMatchObject({sawVideo:true,sawClues:true});
   expect(await finish(q,0)).toEqual(good);
   await q.locator('#restart').click();await reachNotebook(q,false);

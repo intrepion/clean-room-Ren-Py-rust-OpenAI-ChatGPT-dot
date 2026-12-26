@@ -1,5 +1,8 @@
 """Exercise bounded simulator discovery without requiring an Apple runner."""
+import hashlib
 import importlib.util
+import json
+import struct
 import pathlib
 import subprocess
 import tempfile
@@ -54,6 +57,36 @@ class DiscoveryTests(unittest.TestCase):
                             SMOKE.main()
                     self.assertIn(("launch", "test", SMOKE.BUNDLE, "--storyloom-ci-smoke"),
                                   [call.args for call in commands.call_args_list])
+
+
+    def test_packaged_media_first_launch_is_revision_bound(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root=pathlib.Path(directory);prepared=root/"prepared";prepared.mkdir()
+            docs=root/"Documents";docs.mkdir()
+            raw=b'{"format":"storyloom-media-v1"}'
+            (prepared/"game.slb").write_bytes(b"SLB1"+struct.pack(">I",len(raw))+raw)
+            (prepared/"game-info.json").write_text(json.dumps({"game":"game.slb"}))
+            save=docs/"storyloom-checkpoint.json"
+            checkpoint={"format":"storyloom-media-checkpoint-v1","revision":hashlib.sha256(raw).hexdigest(),"save":"SL1:test"}
+            save.write_text(json.dumps(checkpoint))
+            SMOKE.verify_packaged_checkpoint(root,prepared)
+            checkpoint["revision"]="wrong"
+            save.write_text(json.dumps(checkpoint))
+            with self.assertRaisesRegex(ValueError,"exact packaged media"):
+                SMOKE.verify_packaged_checkpoint(root,prepared)
+
+    def test_packaged_json_first_launch_is_source_bound(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root=pathlib.Path(directory);prepared=root/"prepared";prepared.mkdir()
+            docs=root/"Documents";docs.mkdir()
+            (prepared/"game-info.json").write_text(json.dumps({"game":"game.json"}))
+            (prepared/"game.json").write_text(json.dumps({"source":"scene start|room\nend"}))
+            save=docs/"storyloom-checkpoint.json"
+            save.write_text(json.dumps({"source":"scene start|room\nend","save":"SL1:test"}))
+            SMOKE.verify_packaged_checkpoint(root,prepared)
+            save.write_text(json.dumps({"source":"unrelated","save":"SL1:test"}))
+            with self.assertRaisesRegex(ValueError,"exact packaged story"):
+                SMOKE.verify_packaged_checkpoint(root,prepared)
 
 
 if __name__ == "__main__":

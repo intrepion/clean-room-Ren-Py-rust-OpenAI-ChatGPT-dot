@@ -702,7 +702,7 @@ fn offscreen_hash_media(
     output.unmap();
     Ok((hash, colored, corner, probe))
 }
-fn render_smoke(mut host: Host) -> Result<(), String> {
+fn render_smoke(mut host: Host, walk: bool) -> Result<(), String> {
     let instance = Instance::new(InstanceDescriptor::new_without_display_handle_from_env());
     let adapter = pollster::block_on(instance.request_adapter(&RequestAdapterOptions {
         power_preference: PowerPreference::LowPower,
@@ -717,6 +717,72 @@ fn render_smoke(mut host: Host) -> Result<(), String> {
     }))
     .map_err(|e| e.to_string())?;
     let mut renderer = Renderer::new(device, queue, TextureFormat::Rgba8UnormSrgb)?;
+    if walk {
+        let mut rig_changes = 0;
+        let mut video_changes = 0;
+        let mut authored = 0;
+        let mut last = None;
+        for step in 0..256 {
+            let frame = offscreen_hash(&mut renderer, &host, 960, 540)?;
+            if frame.1 < 10000 {
+                return Err("blank adventure frame".into());
+            }
+            if host.engine().ui().is_some() {
+                authored += 1;
+            }
+            let duration = host.engine().rig_duration_ms();
+            if duration > 0 {
+                let animated =
+                    offscreen_hash_at(&mut renderer, &host, 960, 540, Some(duration / 4))?;
+                if animated.0 != frame.0 {
+                    rig_changes += 1;
+                }
+            }
+            if let Some(cue) = host.engine().video()
+                && let Some(index) = host
+                    .assets()
+                    .iter()
+                    .find(|a| a.kind == "video" && a.id == cue.asset)
+                    .and_then(|a| a.video_info().ok())
+            {
+                let a = offscreen_hash_media(&mut renderer, &host, 960, 540, None, Some(0))?;
+                let b = offscreen_hash_media(
+                    &mut renderer,
+                    &host,
+                    960,
+                    540,
+                    None,
+                    Some(index.duration_ms() / 2),
+                )?;
+                if a.0 != b.0 {
+                    video_changes += 1;
+                }
+            }
+            let command = match host.engine().view() {
+                storyloom_core::View::Dialogue { .. } => Command::Advance,
+                storyloom_core::View::Choices(_) => Command::Choose(0),
+                storyloom_core::View::End => {
+                    let saved = host.engine().save();
+                    if let Some(last) = last {
+                        host.dispatch(Command::Back, Path::new("unused"))?;
+                        host.dispatch(last, Path::new("unused"))?;
+                        let again = offscreen_hash(&mut renderer, &host, 960, 540)?;
+                        if frame != again || saved != host.engine().save() {
+                            return Err("adventure replay changed final frame or save".into());
+                        }
+                    }
+                    println!(
+                        "ADVENTURE RENDER PASS: interactions={step} rig_changes={rig_changes} video_changes={video_changes} authored={authored}; final {:016x}",
+                        frame.0
+                    );
+                    return Ok(());
+                }
+            };
+            host.dispatch(command, Path::new("unused"))?;
+            last = Some(command);
+        }
+        return Err("adventure did not end in 256 interactions".into());
+    }
     let first = offscreen_hash(&mut renderer, &host, 960, 540)?;
     host.dispatch(Command::Advance, Path::new("unused"))?;
     let second = offscreen_hash(&mut renderer, &host, 960, 540)?;
@@ -770,6 +836,7 @@ fn run() -> Result<(), String> {
     let mut smoke = false;
     let mut idle_smoke = false;
     let mut render = false;
+    let mut render_replay = false;
     let mut replay = false;
     let mut validate = false;
     let mut explicit_save = false;
@@ -787,11 +854,11 @@ fn run() -> Result<(), String> {
         }
         "--save"=>{save=PathBuf::from(args.next().ok_or("missing save path")?); explicit_save=true;},
         "--validate"=>validate=true,
-        "--smoke-window"=>smoke=true,"--idle-smoke"=>idle_smoke=true,"--render-smoke"=>render=true,"--headless-replay"=>replay=true,
-        _=>return Err("usage: storyloom-desktop [--story FILE | --project FILE | --bundle FILE | --checkpoint FILE] [--save FILE] [--headless-replay | --render-smoke | --smoke-window | --idle-smoke | --validate]".into()),
+        "--smoke-window"=>smoke=true,"--idle-smoke"=>idle_smoke=true,"--render-smoke"=>render=true,"--render-replay"=>render_replay=true,"--headless-replay"=>replay=true,
+        _=>return Err("usage: storyloom-desktop [--story FILE | --project FILE | --bundle FILE | --checkpoint FILE] [--save FILE] [--headless-replay | --render-smoke | --render-replay | --smoke-window | --idle-smoke | --validate]".into()),
     }
     }
-    if [smoke, idle_smoke, render, replay, validate]
+    if [smoke, idle_smoke, render, render_replay, replay, validate]
         .into_iter()
         .filter(|mode| *mode)
         .count()
@@ -822,8 +889,8 @@ fn run() -> Result<(), String> {
         println!("PROJECT VALID {}", host.engine().save());
         return Ok(());
     }
-    if render {
-        return render_smoke(host);
+    if render || render_replay {
+        return render_smoke(host, render_replay);
     }
     if replay {
         for cmd in [
