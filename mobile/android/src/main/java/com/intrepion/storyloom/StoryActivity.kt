@@ -12,6 +12,10 @@ import android.os.Bundle
 import android.util.AtomicFile
 import android.view.View
 import android.widget.Button
+import android.widget.FrameLayout
+import android.widget.ImageView
+import android.widget.ProgressBar
+import android.widget.SeekBar
 import android.widget.LinearLayout
 import android.widget.ScrollView
 import android.widget.TextView
@@ -34,6 +38,22 @@ private fun boundedRead(stream: InputStream): ByteArray {
         out.write(buffer, 0, count)
     }
     return out.toByteArray()
+}
+
+private data class AuthoredWidget(val kind:String,val id:String,val x:Int,val y:Int,val w:Int,val h:Int,
+    val text:String,val arg:Int,val count:Int,val value:Int,val max:Int,val asset:String)
+private data class AuthoredUI(val layout:String,val panel:Int,val ink:Int,val accent:Int,val scale:Int,val widgets:List<AuthoredWidget>){
+    companion object {
+        fun parse(wire:String):AuthoredUI? {
+            if(wire.isEmpty())return null
+            val rows=wire.lines();val h=rows.first().split('|')
+            val widgets=rows.drop(1).map{line->
+                val p=line.split('|')
+                AuthoredWidget(p[0],p[1],p[2].toInt(),p[3].toInt(),p[4].toInt(),p[5].toInt(),p[6],p[7].toInt(),p[8].toInt(),p[9].toInt(),p[10].toInt(),p.getOrElse(11){""})
+            }
+            return AuthoredUI(h[0],Color.parseColor(h[1]),Color.parseColor(h[2]),Color.parseColor(h[3]),h[4].toInt(),widgets)
+        }
+    }
 }
 
 class StoryActivity : Activity() {
@@ -234,7 +254,16 @@ class StoryActivity : Activity() {
             text = content; textSize = size
             if (theme != "classic") setTextColor(Color.WHITE)
         }
-        when (value.getString("kind")) {
+        val custom=AuthoredUI.parse(value.optString("uiWire"))
+        if(custom!=null){
+            if(value.getString("kind")=="dialogue"){
+                story.addView(label(value.getString("speaker"),20f));story.addView(label(value.getString("text"),18f))
+            }else{
+                if(value.getString("screenTitle").isNotEmpty())story.addView(label(value.getString("screenTitle"),20f))
+                if(value.getString("screenPrompt").isNotEmpty())story.addView(label(value.getString("screenPrompt"),18f))
+            }
+            story.addView(authoredControls(custom,value))
+        }else when (value.getString("kind")) {
             "dialogue" -> {
                 story.addView(label(value.getString("speaker"), 20f))
                 story.addView(label(value.getString("text"), 18f))
@@ -249,6 +278,81 @@ class StoryActivity : Activity() {
             else -> story.addView(label("The End", 24f))
         }
         back.isEnabled = value.getBoolean("canRollback")
+    }
+    private fun authoredControls(ui:AuthoredUI,value:JSONObject):View {
+        val choices=value.getJSONArray("choices")
+        fun title(text:String)=TextView(this).apply{textSize=16f*ui.scale/100f;this.text=text;setTextColor(ui.ink)}
+        fun styled(text:String,onClick:()->Unit)=button(text,onClick).apply{
+            setTextColor(ui.ink);textSize=16f*ui.scale/100f
+            backgroundTintList=android.content.res.ColorStateList.valueOf(Color.rgb(
+                (Color.red(ui.panel)*4+Color.red(ui.accent))/5,
+                (Color.green(ui.panel)*4+Color.green(ui.accent))/5,
+                (Color.blue(ui.panel)*4+Color.blue(ui.accent))/5))
+        }
+        fun cell(w:AuthoredWidget):View {
+            val container=LinearLayout(this).apply{orientation=LinearLayout.VERTICAL;setPadding(dp(4),dp(4),dp(4),dp(4))}
+            when(w.kind){
+                "choice"->container.addView(styled(w.text){act(2,w.arg)})
+                "advance"->container.addView(styled(w.text){act(1)})
+                "progress"->{
+                    container.addView(title("${w.text} · ${w.value}/${w.max}"))
+                    container.addView(ProgressBar(this,null,android.R.attr.progressBarStyleHorizontal).apply{
+                        max=w.max;progress=w.value;contentDescription=w.text
+                        progressTintList=android.content.res.ColorStateList.valueOf(ui.accent)
+                    })
+                }
+                "image"->{
+                    val key="background|${w.asset}|"
+                    val keys=value.getJSONArray("assetKeys")
+                    if((0 until keys.length()).any{keys.getString(it)==key}){
+                        val bytes=engine.asset(key)
+                        val image=BitmapFactory.decodeByteArray(bytes,0,bytes.size)
+                        if(image!=null)container.addView(ImageView(this).apply{
+                            setImageBitmap(image);scaleType=ImageView.ScaleType.FIT_CENTER;contentDescription=w.text
+                        },LinearLayout.LayoutParams(-1,dp(120)))
+                    }
+                    container.addView(title(w.text))
+                }
+                "slider"->{
+                    container.addView(title(w.text))
+                    val slider=SeekBar(this).apply{max=w.count-1;progress=0;contentDescription=w.text}
+                    val submit=styled("Submit: "+choices.getString(w.arg)){act(2,w.arg+slider.progress)}
+                    slider.setOnSeekBarChangeListener(object:SeekBar.OnSeekBarChangeListener{
+                        override fun onProgressChanged(bar:SeekBar,progress:Int,fromUser:Boolean){
+                            val selected=choices.getString(w.arg+progress);submit.text="Submit: "+selected;bar.contentDescription=w.text+": "+selected
+                        }
+                        override fun onStartTrackingTouch(bar:SeekBar){}
+                        override fun onStopTrackingTouch(bar:SeekBar){}
+                    })
+                    container.addView(slider);container.addView(submit)
+                }
+                else->container.addView(title(w.text))
+            }
+            return container
+        }
+        val wide=resources.configuration.screenWidthDp>=600
+        if(wide&&ui.layout=="anchor"){
+            val frame=FrameLayout(this).apply{setBackgroundColor(ui.panel)}
+            val width=resources.displayMetrics.widthPixels-dp(32);val height=dp(360)
+            frame.layoutParams=LinearLayout.LayoutParams(-1,height)
+            for(w in ui.widgets){
+                frame.addView(cell(w),FrameLayout.LayoutParams(width*w.w/1000,height*w.h/1000).apply{
+                    leftMargin=width*w.x/1000;topMargin=height*w.y/1000
+                })
+            }
+            return frame
+        }
+        return LinearLayout(this).apply{
+            orientation=LinearLayout.VERTICAL;setBackgroundColor(ui.panel);setPadding(dp(4),dp(4),dp(4),dp(4))
+            if(wide&&(ui.layout=="row"||ui.layout=="grid")){
+                for(group in ui.widgets.groupBy{it.y}.values){
+                    addView(LinearLayout(this@StoryActivity).apply{
+                        orientation=LinearLayout.HORIZONTAL
+                        for(w in group)addView(cell(w),LinearLayout.LayoutParams(0,-2,w.w.toFloat()))
+                    })
+                }
+            }else for(w in ui.widgets)addView(cell(w),LinearLayout.LayoutParams(-1,-2))
+        }
     }
     override fun onPause() { audio.clear(); animateStage(null, false); super.onPause() }
     override fun onResume() { super.onResume(); if (::audioStatus.isInitialized) updateAudio(false) }

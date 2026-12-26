@@ -55,6 +55,21 @@ import Foundation
         let repeated = try engine.save()
         precondition(scripted == repeated)
         try scripted.write(to: URL(fileURLWithPath: output.path + ".script"), options: .atomic)
+        let uiSource=try String(contentsOfFile:CommandLine.arguments[4],encoding:.utf8)
+        let uiProject=try JSONSerialization.data(withJSONObject:["format":"storyloom-project-v1","title":"UI fixture","source":uiSource])
+        _ = try engine.state(7,input:uiProject)
+        let uiState=try engine.state(1)
+        let custom=uiState.authoredUI!
+        precondition(custom.columns==2 && custom.widgets[1].value==2 && custom.widgets[3].arg==1)
+        let low=try engine.state(2,argument:2)
+        precondition(low.text=="Low.")
+        let uiSave=try engine.save()
+        let rolled=try engine.state(3)
+        precondition(rolled==uiState)
+        _=try engine.state(2,argument:2)
+        let uiRepeat=try engine.save()
+        precondition(uiSave==uiRepeat)
+        try uiSave.write(to:URL(fileURLWithPath:output.path+".ui"),options:.atomic)
         print("Swift host: replay, rollback, rejected choice and checkpoint passed")
     }
 }

@@ -1,0 +1,23 @@
+# Original custom notebook interface fixture.
+scene start|archive
+set found|2
+say Clerk|Open the evidence notebook.
+ui grid|2
+ui-style #102030|#f4e8d0|#78d0c0|110
+widget label|heading|Tide notebook
+widget progress|meter|found|3|Evidence recovered
+widget choice|inspect|1|Inspect record
+widget slider|depth|2|2|Select water mark
+screen Archive|Read the clues.
+choice Inspect|inspect
+choice High|high
+choice Low|low
+scene inspect|archive
+say Clerk|Inspect.
+end
+scene high|archive
+say Clerk|High.
+end
+scene low|archive
+say Clerk|Low.
+end

@@ -333,3 +333,17 @@ fn media_chunk_cap_rejects_without_touching_active_session() {
     s.execute(15, 0, &[]).unwrap();
     assert_eq!(scene(&mut s, 9, 0, &[]), initial);
 }
+
+#[test]
+fn mobile_custom_ui_wire_matches_shared_model() {
+    let source = include_str!("../../../examples/custom-ui.loom");
+    let mut s = Session::default();
+    let project = serde_json::json!({"format":"storyloom-project-v1","title":"UI","source":source});
+    scene(&mut s, 7, 0, project.to_string().as_bytes());
+    let state = scene(&mut s, 1, 0, &[]);
+    let mut e = storyloom_core::Engine::new(storyloom_core::Story::parse(source).unwrap()).unwrap();
+    e.apply(storyloom_core::Action::Advance).unwrap();
+    assert_eq!(state["uiWire"], e.ui_wire());
+    assert_eq!(scene(&mut s, 2, 2, &[])["text"], "Low.");
+    assert_eq!(scene(&mut s, 3, 0, &[]), state);
+}

@@ -330,3 +330,41 @@ fn bundle_saves_reference_revision_and_restore_transactionally() {
     assert!(Host::from_bundle(library("invalid", "scene start|room\ngo start")).is_err());
     fs::remove_file(save).unwrap();
 }
+
+#[test]
+fn custom_notebook_layout_preserves_choice_hit_targets() {
+    let source = include_str!("../../../examples/custom-ui.loom");
+    let mut h = Host::new(source).unwrap();
+    let nofile = path();
+    h.dispatch(Command::Advance, &nofile).unwrap();
+    let layout = Layout::for_engine(h.engine());
+    assert_eq!(layout.ui_cells.len(), 4);
+    assert_eq!(layout.buttons.len(), 7);
+    for button in &layout.buttons {
+        assert_eq!(
+            layout.hit(
+                button.rect.x + button.rect.w / 2.,
+                button.rect.y + button.rect.h / 2.
+            ),
+            Some(button.command)
+        );
+    }
+    h.dispatch(Command::Choose(2), &nofile).unwrap();
+    assert!(h.engine().ui().is_none());
+    h.dispatch(Command::Back, &nofile).unwrap();
+    assert_eq!(Layout::for_engine(h.engine()).ui_cells.len(), 4);
+    let source = "scene start|room\npanel top\nui anchor\nwidget image|map|map|Map\nplace map|0|0|500|500\nwidget advance|next|Go\nplace next|500|500|500|500\nsay A|Hi\nend";
+    let h = Host::new(source).unwrap();
+    let layout = Layout::for_engine(h.engine());
+    assert_eq!(layout.panel.y, 16.);
+    assert_eq!(layout.buttons.len(), 5);
+}
+
+#[test]
+fn compact_anchored_selector_keeps_both_hit_targets() {
+    let source = "scene start|room\nui anchor\nwidget slider|s|1|2|Pick\nplace s|0|0|1000|120\nchoice First|end\nchoice Second|end\nscene end|room\nend";
+    let h = Host::new(source).unwrap();
+    let l = Layout::for_engine(h.engine());
+    assert_eq!(l.buttons.len(), 6);
+    assert_eq!(l.buttons[4].rect.y, l.ui_cells[0].rect.y);
+}

@@ -3,6 +3,9 @@
 mod scripting;
 use std::collections::BTreeMap;
 use std::fmt;
+mod ui;
+use ui::UiWidget;
+pub use ui::{UiItem, UiKind, UiLayout, UiRect, UiScreen, UiStyle, ui_hex};
 
 pub const MAX_SOURCE: usize = 512 * 1024;
 pub const MAX_ACTIONS: usize = 32 * 1024;
@@ -263,6 +266,11 @@ enum Command {
     Theme(Theme),
     Panel(PanelPlacement),
     Screen(String, String),
+    Ui(UiLayout),
+    UiStyle(UiStyle),
+    Widget(UiWidget),
+    WidgetIf(String, String, UiWidget),
+    Place(String, UiRect),
     When(String, String, String),
     Go(String),
     End,
@@ -496,6 +504,39 @@ impl Story {
                     "hide" if identifier(rest) => Command::Hide(rest.into()),
                     "theme" => Command::Theme(Theme::parse(rest)?),
                     "panel" => Command::Panel(PanelPlacement::parse(rest)?),
+                    "ui" => Command::Ui(UiLayout::parse(rest)?),
+                    "ui-style" => Command::UiStyle(UiStyle::parse(rest)?),
+                    "widget" => Command::Widget(UiWidget::parse(rest)?),
+                    "widget-if" => {
+                        let mut parts = rest.splitn(3, '|').map(str::trim);
+                        let key = parts
+                            .next()
+                            .ok_or_else(|| error("missing widget condition"))?;
+                        let expected = parts
+                            .next()
+                            .ok_or_else(|| error("missing widget condition value"))?;
+                        let widget = UiWidget::parse(
+                            parts
+                                .next()
+                                .ok_or_else(|| error("missing conditional widget"))?,
+                        )?;
+                        if !identifier(key)
+                            || expected.is_empty()
+                            || matches!(
+                                widget.kind,
+                                UiKind::Choice(..) | UiKind::Slider(..) | UiKind::Advance
+                            )
+                        {
+                            return Err(error(
+                                "conditional widgets require a valid variable and passive widget",
+                            ));
+                        }
+                        Command::WidgetIf(key.into(), expected.into(), widget)
+                    }
+                    "place" => {
+                        let [id, x, y, w, h] = fields(rest)?;
+                        Command::Place(id.into(), UiRect::parse(x, y, w, h)?)
+                    }
                     "screen" => {
                         let [title, prompt] = fields(rest)?;
                         if title.len() > 80 || prompt.len() > 320 {
@@ -614,6 +655,7 @@ struct State {
     theme: Theme,
     panel: PanelPlacement,
     screen: Option<(String, String)>,
+    ui: Option<UiScreen>,
 }
 // SplitMix64: shared deterministic random stream, never security or real gambling.
 fn roll_seed(state: &mut u64, sides: u32) -> u64 {
@@ -649,7 +691,16 @@ impl State {
         let start_calls = self.script_calls;
         for _ in 0..MAX_AUTO {
             match self.command(story) {
-                Command::Say(..) | Command::Choices(_) | Command::End => return Ok(()),
+                Command::Say(..) | Command::Choices(_) | Command::End => {
+                    if let Some(ui) = &self.ui {
+                        let choices = match self.command(story) {
+                            Command::Choices(c) => c.len(),
+                            _ => 0,
+                        };
+                        ui.validate(choices, matches!(self.command(story), Command::Say(..)))?;
+                    }
+                    return Ok(());
+                }
                 Command::Go(target) => self.jump(story, target),
                 Command::Show(slot, sprite) => {
                     self.sprites
@@ -676,6 +727,44 @@ impl State {
                 }
                 Command::Theme(theme) => {
                     self.theme = *theme;
+                    self.pc += 1;
+                }
+                Command::Ui(layout) => {
+                    self.ui = Some(UiScreen::new(*layout));
+                    self.pc += 1;
+                }
+                Command::UiStyle(style) => {
+                    self.ui
+                        .as_mut()
+                        .ok_or_else(|| error("ui-style requires UI"))?
+                        .style = *style;
+                    self.pc += 1;
+                }
+                Command::Widget(widget) => {
+                    self.ui
+                        .as_mut()
+                        .ok_or_else(|| error("widget requires UI"))?
+                        .add(widget.clone())?;
+                    self.pc += 1;
+                }
+                Command::WidgetIf(key, expected, widget) => {
+                    let ui = self
+                        .ui
+                        .as_mut()
+                        .ok_or_else(|| error("widget-if requires UI"))?;
+                    if ui.layout == UiLayout::Anchor {
+                        return Err(error("conditional widgets require flow layout"));
+                    }
+                    if self.variables.get(key) == Some(expected) {
+                        ui.add(widget.clone())?;
+                    }
+                    self.pc += 1;
+                }
+                Command::Place(id, rect) => {
+                    self.ui
+                        .as_mut()
+                        .ok_or_else(|| error("place requires UI"))?
+                        .place(id, *rect)?;
                     self.pc += 1;
                 }
                 Command::Screen(title, prompt) => {
@@ -768,6 +857,7 @@ impl Engine {
             theme: Theme::default(),
             panel: PanelPlacement::default(),
             screen: None,
+            ui: None,
         };
         state.settle(&story)?;
         Ok(Self {
@@ -886,6 +976,7 @@ impl Engine {
         next.transition = Transition::Cut;
         next.transition_ms = 0;
         next.screen = None;
+        next.ui = None;
         next.audio.sound = None;
         next.audio.voice = None;
         match (self.view(), action) {

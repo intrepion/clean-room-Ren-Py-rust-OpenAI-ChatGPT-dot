@@ -13,7 +13,36 @@ struct AudioCues: Decodable, Equatable {
     let sound: String?
     let voice: String?
 }
+struct AuthoredWidget: Identifiable, Equatable {
+    let kind:String, id:String, text:String, asset:String
+    let x:Int, y:Int, w:Int, h:Int, arg:Int, count:Int, value:Int, max:Int
+    init?(_ line: Substring) {
+        let p=line.split(separator: "|", omittingEmptySubsequences: false)
+        guard p.count == 12, let x=Int(p[2]),let y=Int(p[3]),let w=Int(p[4]),let h=Int(p[5]),
+              let arg=Int(p[7]),let count=Int(p[8]),let value=Int(p[9]),let max=Int(p[10]) else { return nil }
+        self.kind=String(p[0]);self.id=String(p[1]);self.text=String(p[6]);self.asset=String(p[11])
+        self.x=x;self.y=y;self.w=w;self.h=h;self.arg=arg;self.count=count;self.value=value;self.max=max
+    }
+}
+struct AuthoredUI: Equatable {
+    let layout:String,panel:String,ink:String,accent:String
+    let scale:Int
+    let widgets:[AuthoredWidget]
+    init?(_ wire:String) {
+        let rows=wire.split(separator:"\n",omittingEmptySubsequences:false)
+        guard let header=rows.first, !header.isEmpty else{return nil}
+        let p=header.split(separator:"|")
+        guard p.count==5,let scale=Int(p[4]) else{return nil}
+        self.layout=String(p[0]);self.panel=String(p[1]);self.ink=String(p[2]);self.accent=String(p[3]);self.scale=scale
+        let widgets=rows.dropFirst().compactMap(AuthoredWidget.init)
+        guard widgets.count==rows.count-1 else{return nil}
+        self.widgets=widgets
+    }
+    var columns:Int { max(1,Set(widgets.map(\.x)).count) }
+}
 struct StoryState: Decodable, Equatable {
+    let uiWire:String
+    var authoredUI: AuthoredUI? { AuthoredUI(uiWire) }
     let locale: String
     let locales: [String]
     let panel: String

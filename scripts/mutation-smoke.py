@@ -13,6 +13,7 @@ mutations = [
     ("numeric add becomes subtract", ".checked_add(*amount)", ".checked_sub(*amount)"),
     ("one-shot sound persists", "next.audio.sound = None;", "// Mutated: sound cue persists"),
     ("panel position ignored", "self.panel = *panel;", "self.panel = PanelPlacement::Bottom;"),
+    ("conditional widget inverted", "self.variables.get(key) == Some(expected)", "self.variables.get(key) != Some(expected)"),
     ("script discards state", "self.variables = vars;", "let _ = vars;"),
     ("locale renders untranslated text", "self.translate(&self.locale, text)", 'self.translate("default", text)'),
 ]
