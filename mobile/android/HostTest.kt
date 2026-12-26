@@ -47,5 +47,12 @@ fun main(args: Array<String>) {
     check(engine.state(2,2).contains("Low."))
     check(engine.save().contentEquals(uiSave))
     File(args[0]+".ui").writeBytes(uiSave)
+    engine.state(7,input=File(args[4]).readBytes())
+    engine.state(1)
+    val frame=engine.rigFrame(250)
+    check(frame.startsWith("2000") && frame.contains("familiar|body"))
+    check(frame==engine.rigFrame(1250) && frame!=engine.rigFrame())
+    File(args[0]+".rig").writeText(frame)
+    val rigSaved=engine.save();engine.state(3);engine.state(1);check(engine.save().contentEquals(rigSaved))
     println("Kotlin JNI host: replay, rollback, rejected choice and checkpoint passed")
 }

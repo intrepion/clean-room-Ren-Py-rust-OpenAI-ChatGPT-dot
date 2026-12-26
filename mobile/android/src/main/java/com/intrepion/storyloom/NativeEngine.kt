@@ -43,6 +43,7 @@ class NativeEngine {
     fun activateMedia(): String = state(14)
     fun abortMedia() { exchange(15) }
     fun restoreMedia(input: ByteArray): String = state(16, input = input)
+    fun rigFrame(elapsed: Int = -1): String = exchange(18, elapsed).toString(Charsets.UTF_8)
     fun save(): ByteArray = exchange(4)
     fun asset(key: String): ByteArray = exchange(8, input = key.toByteArray(Charsets.UTF_8))
 }

@@ -1,6 +1,7 @@
 #if os(iOS)
 import MetalKit
 import SwiftUI
+import QuartzCore
 
 private struct StageVertex {
     var position: SIMD2<Float>
@@ -12,6 +13,9 @@ private struct StageVertex {
 struct MetalStage: UIViewRepresentable {
     let state: StoryState
     let assets: [String: Data]
+    let engine:StoryEngine
+    let rigGeneration:Int
+    let animateRig:Bool
 
     func makeCoordinator() -> Renderer { Renderer() }
     func makeUIView(context: Context) -> MTKView {
@@ -25,7 +29,7 @@ struct MetalStage: UIViewRepresentable {
         return view
     }
     func updateUIView(_ view: MTKView, context: Context) {
-        context.coordinator.update(state: state, assets: assets)
+        context.coordinator.update(state:state,assets:assets,engine:engine,generation:rigGeneration,animate:animateRig,view:view)
         view.setNeedsDisplay()
     }
 
@@ -37,6 +41,9 @@ struct MetalStage: UIViewRepresentable {
         private var textures: [String: MTLTexture] = [:]
         private var data: [String: Data] = [:]
         private var state: StoryState?
+        private var engine:StoryEngine?
+        private var rigGeneration:Int?
+        private var rigStart:CFTimeInterval?
 
         func setup(_ view: MTKView) {
             guard let device = view.device else { return }
@@ -76,11 +83,18 @@ struct MetalStage: UIViewRepresentable {
                 }
             } catch { NSLog("Storyloom Metal setup: %@", String(describing: error)) }
         }
-        func update(state: StoryState, assets: [String: Data]) {
+        func update(state: StoryState, assets: [String: Data],engine:StoryEngine,generation:Int,animate:Bool,view:MTKView) {
+            self.engine=engine
+            if rigGeneration != generation {
+                rigGeneration=generation
+                rigStart=animate && state.rigFrame.duration>0 ? CACurrentMediaTime():nil
+                view.isPaused=rigStart==nil
+                view.enableSetNeedsDisplay=rigStart==nil
+            }
             if data != assets { textures.removeAll(); data = assets }
             self.state = state
             // Only currently visible compressed images become GPU textures.
-            let keys = Set(["background|\(state.background)|"] + state.sprites.map { "sprite|\($0.character)|\($0.pose)" })
+            let keys = Set(["background|\(state.background)|"] + state.sprites.map { "sprite|\($0.character)|\($0.pose)" } + state.rigFrame.meshes.map(\.assetKey))
             textures = textures.filter { keys.contains($0.key) }
             for key in keys where textures[key] == nil {
                 if let bytes = assets[key], let texture = try? loader?.newTexture(data: bytes, options: [.SRGB: false]) {
@@ -134,6 +148,30 @@ struct MetalStage: UIViewRepresentable {
                     spriteRect(center-0.05,0.43,0.025,0.018,SIMD4(0.12,0.10,0.10,1))
                     spriteRect(center+0.025,0.43,0.025,0.018,SIMD4(0.12,0.10,0.10,1))
                 }
+            }
+            var frame=state.rigFrame
+            if let start=rigStart {
+                let elapsed=max(0,(CACurrentMediaTime()-start)*1000)
+                if elapsed>=Double(frame.duration){
+                    rigStart=nil;view.isPaused=true;view.enableSetNeedsDisplay=true
+                }else if let sample=try? engine?.rigFrame(UInt32(elapsed)){frame=sample}
+            }
+            for mesh in frame.meshes {
+                let image=textures[mesh.assetKey]
+                let cols=mesh.cols,rows=mesh.rows,alpha=Float(mesh.opacity)/1000
+                let color:SIMD4<Float>=image != nil ? SIMD4(1,1,1,alpha) : (mesh.layer=="face" ? SIMD4(0.9,0.72,0.45,alpha):SIMD4(0.44,0.60,0.62,alpha))
+                var vertices:[StageVertex]=[]
+                vertices.reserveCapacity(cols*rows*6)
+                for y in 0..<rows {for x in 0..<cols{
+                    let i=y*(cols+1)+x,j=i+cols+1
+                    for index in [i,i+1,j+1,i,j+1,j]{
+                        let p=mesh.points[index]
+                        vertices.append(StageVertex(position:SIMD2(Float(p.x)/500-1,1-Float(p.y)/500),uv:SIMD2(Float(index%(cols+1))/Float(cols),Float(index/(cols+1))/Float(rows)),color:color))
+                    }
+                }}
+                vertices.withUnsafeBytes{encoder.setVertexBytes($0.baseAddress!,length:$0.count,index:0)}
+                encoder.setFragmentTexture(image ?? white,index:0)
+                encoder.drawPrimitives(type:.triangle,vertexStart:0,vertexCount:vertices.count)
             }
             encoder.endEncoding()
             command.present(drawable)

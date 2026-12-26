@@ -70,6 +70,17 @@ import Foundation
         let uiRepeat=try engine.save()
         precondition(uiSave==uiRepeat)
         try uiSave.write(to:URL(fileURLWithPath:output.path+".ui"),options:.atomic)
+        let rigProject=try Data(contentsOf:URL(fileURLWithPath:CommandLine.arguments[5]))
+        _=try engine.state(7,input:rigProject)
+        let rigState=try engine.state(1)
+        precondition(rigState.rigFrame.duration==2000 && rigState.rigFrame.meshes.count==2)
+        let frame=try engine.rigWire(250)
+        let repeatedFrame=try engine.rigWire(1250)
+        let settledFrame=try engine.rigWire()
+        precondition(frame==repeatedFrame && frame != settledFrame)
+        try Data(frame.utf8).write(to:URL(fileURLWithPath:output.path+".rig"),options:.atomic)
+        let rigSaved=try engine.save();_=try engine.state(3);_=try engine.state(1)
+        let rigRepeat=try engine.save();precondition(rigSaved==rigRepeat)
         print("Swift host: replay, rollback, rejected choice and checkpoint passed")
     }
 }

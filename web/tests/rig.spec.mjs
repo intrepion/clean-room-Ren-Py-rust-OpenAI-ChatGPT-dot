@@ -1,0 +1,31 @@
+import {test,expect} from '@playwright/test';
+import {execFileSync} from 'node:child_process';
+test('original textured rig animates then settles, reduced motion preserves story replay',async({page,context},info)=>{
+ const fixture=info.outputPath('rig.json');execFileSync('python3',['../scripts/rig-fixture.py',fixture]);
+ await page.goto('./');await expect(page.locator('#next')).toBeEnabled();
+ await page.getByText('Edit story script').click();await page.locator('#import-project').setInputFiles(fixture);
+ await expect(page.locator('#draft-status')).toContainText('Project imported');
+ await page.locator('#run').click();await expect(page.locator('#line')).toHaveText('Ready.');
+ const canvas=page.locator('#rig-layer');await expect(canvas).toBeHidden();
+ await page.locator('#next').click();await expect(page.locator('#line')).toHaveText('Greetings.');
+ await expect(canvas).toHaveAttribute('data-animating','true');
+ // Capture only this synthetic test canvas, after its original textures decode.
+ await page.waitForTimeout(450);
+ const moving=await canvas.evaluate(e=>e.toDataURL());
+ await expect(canvas).toHaveAttribute('data-animating','false',{timeout:5000});
+ const settled=await canvas.evaluate(e=>e.toDataURL());expect(moving).not.toBe(settled);
+ const painted=await canvas.evaluate(e=>e.getContext('2d').getImageData(0,0,e.width,e.height).data.some((v,i)=>i%4===3&&v>0));expect(painted).toBe(true);
+ await page.waitForTimeout(100);expect(await canvas.evaluate(e=>e.toDataURL())).toBe(settled);
+ await page.locator('#save').click();const saved=await page.evaluate(()=>localStorage.getItem('storyloom-v1-save'));
+ await page.locator('#back').click();await expect(canvas).toBeHidden();
+ await page.emulateMedia({reducedMotion:'reduce'});await page.locator('#next').click();await expect(canvas).toHaveAttribute('data-animating','false');
+ await expect.poll(()=>canvas.evaluate(e=>e.toDataURL())).toBe(settled);
+ await page.locator('#save').click();expect(await page.evaluate(()=>localStorage.getItem('storyloom-v1-save'))).toBe(saved);
+ await page.locator('#next').click();await expect(page.locator('#line')).toHaveText('Done.');
+ await expect(canvas).toHaveAttribute('data-animating','false');
+ await page.locator('#next').click();await expect(canvas).toBeHidden();
+ await expect(page.locator('#offline')).toHaveText('Offline ready');
+ await page.evaluate(async()=>{await navigator.serviceWorker.ready;if(!navigator.serviceWorker.controller)await new Promise(resolve=>navigator.serviceWorker.addEventListener('controllerchange',resolve,{once:true}));});
+ await context.setOffline(true);await page.reload();await expect(page.locator('#next')).toBeEnabled();await page.locator('#load').click();await expect(page.locator('#line')).toHaveText('Greetings.');
+ await expect.poll(()=>canvas.evaluate(e=>e.toDataURL())).toBe(settled);
+});

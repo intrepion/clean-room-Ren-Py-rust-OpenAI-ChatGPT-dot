@@ -3,7 +3,10 @@
 mod scripting;
 use std::collections::BTreeMap;
 use std::fmt;
+mod rig;
 mod ui;
+pub use rig::RigMesh;
+use rig::{RigInstance, RigLibrary};
 use ui::UiWidget;
 pub use ui::{UiItem, UiKind, UiLayout, UiRect, UiScreen, UiStyle, ui_hex};
 
@@ -270,6 +273,9 @@ enum Command {
     UiStyle(UiStyle),
     Widget(UiWidget),
     WidgetIf(String, String, UiWidget),
+    RigShow(String, Slot),
+    RigPlay(String, String),
+    RigHide(String),
     Place(String, UiRect),
     When(String, String, String),
     Go(String),
@@ -285,6 +291,7 @@ pub struct Story {
     scenes: BTreeMap<String, Scene>,
     fingerprint: u64,
     translations: BTreeMap<String, BTreeMap<String, String>>,
+    rig_library: RigLibrary,
 }
 fn identifier(s: &str) -> bool {
     !s.is_empty()
@@ -341,6 +348,7 @@ impl Story {
         let mut scenes = BTreeMap::<String, Scene>::new();
         let mut current = None::<String>;
         let mut translations = BTreeMap::<String, BTreeMap<String, String>>::new();
+        let mut rig_library = RigLibrary::default();
         let mut lines = source.lines().enumerate();
         while let Some((index, line)) = lines.next() {
             let mut block = String::new();
@@ -370,6 +378,12 @@ impl Story {
             }
             let result = (|| {
                 let (verb, rest) = line.split_once(' ').unwrap_or((line, ""));
+                if matches!(
+                    verb,
+                    "rig" | "rig-layer" | "rig-clip" | "rig-key" | "rig-opacity"
+                ) {
+                    return rig_library.define(verb, rest);
+                }
                 if verb == "translate" {
                     let [locale, original, translated] = fields(rest)?;
                     if !identifier(locale) || locale == "default" {
@@ -486,6 +500,20 @@ impl Story {
                             return Err(error("invalid variable"));
                         }
                         Command::When(key.into(), value.into(), target.into())
+                    }
+                    "rig-show" => {
+                        let [id, slot] = fields(rest)?;
+                        rig_library.get(id)?.validate_show()?;
+                        Command::RigShow(id.into(), Slot::parse(slot)?)
+                    }
+                    "rig-play" => {
+                        let [id, clip] = fields(rest)?;
+                        rig_library.get(id)?.validate_clip(clip)?;
+                        Command::RigPlay(id.into(), clip.into())
+                    }
+                    "rig-hide" => {
+                        rig_library.get(rest)?;
+                        Command::RigHide(rest.into())
                     }
                     "show" => {
                         let [id, pose, slot] = fields(rest)?;
@@ -614,6 +642,7 @@ impl Story {
             scenes,
             fingerprint,
             translations,
+            rig_library,
         })
     }
 }
@@ -656,6 +685,7 @@ struct State {
     panel: PanelPlacement,
     screen: Option<(String, String)>,
     ui: Option<UiScreen>,
+    rigs: BTreeMap<Slot, RigInstance>,
 }
 // SplitMix64: shared deterministic random stream, never security or real gambling.
 fn roll_seed(state: &mut u64, sides: u32) -> u64 {
@@ -679,6 +709,7 @@ impl State {
     fn jump(&mut self, story: &Story, target: &str) {
         if story.scenes[&self.scene].bg != story.scenes[target].bg {
             self.sprites.clear();
+            self.rigs.clear();
         }
         self.scene = target.into();
         self.pc = 0;
@@ -706,6 +737,32 @@ impl State {
                     self.sprites
                         .retain(|_, old| old.character != sprite.character);
                     self.sprites.insert(*slot, sprite.clone());
+                    self.pc += 1;
+                }
+                Command::RigShow(name, slot) => {
+                    self.rigs.retain(|_, r| r.name != *name);
+                    self.rigs.insert(
+                        *slot,
+                        RigInstance {
+                            name: name.clone(),
+                            clip: None,
+                            cue: false,
+                        },
+                    );
+                    self.pc += 1;
+                }
+                Command::RigPlay(name, clip) => {
+                    let r = self
+                        .rigs
+                        .values_mut()
+                        .find(|r| r.name == *name)
+                        .ok_or_else(|| error("cannot animate hidden rig"))?;
+                    r.clip = Some(clip.clone());
+                    r.cue = true;
+                    self.pc += 1;
+                }
+                Command::RigHide(name) => {
+                    self.rigs.retain(|_, r| r.name != *name);
                     self.pc += 1;
                 }
                 Command::Hide(character) => {
@@ -858,6 +915,7 @@ impl Engine {
             panel: PanelPlacement::default(),
             screen: None,
             ui: None,
+            rigs: BTreeMap::new(),
         };
         state.settle(&story)?;
         Ok(Self {
@@ -977,6 +1035,9 @@ impl Engine {
         next.transition_ms = 0;
         next.screen = None;
         next.ui = None;
+        for rig in next.rigs.values_mut() {
+            rig.cue = false;
+        }
         next.audio.sound = None;
         next.audio.voice = None;
         match (self.view(), action) {
