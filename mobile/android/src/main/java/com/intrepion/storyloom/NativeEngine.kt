@@ -1,5 +1,7 @@
 package com.intrepion.storyloom
 
+import java.io.InputStream
+
 /** One Rust session per thread; hold it only on the Android main/UI thread. */
 class NativeEngine {
     companion object {
@@ -19,6 +21,28 @@ class NativeEngine {
     }
     fun state(operation: Int = 9, argument: Int = 0, input: ByteArray = byteArrayOf()): String =
         exchange(operation, argument, input).toString(Charsets.UTF_8)
+    /** Verify each bounded chunk before making a replacement visible. */
+    fun prepareMedia(stream: InputStream, onChunk: (ByteArray) -> Unit = {}): String {
+        exchange(11)
+        try {
+            val buffer = ByteArray(1024 * 1024)
+            while (true) {
+                val count = stream.read(buffer)
+                if (count < 0) break
+                if (count == 0) continue
+                val chunk = buffer.copyOf(count)
+                exchange(12, input = chunk)
+                onChunk(chunk)
+            }
+            return exchange(13).toString(Charsets.US_ASCII).also {
+                require(it.matches(Regex("[0-9a-f]{64}"))) { "Invalid media revision" }
+            }
+        } catch (e: Exception) { abortMedia(); throw e }
+    }
+    fun prepareRestore(input: ByteArray) { exchange(17, input = input) }
+    fun activateMedia(): String = state(14)
+    fun abortMedia() { exchange(15) }
+    fun restoreMedia(input: ByteArray): String = state(16, input = input)
     fun save(): ByteArray = exchange(4)
     fun asset(key: String): ByteArray = exchange(8, input = key.toByteArray(Charsets.UTF_8))
 }

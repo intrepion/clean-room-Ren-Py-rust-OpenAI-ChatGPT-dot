@@ -1,7 +1,19 @@
 // Portable, bounded, local-only PNG and canonical PCM WAV data.
 export type Asset = {kind:'background'|'sprite'|'audio';id:string;pose:string;data:string};
+import type { LibraryAsset } from './media';
+export type PlayableAsset=Asset|LibraryAsset;
+const urls=new WeakMap<Blob,string>();
+export function assetUrl(asset:PlayableAsset,mime:string):string {
+ if('data' in asset)return 'data:'+mime+';base64,'+asset.data;
+ let url=urls.get(asset.blob);
+ if(!url){url=URL.createObjectURL(asset.blob);urls.set(asset.blob,url);}
+ return url;
+}
+export function releaseMedia(assets:PlayableAsset[]){
+ for(const asset of assets){if('blob' in asset){const url=urls.get(asset.blob);if(url){URL.revokeObjectURL(url);urls.delete(asset.blob);}}}
+}
 export const ASSET_LIMIT=256*1024, TOTAL_ASSET_LIMIT=512*1024, AUDIO_LIMIT=1024*1024, TOTAL_AUDIO_LIMIT=2*1024*1024;
-export const assetKey=(a:Asset)=>a.kind+'|'+a.id+'|'+a.pose;
+export const assetKey=(a:Pick<Asset,'kind'|'id'|'pose'>)=>a.kind+'|'+a.id+'|'+a.pose;
 const validId=(s:string)=>/^[A-Za-z0-9_-]{1,64}$/.test(s);
 export function encodeBytes(bytes:Uint8Array):string {
  let result='';for(let i=0;i<bytes.length;i+=8192)result+=String.fromCharCode(...bytes.subarray(i,i+8192));
@@ -51,7 +63,7 @@ export function readAssets(value:unknown):Asset[]{
 export async function verifyAssets(assets:Asset[]){
  for(const a of assets){if(a.kind==='audio'){decodeWave(a.data);continue;}const bytes=decodePng(a.data);try{const bitmap=await createImageBitmap(new Blob([bytes],{type:'image/png'}));bitmap.close();}catch{throw new Error('PNG could not be decoded: '+a.id);}}
 }
-export function setImage(image:HTMLImageElement,asset:Asset|undefined){
+export function setImage(image:HTMLImageElement,asset:PlayableAsset|undefined){
  if(!asset){image.hidden=true;image.removeAttribute('src');return;}
- const url='data:image/png;base64,'+asset.data;if(image.getAttribute('src')!==url)image.src=url;image.hidden=false;
+ const url=assetUrl(asset,'image/png');if(image.getAttribute('src')!==url)image.src=url;image.hidden=false;
 }

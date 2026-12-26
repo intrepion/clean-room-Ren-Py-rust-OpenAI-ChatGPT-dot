@@ -575,13 +575,19 @@ fn run() -> Result<(), String> {
     if host.is_none() {
         let executable = std::env::current_exe().map_err(|e| e.to_string())?;
         let bundled = executable.with_file_name("storyloom-game.json");
-        if bundled.exists() {
+        let media = executable.with_file_name("storyloom-game.slb");
+        if media.exists() && bundled.exists() {
+            return Err("ambiguous bundled game".into());
+        }
+        if media.exists() {
+            host = Some(Host::from_bundle(MediaBundle::open(&media)?)?);
+        } else if bundled.exists() {
             host = Some(Host::from_project(Project::parse(&read_text(
                 &bundled, FILE_LIMIT,
             )?)?)?);
-            if !explicit_save {
-                save = executable.with_file_name("storyloom-checkpoint.json");
-            }
+        }
+        if host.is_some() && !explicit_save {
+            save = executable.with_file_name("storyloom-checkpoint.json");
         }
     }
     let mut host = host.map_or_else(|| Host::new(DEMO), Ok)?;

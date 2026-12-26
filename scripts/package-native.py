@@ -88,9 +88,10 @@ def package_contents(component, binary, doc, project=None):
     if project is not None:
         require(component=="desktop","standalone project requires the desktop player")
         files.pop("The-Glass-Lantern.loom")
-        files["storyloom-game.json"]=project
+        filename="storyloom-game.slb" if project.startswith(b"SLB1") else "storyloom-game.json"
+        files[filename]=project
         files["README.txt"]=(f"Portable Storyloom game. Run {binary.name} from this extracted folder.\n"
-                             "Keep storyloom-game.json beside the executable.\n"
+                             f"Keep {filename} beside the executable.\n"
                              "F5/F9 save/load in this folder; keep it writable.\n"
                              "No installer or production signing. Do not publish without rights and platform review.\n").encode()
     else:
@@ -144,15 +145,17 @@ def verify(data, executable, component, original):
             path=tmp/executable
             path.write_bytes(archive.extractfile(executable).read())
             path.chmod(0o755)
-            if "storyloom-game.json" in expected:
+            game_files=[name for name in ("storyloom-game.json","storyloom-game.slb") if name in expected]
+            require(len(game_files)<=1,"ambiguous bundled game")
+            if game_files:
                 require(component=="desktop","bundled game requires desktop executable")
-                project=tmp/"storyloom-game.json"
+                project=tmp/game_files[0]
                 project.write_bytes(archive.extractfile(project.name).read())
                 other=tmp/"different-cwd"
                 other.mkdir()
                 # Verify a double-click-style launch resolves the project beside
                 # the binary, not from the caller's working directory.
-                explicit=subprocess.run([str(path),"--project",str(project),"--validate"],cwd=other,capture_output=True,text=True,timeout=30)
+                explicit=subprocess.run([str(path),"--bundle" if project.suffix==".slb" else "--project",str(project),"--validate"],cwd=other,capture_output=True,text=True,timeout=30)
                 result=subprocess.run([str(path),"--validate"],cwd=other,capture_output=True,text=True,timeout=30)
                 require(explicit.returncode==0 and explicit.stdout.startswith("PROJECT VALID SL1:"),"explicit game validation failed: "+explicit.stdout+explicit.stderr)
                 require(result.returncode==0 and result.stdout==explicit.stdout,"automatic bundled game validation differs")
@@ -185,8 +188,10 @@ def main():
     if args.project:
         require(args.component=="desktop","--project requires --component desktop")
         with args.project.open("rb") as stream:
-            project=stream.read(4*1024*1024+1)
-        require(len(project)<=4*1024*1024,"project exceeds size limit")
+            limit=256*1024*1024 if stream.read(4)==b"SLB1" else 4*1024*1024
+            stream.seek(0)
+            project=stream.read(limit+1)
+        require(len(project)<=limit,"project exceeds size limit")
     host,doc=metadata()
     binary=args.binary or ROOT/"target/release"/(COMPONENTS[args.component]+(".exe" if os.name=="nt" else ""))
     binary=binary.resolve()

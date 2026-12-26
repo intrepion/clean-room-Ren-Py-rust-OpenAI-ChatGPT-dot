@@ -57,6 +57,28 @@ struct StoryFailure: LocalizedError {
     func state(_ op: UInt32 = 9, argument: UInt32 = 0, input: Data = Data()) throws -> StoryState {
         try JSONDecoder().decode(StoryState.self, from: exchange(op, argument, input))
     }
+    /// Stream bounded chunks; only activate after durable storage succeeds.
+    func prepareMedia(_ handle: FileHandle, onChunk: (Data) throws -> Void = { _ in }) throws -> String {
+        _ = try exchange(11)
+        do {
+            while let chunk = try handle.read(upToCount: 1024 * 1024), !chunk.isEmpty {
+                _ = try exchange(12, 0, chunk)
+                try onChunk(chunk)
+            }
+            let revision = String(decoding: try exchange(13), as: UTF8.self)
+            guard revision.utf8.count == 64 && revision.utf8.allSatisfy({ (48...57).contains($0) || (97...102).contains($0) }) else {
+                throw StoryFailure(message: "Invalid media revision")
+            }
+            return revision
+        } catch {
+            try? abortMedia()
+            throw error
+        }
+    }
+    func prepareRestore(_ input: Data) throws { _ = try exchange(17, 0, input) }
+    func activateMedia() throws -> StoryState { try state(14) }
+    func abortMedia() throws { _ = try exchange(15) }
+    func restoreMedia(_ input: Data) throws -> StoryState { try state(16, input: input) }
     func save() throws -> Data { try exchange(4) }
     func asset(_ key: String) throws -> Data { try exchange(8, 0, Data(key.utf8)) }
 }

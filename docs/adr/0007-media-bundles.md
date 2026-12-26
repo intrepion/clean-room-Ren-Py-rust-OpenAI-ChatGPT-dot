@@ -30,8 +30,24 @@ or authorship.
 Initial host integration: `storyloom validate-bundle FILE` and
 `storyloom-desktop --bundle FILE`; desktop save/load uses the compact revision
 checkpoint, including when the requested save filename lacks a JSON suffix.
-The browser and native mobile importer and standalone export are subsequent
-steps of this milestone.
+Browser workbench can install/play a local bundle without altering the editable
+draft, build/export a bundle from draft text and selected binary assets, and
+restore exact compact checkpoints offline. IndexedDB installs the blob and
+latest revision in one transaction; quota/validation failures preserve the
+prior library. Images/audio use object URLs made on demand. Standalone web
+exports carry a separate `generated/game.slb` excluded from shell precache.
+Only explicit install fetches the whole bundle; its manifest must match the
+revision embedded in the small HTML. Offline status distinguishes shell and media.
+
+Native mobile hosts stream 1 MiB chunks across the existing 4 MiB FFI cap.
+Operations 11–15 begin, append, verify, activate, and abort; 16 restores a
+compact checkpoint against the active revision, 17 prepares restoration before
+activating a staged library. Android/iOS retain the verified bundle in private
+revision-named storage before replacement; compact checkpoints require that
+revision. Old JSON imports remain supported. iOS only fetches visible image
+assets and enabled audio cues from the Rust session. These are native host
+imports, not a claim of physical-device testing. Native standalone packaging
+supports an adjacent `storyloom-game.slb`, verified from an unrelated cwd.
 
 RustCrypto sha2 0.11.3 (MIT/Apache-2.0) provides a maintained, portable SHA-256 implementation;
 avoid implementing cryptographic primitives locally. Eight new locked packages,

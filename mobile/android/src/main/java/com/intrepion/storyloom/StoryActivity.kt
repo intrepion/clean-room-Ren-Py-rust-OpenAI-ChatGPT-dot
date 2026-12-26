@@ -19,6 +19,9 @@ import org.json.JSONObject
 import java.io.ByteArrayOutputStream
 import java.io.File
 import java.io.InputStream
+import java.io.FileOutputStream
+import java.nio.file.Files
+import java.nio.file.StandardCopyOption
 
 private const val FILE_LIMIT = 4 * 1024 * 1024
 private fun boundedRead(stream: InputStream): ByteArray {
@@ -70,7 +73,7 @@ class StoryActivity : Activity() {
         controls.addView(back)
         controls.addView(button("Restart") { act(6) })
         controls.addView(button("Open") {
-            startActivityForResult(Intent(Intent.ACTION_OPEN_DOCUMENT).apply { type = "application/json"; addCategory(Intent.CATEGORY_OPENABLE) }, 1)
+            startActivityForResult(Intent(Intent.ACTION_OPEN_DOCUMENT).apply { type = "*/*"; addCategory(Intent.CATEGORY_OPENABLE) }, 1)
         })
         controls.addView(button("Export") {
             try {
@@ -94,7 +97,7 @@ class StoryActivity : Activity() {
         root.addView(status)
         setContentView(root)
         try {
-            if (saveFile.baseFile.exists()) replace(5, saveFile.openRead().use { boundedRead(it) })
+            if (saveFile.baseFile.exists()) restoreSaved(saveFile.openRead().use { boundedRead(it) })
             else replace(0)
         } catch (e: Exception) {
             status.text = "Saved story could not be opened: ${e.message}"
@@ -108,12 +111,65 @@ class StoryActivity : Activity() {
         setOnClickListener { handler() }
     }
     private fun replace(op: Int, input: ByteArray = byteArrayOf()) {
-        val value = JSONObject(engine.state(op, input = input))
+        showReplacement(JSONObject(engine.state(op, input = input)), op == 0 || op == 7)
+    }
+    private fun showReplacement(value: JSONObject, forward: Boolean) {
         stage.clear()
         audio.clear()
         render(value)
-        animateStage(value, op == 0 || op == 7)
-        updateAudio(op == 0 || op == 7)
+        animateStage(value, forward)
+        updateAudio(forward)
+    }
+    private fun mediaFile(revision: String): File {
+        require(revision.matches(Regex("[0-9a-f]{64}"))) { "Invalid media revision" }
+        return File(filesDir, "media-$revision.slb")
+    }
+    private fun checkpointRevision(bytes: ByteArray): String? {
+        val obj = JSONObject(bytes.toString(Charsets.UTF_8))
+        return if (obj.optString("format") == "storyloom-media-checkpoint-v1") obj.getString("revision") else null
+    }
+    private fun restoreSaved(bytes: ByteArray) {
+        val revision = checkpointRevision(bytes)
+        if (revision == null) { replace(5, bytes); return }
+        try {
+            val actual = mediaFile(revision).inputStream().use { engine.prepareMedia(it) }
+            require(actual == revision) { "Stored media revision mismatch" }
+            engine.prepareRestore(bytes)
+            showReplacement(JSONObject(engine.activateMedia()), false)
+        } catch (e: Exception) { engine.abortMedia(); throw e }
+    }
+    private fun importMedia(stream: InputStream) {
+        val temp = File.createTempFile("storyloom-import-", ".slb", filesDir)
+        try {
+            val revision = FileOutputStream(temp).use { output ->
+                val id = engine.prepareMedia(stream) { output.write(it) }
+                output.fd.sync()
+                id
+            }
+            // Store by verified revision before activating; previous revisions and saves remain intact.
+            Files.move(temp.toPath(), mediaFile(revision).toPath(), StandardCopyOption.ATOMIC_MOVE, StandardCopyOption.REPLACE_EXISTING)
+            showReplacement(JSONObject(engine.activateMedia()), true)
+        } catch (e: Exception) { engine.abortMedia(); throw e }
+        finally { temp.delete() }
+    }
+    private fun importDocument(input: InputStream) {
+        val stream = input.buffered()
+        stream.mark(4)
+        val header = ByteArray(4)
+        var used = 0
+        while (used < header.size) {
+            val n = stream.read(header, used, header.size - used)
+            if (n < 0) break
+            used += n
+        }
+        stream.reset()
+        if (used == 4 && header.contentEquals("SLB1".toByteArray(Charsets.US_ASCII))) {
+            importMedia(stream)
+        } else {
+            val bytes = boundedRead(stream)
+            if (checkpointRevision(bytes) != null) restoreSaved(bytes)
+            else try { replace(5, bytes) } catch (_: Exception) { replace(7, bytes) }
+        }
     }
     private fun animateStage(value: JSONObject?, forward: Boolean) {
         stage.animate().cancel()
@@ -206,8 +262,7 @@ class StoryActivity : Activity() {
         val uri = data?.data ?: return
         try {
             if (requestCode == 1) {
-                val bytes = contentResolver.openInputStream(uri)?.use { boundedRead(it) } ?: error("Could not read file")
-                try { replace(5, bytes) } catch (_: Exception) { replace(7, bytes) }
+                contentResolver.openInputStream(uri)?.use { importDocument(it) } ?: error("Could not read file")
                 save()
             } else if (requestCode == 2) {
                 contentResolver.openOutputStream(uri, "wt")?.use { it.write(export ?: engine.save()) } ?: error("Could not write file")
