@@ -3,22 +3,22 @@ play music|archive-air
 typography serif|auto|110
 show iona|neutral|left
 rig-show paper|right
-say Iona|The departure office is a tiny room with thirty identical drawers and a window that looks straight into the harbor.
-say Fold|The keeper here had an excellent memory for prices and a poor memory for people. He always wrote down who was at the counter.
-say Iona|What a relief.
-say Fold|He would have called that an unnecessary adjective.
-say Iona|The day's sheet is crumpled and damp at the edges. Someone put a glass weight in the middle to keep it flat.
-say Iona|I can make out the word "departure" on the last line. Beneath it is a rectangular seal.
+say Iona|Thirty drawers in a room the size of a cupboard. At least the window gives us a good view of the harbor.
+say Fold|The keeper can remember what you paid for a crossing six years ago, but forgets your name while you're standing there. Thank goodness he wrote everything down.
+say Iona|Sounds like my uncle.
+say Fold|Then the two of you would've got on famously.
+say Iona|I find yesterday's sheet under a glass paperweight. It's crumpled, but the middle's still dry.
+say Iona|Here! The last line says "departure." There's a seal underneath.
 typography mono|center|105
 play sound|paper
 say Ledger|07:30 — Departures held. Warning acknowledged. Seal applied.
 typography serif|auto|100
-say Fold|That stamp had to be applied after the gauge warning was acknowledged. No ship could enter the channel without it.
-say Iona|So the bell opens the watch, the gauge crosses the warning line, and the departure sheet records that the harbor responded.
-say Fold|That is what the three records appear to say. We should assemble the actual order rather than just tell a nice story.
-say Iona|I agree. There is a broken pen on the table. The keeper must have been in a hurry.
-say Fold|People sometimes think a blank field makes a record look unprofessional. I prefer it to a made-up value.
-say Iona|We have the fields we need tonight. Let's take the sheet upstairs.
+say Fold|Seven thirty. They couldn't put that stamp on until they'd acknowledged the warning. No boat gets through the channel before that.
+say Iona|So: the watch started, the water rose, and then somebody stopped the boats.
+say Fold|That's how it looks. Let's put the actual times in the notebook before we get carried away.
+say Iona|Look at the pen. The nib's snapped off. He must have been rushing.
+say Fold|Probably. Glad he didn't try to fill in those blank lines. We'd be here until lunch trying to make sense of them.
+say Iona|Come on. Let's take this upstairs before the tide takes it too.
 add clues|1
 ui grid|2
 ui-style #193343|#fff0cf|#e6ba76|105
@@ -26,7 +26,7 @@ widget image|ledgerpic|ledgerchart|Departure ledger, 07:30, warning acknowledged
 widget progress|found|clues|3|Evidence collected
 widget label|summary|All three clues recovered.
 widget advance|continue|Return to the archive
-say Iona|The departure ledger is accounted for.
+say Iona|That's all three. I can finally feel my fingers again.
 stop music
 transition fade|450
 go notebook
@@ -35,9 +35,9 @@ theme midnight
 typography serif|center|110
 rig-show paper|right
 rig-play paper|bow
-say Fold|A successful archivist is not a person who never changes their mind. A successful archivist changes their mind when the evidence changes.
-say Iona|The courier's lantern is visible through the front window.
-say Fold|We have all three observations. The notebook will accept an ordered record. Choose one reconstruction and submit it deliberately.
+say Fold|You did better than I expected. I thought we'd be out looking for wet paper all morning.
+say Iona|Is that the courier's lantern? Oh no. Already?
+say Fold|He's early. Breathe, Iona. We've got the three times. Put them in order and we'll check them before you seal anything.
 typography mono|auto|100
 screen Reconstruction notebook|Choose the chronological order of the three verified observations.
 ui grid|2

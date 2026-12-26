@@ -4,10 +4,10 @@ typography serif|center|115
 transition fade|800
 rig-show paper|center
 rig-play paper|wake
-say Fold|Three observations, in their proper order. That is a record.
-say Iona|I copy the times onto the dry sheet: 07:10 opened, 07:20 warning, 07:30 departures held.
-say Iona|Underneath, I write the fact that no instrument witnessed the instant when the wave hit. The record is complete about what we know. It does not pretend to know everything.
-say Fold|The distinction is the entire reason this building exists.
+say Fold|There. Bell, gauge, ledger. That fits.
+say Iona|Seven ten, seven twenty, seven thirty. I copy the times onto a clean sheet: watch opened, warning, departures held.
+say Iona|What about the wave? I'll add a note that we still don't know when it hit. I don't want the next person hunting for a time that isn't there.
+say Fold|Good. Your predecessor would have liked that.
 when-num seals|ge|1|duplicate_choice
 go courier
 scene duplicate_choice|dawn
@@ -18,19 +18,19 @@ scene duplicate|dawn
 add seals|-1
 set duplicate|1
 play sound|paper
-say Iona|I press the spare seal onto a second copy. Tomorrow's archivist will have the same record as the harbor master.
+say Iona|I press the spare seal onto the second copy. The next archivist won't have to start from scratch. Unlike me.
 go courier
 scene courier|dawn
 rig-show paper|center
-say Iona|The courier looks at the sheet, checks the seal, and nods.
-say Courier|The harbor master will have this before the ferries begin their preparations. Thank you.
-say Iona|After the courier leaves, the building seems to straighten a little. The last of the dark sky turns blue at the window.
+say Iona|The courier comes in rubbing his hands together. He checks the seal while I try not to look as nervous as I feel.
+say Courier|Oh, thank goodness. I thought I'd have to go all the way back up empty-handed. I'll get this to the harbor master before the ferries start getting ready.
+say Iona|After he leaves, I lean against the desk. The sky's turning blue through the window. I hadn't noticed how tired I was.
 typography serif|auto|100
-say Iona|I look at Fold, now sitting in the empty space left by the recovered record.
-say Iona|Do you ever get tired of remembering things?
-say Fold|I do not remember them. I help people put them somewhere they can find again.
-say Iona|Then I suppose we make a good team.
-say Fold|That is a reasonable conclusion.
+say Iona|Fold's sitting where the ruined summary used to be, trying to smooth his bent wing.
+say Iona|You all right? You look a bit crumpled.
+say Fold|I've had worse. Keeping people organized is exhausting, though.
+say Iona|How about we call it a night? I'll get myself some tea. You can have a nice dry drawer.
+say Fold|Make it the top drawer. Better view.
 typography mono|center|110
 say Archive|RECORD RECOVERED — 3/3 verified.
 end
@@ -38,19 +38,19 @@ scene uncertain|archive
 theme rose
 typography serif|auto|105
 rig-show paper|right
-say Fold|The notebook found a mismatch. We have the evidence, but that sequence does not agree with all three observations.
-say Iona|I can see it now. I was so focused on presenting a complete record that I overlooked a mark.
-say Fold|A mistake in a draft costs little. A mistake with a seal costs someone else a great deal.
-say Iona|There is still time. I could review the three timestamps or write an honest note saying the order is unresolved.
+say Fold|Wait, Iona. That doesn't match the times we wrote down. Look at them again.
+say Iona|Oh. You're right. I looked at the wrong line. I was trying to hurry.
+say Fold|That's why we check before we seal it. You've still got time.
+say Iona|He's at the door. I can check the times again, or send what we found without claiming I've figured out the order.
 screen Review|A record may be corrected before the courier departs.
 choice Review the timestamps again|notebook
 choice Mark the record uncertain and notify the courier|deferred
 scene deferred|dawn
 theme classic
-say Iona|I write the three observations separately and mark the attempted sequence as uncertain. The courier will ask the harbor master to review them before authorizing departure.
-say Fold|That is not the ending I was expecting. It is an honest one.
-say Iona|Above the sea door, the bells begin to move in the morning wind.
-say Iona|Tomorrow someone else can complete the work, and they will know precisely what I found.
+say Iona|I write down the three observations separately and mark the order uncertain. I ask the courier to have the harbor master check them before letting any boats out.
+say Fold|Well. That's not the tidy little report I was hoping for. But you did the right thing.
+say Iona|Outside, the bells creak in the morning wind. I can hear the courier's footsteps fading down the breakwater.
+say Iona|The next archivist will have the three records, and my notes. Maybe she'll get a little more sleep than I did.
 typography mono|center|110
 say Archive|RECORD DEFERRED — evidence preserved, chronology unresolved.
 end
