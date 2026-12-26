@@ -70,6 +70,7 @@ class StoryActivity : Activity() {
     private var latest: JSONObject? = null
     private lateinit var audioStatus: TextView
     private var video: StoryVideoPanel? = null
+    private val packaged by lazy { assets.list("")?.contains("game-info.json") == true }
     private fun updateAudio(forward: Boolean) {
         try {
             latest?.let { audio.sync(it, engine, forward) }
@@ -82,7 +83,7 @@ class StoryActivity : Activity() {
         engine = NativeEngine()
         saveFile = AtomicFile(File(filesDir, "storyloom-checkpoint.json"))
         root = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setPadding(dp(16), dp(16), dp(16), dp(16)) }
-        root.addView(TextView(this).apply { text = "Storyloom"; textSize = 22f })
+        root.addView(TextView(this).apply { text = applicationInfo.loadLabel(packageManager); textSize = 22f })
         stage = StageView(this).apply { importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO }
         root.addView(stage, LinearLayout.LayoutParams(-1, dp(220)))
         scroll = ScrollView(this)
@@ -93,7 +94,7 @@ class StoryActivity : Activity() {
         back = button("Back") { act(3) }
         controls.addView(back)
         controls.addView(button("Restart") { act(6) })
-        controls.addView(button("Open") {
+        if(!packaged) controls.addView(button("Open") {
             startActivityForResult(Intent(Intent.ACTION_OPEN_DOCUMENT).apply { type = "*/*"; addCategory(Intent.CATEGORY_OPENABLE) }, 1)
         })
         controls.addView(button("Export") {
@@ -119,11 +120,18 @@ class StoryActivity : Activity() {
         setContentView(root)
         try {
             if (saveFile.baseFile.exists()) restoreSaved(saveFile.openRead().use { boundedRead(it) })
-            else replace(0)
+            else {freshGame();if(packaged)save()}
         } catch (e: Exception) {
-            status.text = "Saved story could not be opened: ${e.message}"
-            replace(0)
+            status.text = "Story could not be opened: ${e.message}"
+            if(!packaged)replace(0)
         }
+    }
+    private fun freshGame(){
+        if(!packaged){replace(0);return}
+        val name=assets.open("game-info.json").use{engine.preparePackaged(boundedRead(it))}
+        try{
+            assets.open(name).use{if(name=="game.slb")importMedia(it) else replace(22,boundedRead(it))}
+        }catch(e:Exception){engine.abortMedia();throw e}
     }
     private fun dp(value: Int) = (value * resources.displayMetrics.density).toInt()
     private fun button(label: String, handler: () -> Unit) = Button(this).apply {
@@ -132,7 +140,7 @@ class StoryActivity : Activity() {
         setOnClickListener { handler() }
     }
     private fun replace(op: Int, input: ByteArray = byteArrayOf()) {
-        showReplacement(JSONObject(engine.state(op, input = input)), op == 0 || op == 7)
+        showReplacement(JSONObject(engine.state(op, input = input)), op == 0 || op == 7 || op == 22)
     }
     private fun showReplacement(value: JSONObject, forward: Boolean) {
         stage.clear()

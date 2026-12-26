@@ -122,7 +122,7 @@ struct CheckpointDocument: FileDocument {
         assets = current
     }
     private func replace(_ op: UInt32, input: Data = Data()) throws {
-        try showReplacement(engine.state(op, input: input), forward: op == 0 || op == 7)
+        try showReplacement(engine.state(op, input: input), forward: op == 0 || op == 7 || op == 22)
     }
     private func showReplacement(_ next: StoryState, forward: Bool) throws {
         audio.clear()
@@ -202,16 +202,33 @@ struct CheckpointDocument: FileDocument {
             status = ""
         } catch { status = error.localizedDescription }
     }
+    private var packagedInfo:URL? {Bundle.main.url(forResource:"game-info",withExtension:"json")}
+    private var appTitle:String {Bundle.main.object(forInfoDictionaryKey:"CFBundleDisplayName") as? String ?? "Storyloom"}
+    private func freshGame() throws {
+        guard let info=packagedInfo else{try replace(0);return}
+        let handle=try FileHandle(forReadingFrom:info)
+        defer{try? handle.close()}
+        let metadata=try handle.read(upToCount:4097) ?? Data()
+        let name=try engine.preparePackaged(metadata)
+        do{
+            let url=Bundle.main.bundleURL.appendingPathComponent(name)
+            if name=="game.slb" {
+                let game=try FileHandle(forReadingFrom:url)
+                defer{try? game.close()}
+                try importMedia(game)
+            }else{try replace(22,input:readBounded(url))}
+        }catch{try? engine.abortMedia();throw error}
+    }
     private func launch() {
         guard !loaded else { return }
         loaded = true
         do {
             if FileManager.default.fileExists(atPath: localSave.path) {
                 try restoreSaved(readBounded(localSave))
-            } else { try replace(0) }
+            } else { try freshGame();if packagedInfo != nil{try save()} }
         } catch {
-            status = "Saved story could not be opened: \(error.localizedDescription)"
-            try? replace(0)
+            status = "Story could not be opened: \(error.localizedDescription)"
+            if packagedInfo == nil { try? replace(0) }
         }
     }
     private func stageView(_ state: StoryState) -> some View {
@@ -220,7 +237,7 @@ struct CheckpointDocument: FileDocument {
     }
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
-            Text("Storyloom").font(.headline)
+            Text(appTitle).font(.headline)
             if let stage {
                 if stage.panel == "bottom" { stageView(stage) }
                 if stage.locales.count > 1 {
@@ -272,7 +289,7 @@ struct CheckpointDocument: FileDocument {
                         if audioEnabled { updateAudio(forward: false) } else { audio.clear(); audioStatus = "" }
                     }
                     Spacer()
-                    Button("Open") { importing = true }
+                    if packagedInfo == nil {Button("Open") { importing = true }}
                     Button("Export") {
                         do { document = CheckpointDocument(bytes: try engine.save()); exporting = true }
                         catch { status = error.localizedDescription }

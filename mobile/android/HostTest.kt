@@ -66,5 +66,15 @@ fun main(args: Array<String>) {
     val styled=engine.state(1);check(styled.contains("serif|center|115")&&styled.contains("العربية")&&styled.contains("海潮記録"))
     val typeSaved=engine.save();engine.state(3);engine.state(1);check(engine.save().contentEquals(typeSaved))
     File(args[0]+".typography").writeBytes(typeSaved)
+    val packageRoot=File(args[7]);val jsonDir=File(packageRoot,"json")
+    val gameName=engine.preparePackaged(File(jsonDir,"game-info.json").readBytes());check(gameName=="game.json")
+    check(runCatching{engine.state(22,input="tampered".toByteArray())}.isFailure)
+    check(engine.save().contentEquals(typeSaved))
+    check(engine.state(22,input=File(jsonDir,gameName).readBytes()).contains("An original observatory."))
+    File(args[0]+".packaged").writeBytes(engine.save())
+    val mediaDir=File(packageRoot,"media");val mediaName=engine.preparePackaged(File(mediaDir,"game-info.json").readBytes());check(mediaName=="game.slb")
+    File(mediaDir,mediaName).inputStream().use{engine.prepareMedia(it)}
+    check(engine.activateMedia().contains("Ready"))
+    File(args[0]+".packaged-media").writeBytes(engine.save())
     println("Kotlin JNI host: replay, rollback, rejected choice and checkpoint passed")
 }

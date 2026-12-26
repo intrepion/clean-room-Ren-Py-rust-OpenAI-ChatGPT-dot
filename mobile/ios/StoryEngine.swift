@@ -134,6 +134,7 @@ struct StoryFailure: LocalizedError {
             throw error
         }
     }
+    func preparePackaged(_ input:Data) throws -> String { String(decoding:try exchange(21,0,input),as:UTF8.self) }
     func prepareRestore(_ input: Data) throws { _ = try exchange(17, 0, input) }
     func activateMedia() throws -> StoryState { try state(14) }
     func abortMedia() throws { _ = try exchange(15) }
