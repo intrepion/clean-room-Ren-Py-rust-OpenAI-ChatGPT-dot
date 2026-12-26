@@ -1,0 +1,42 @@
+scene restored|dawn
+theme classic
+typography serif|center|115
+transition fade|800
+rig-show paper|center
+rig-play paper|wake
+say Fold|Three observations, in their proper order. That is a record.
+say Iona|I copy the times onto the dry sheet: 07:10 opened, 07:20 warning, 07:30 departures held.
+say Iona|Underneath, I write the fact that no instrument witnessed the instant when the wave hit. The record is complete about what we know. It does not pretend to know everything.
+say Fold|The distinction is the entire reason this building exists.
+say Iona|The courier looks at the sheet, checks the seal, and nods.
+say Courier|The harbor master will have this before the ferries begin their preparations. Thank you.
+say Iona|After the courier leaves, the building seems to straighten a little. The last of the dark sky turns blue at the window.
+typography serif|auto|100
+say Iona|I look at Fold, now sitting in the empty space left by the recovered record.
+say Iona|Do you ever get tired of remembering things?
+say Fold|I do not remember them. I help people put them somewhere they can find again.
+say Iona|Then I suppose we make a good team.
+say Fold|That is a reasonable conclusion.
+typography mono|center|110
+say Archive|RECORD RECOVERED — 3/3 verified. 潮汐記録 完成.
+end
+scene uncertain|archive
+theme rose
+typography serif|auto|105
+rig-show paper|right
+say Fold|The notebook found a mismatch. We have the evidence, but that sequence does not agree with all three observations.
+say Iona|I can see it now. I was so focused on presenting a complete record that I overlooked a mark.
+say Fold|A mistake in a draft costs little. A mistake with a seal costs someone else a great deal.
+say Iona|There is still time. I could review the three timestamps or write an honest note saying the order is unresolved.
+screen Review|A record may be corrected before the courier departs.
+choice Review the timestamps again|notebook
+choice Mark the record uncertain and notify the courier|deferred
+scene deferred|dawn
+theme classic
+say Iona|I write the three observations separately and mark the attempted sequence as uncertain. The courier will ask the harbor master to review them before authorizing departure.
+say Fold|That is not the ending I was expecting. It is an honest one.
+say Iona|Above the sea door, the bells begin to move in the morning wind.
+say Iona|Tomorrow someone else can complete the work, and they will know precisely what I found.
+typography mono|center|110
+say Archive|RECORD DEFERRED — evidence preserved, chronology unresolved.
+end

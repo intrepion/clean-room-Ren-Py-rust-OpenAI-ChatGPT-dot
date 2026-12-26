@@ -41,6 +41,7 @@ for pair in 'aarch64-linux-android arm64-v8a' 'x86_64-linux-android x86_64'; do
     mobile/android/native/storyloom_jni.c "target/$target/release/libstoryloom_mobile.a" \
     -Wl,--gc-sections,-z,max-page-size=16384 -ldl -lm -llog -o "$out/lib/$abi/libstoryloom_jni.so"
   "$CCBIN/llvm-strip" --strip-unneeded "$out/lib/$abi/libstoryloom_jni.so"
+  "$CCBIN/llvm-readelf" -lW "$out/lib/$abi/libstoryloom_jni.so" | python3 -c 'import sys; loads=[int(row.split()[-1],0) for row in sys.stdin if row.strip().startswith("LOAD")]; assert loads and min(loads)>=16384, "ELF LOAD alignment below 16 KiB"; print("Verified ELF LOAD alignment:",loads)'
 done
 kotlinc -jvm-target 1.8 -classpath "$PLATFORM" -include-runtime \
   mobile/android/src/main/java/com/intrepion/storyloom/*.kt -d "$out/classes.jar"
