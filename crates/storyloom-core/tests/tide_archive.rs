@@ -83,9 +83,14 @@ fn spare_seal_and_locale_are_real_story_choices() {
     let initial = engine.save();
     assert!(engine.locales().contains(&"es-MX"));
     engine.set_locale("es-MX").unwrap();
-    assert!(matches!(engine.view(), View::Dialogue{text, ..} if text.starts_with("Al final")));
+    assert!(
+        matches!(engine.view(), View::Dialogue{speaker, text, ..} if speaker == "Narradora" && text.starts_with("Al final"))
+    );
     assert_eq!(engine.save(), initial);
     engine.set_locale("default").unwrap();
+    assert!(
+        matches!(engine.view(), View::Dialogue { speaker, text, .. } if speaker == "Narrator" && text.starts_with("At the end of the breakwater"))
+    );
     reach_decision(&mut engine);
     engine.apply(Action::Choose(1)).unwrap();
     assert_eq!(engine.variable("seals"), Some("1"));

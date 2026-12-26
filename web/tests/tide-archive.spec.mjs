@@ -82,8 +82,10 @@ test('The Tide Archive rich and fallback routes share an exact offline result',a
   await p.getByText('Reading preferences').click();
   await p.locator('#story-language').selectOption('es-MX');
   await expect(p.locator('#line')).toContainText('Al final del rompeolas');
+  await expect(p.locator('#speaker')).toHaveText('Narradora');
   await p.locator('#story-language').selectOption('default');
   await expect(p.locator('#line')).toContainText('At the end of the breakwater');
+  await expect(p.locator('#speaker')).toHaveText('Narrator');
   await p.locator('#download-media').click();await expect(p.locator('#media-status')).toContainText('Verified offline library installed',{timeout:20000});
   await expect(p.locator('#custom-background')).toHaveAttribute('src',/^blob:/);
   expect(downloads).toBe(1);

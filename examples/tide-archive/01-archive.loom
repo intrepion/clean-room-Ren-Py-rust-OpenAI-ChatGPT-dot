@@ -33,22 +33,22 @@ set sleeves|0
 set seals|0
 set protected|0
 set condition|0
-say Iona|At the end of the breakwater, the wind nearly takes my hat. Three bronze bells hang over the archive door. This has to be the place.
-say Iona|All seven fishing villages set their clocks by this place. Tonight, apparently, none of them can agree on the time.
-say Iona|Of course this happens on my first shift alone.
-say Iona|The courier comes at dawn. If I can't give him a sealed copy of yesterday's record, the harbor master won't know whether it's safe to send the ferries out.
-say Iona|I have to jiggle the key twice. Inside, it smells of wet wood and brine. Someone really ought to fix that leak.
+say Narrator|At the end of the breakwater, I have to catch my hat before the wind takes it. The three bells above the door are swinging, but the archive is dark.
+say Narrator|The archive keeps the harbor records for seven fishing villages. Yesterday's storm damaged the last report, and the harbor has been closed ever since.
+say Narrator|The old archivist trained me at the village office. She was supposed to meet me here this morning, but the bridge is still washed out.
+say Narrator|A courier is due at dawn to collect the report. The harbor master needs to know what happened yesterday before he decides whether to reopen the channel.
+say Narrator|The key sticks in the lock. When I finally get the door open, I find a puddle under the window and a stack of papers drying beside the stove.
 show iona|neutral|left
-say Iona|There's a note on the desk from my predecessor: "If you can't find it, leave it blank. Don't guess."
+say Narrator|My predecessor has left a note for me on the desk: "If you can't find it, leave it blank. Don't guess."
 typography mono|center|100
 say Note|TIDE RECORD — Evening shift
 typography serif|auto|110
-say Iona|Underneath: "Ask Fold. And don't give him tea." Who's Fold?
+say Narrator|At the bottom, in smaller handwriting: "Ask Fold. And don't give him tea." I have no idea who Fold is.
 rig-show paper|right
 rig-play paper|wake
 play sound|paper
 say Fold|Oi! Careful with that stack. I'm underneath it.
-say Iona|Something rustles. A paper bird wriggles out from under the letters and stares at me.
+say Narrator|I lift the top envelope. A little paper bird tumbles onto the desk, shakes himself out and gives me an offended look.
 say Iona|Oh! Sorry. Are you Fold?
 play voice|fold-name
 say Fold|Fold.
@@ -59,7 +59,7 @@ say Fold|We took a wave through the sea door. Water got into the record cabinet.
 say Fold|I know where to start, though. The bell log, the gauge recording, the departure ledger. If they're still there, we can piece yesterday together.
 say Iona|What if I get it wrong? I've never done the whole record myself.
 say Fold|Then we leave the order blank. Better that than sending someone's dad out in a storm.
-say Iona|An hour, then. Great. The supply drawer's nearly empty. A wax sleeve and a spare seal. Only room for one in this coat with my notebook.
+say Narrator|The clock says five. I pull open the supply drawer and find a waxed sleeve and a spare seal. With my notebook already in my pocket, I can only carry one of them.
 screen Pack for the watch|There's room for one item: a sleeve to keep a document dry, or a seal to make a second copy.
 choice Take a wax sleeve.|pack_sleeve
 choice Take a spare seal.|pack_seal
@@ -82,7 +82,7 @@ typography classic|auto|100
 show iona|neutral|left
 transform iona|-5|0|110|100
 rig-show paper|right
-say Iona|The bell room is barely wide enough for both of us. A rope disappears into a copper drum, and I can see the sea through a slit in the wall.
+say Narrator|I squeeze past the bell rope into a narrow room. Cold air blows through an opening in the wall. Beyond it, the waves are still breaking against the rocks.
 say Fold|One ring is just an observation. Two means trouble. Three means the harbor's closed. You'll hear them from bed if you're unlucky.
 say Iona|How does anyone hear a bell over that wind?
 say Fold|Trust me, they hear it. Now, the rope seems fine. Oh, the counter's soaked.
@@ -92,12 +92,12 @@ go bell_damp
 scene bell_dry|bellroom
 show iona|neutral|left
 rig-show paper|right
-say Iona|There's a wax strip pinned to the frame. Dry, thankfully. Someone's folded the left end into an arrow.
+say Narrator|Under the counter I spot a waxed strip pinned to the frame. It must have missed the worst of the spray. The left end has been folded into an arrow.
 go bell_read
 scene bell_damp|bellroom
 show iona|neutral|left
 rig-show paper|right
-say Iona|There's a wax strip pinned to the frame. It's damp; I barely dare touch it. The left end is folded into an arrow.
+say Narrator|Under the counter I spot a waxed strip pinned to the frame. It's damp around the edges, so I leave it pinned while I read. The left end has been folded into an arrow.
 go bell_read
 scene bell_read|bellroom
 show iona|neutral|left
@@ -119,7 +119,7 @@ scene use_sleeve|bellroom
 add sleeves|-1
 set protected|1
 play sound|paper
-say Iona|Easy... there. No smudges. That's one thing I haven't ruined tonight.
+say Narrator|I slide the strip into the waxed sleeve and tuck it inside my coat, where it won't get wet.
 go bell_record
 scene bell_record|bellroom
 show iona|neutral|left
@@ -142,7 +142,7 @@ panel top
 show iona|neutral|left
 transform iona|5|-5|90|100
 rig-show paper|right
-say Iona|The stairs take us down to a glass-lined well. The sea is right on the other side. I can see the foam against the glass.
+say Narrator|We take the stairs down to the gauge room. A window looks into the well where the water rises and falls with the harbor. Foam gathers against the glass.
 say Fold|They fixed this gauge last spring. Blue, gold, red. You can probably guess which color we don't want.
 say Iona|Why are there scratches through the red paint?
 say Fold|Salt made one. Old Marta made the other with her knife so she could feel the mark in the dark. Nearly got herself fired for that.
@@ -150,9 +150,9 @@ say Iona|Hang on. There's a recorder behind the dial. Is there anything left on 
 say Fold|Looks like it. There's a note on the frame, too. Here, read that.
 video tide|gaugechart|07:20 — Rising water crosses the red warning line; no departure stamp yet.|once
 say Iona|Seven twenty. Water crossed the red warning line, no departure stamp yet. That's ten minutes after the bell.
-say Iona|You can see the gold mark creeping up as the current rises. The clip cuts off, but at least we can read the time.
-say Fold|The rest is mostly water and a lot of shaking. You can look again if you want.
-say Iona|No, I've got what I need. Does it show when the wave actually hit?
+say Iona|The note gives us the time, but it doesn't say what happened to the boats afterward.
+say Fold|Right. We'll have to look in the ledger for that.
+say Iona|All right. But is there anything that tells us when the wave hit?
 say Fold|Not that I can see. Don't put a time down for that.
 stop-video
 panel bottom
