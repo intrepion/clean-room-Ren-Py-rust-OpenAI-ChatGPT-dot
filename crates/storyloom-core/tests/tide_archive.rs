@@ -99,3 +99,22 @@ fn spare_seal_and_locale_are_real_story_choices() {
     reach_end(&mut engine);
     assert_eq!(engine.variable("complete"), Some("true"));
 }
+
+#[test]
+fn every_tide_dialogue_line_has_a_current_spanish_translation() {
+    let engine = Engine::new(Story::parse(SOURCE).unwrap()).unwrap();
+    // Check source rather than only the most common path: both chance outcomes,
+    // inventory decisions, and the deferred ending must be localized too.
+    let mut count = 0;
+    for line in SOURCE.lines().filter_map(|line| line.strip_prefix("say ")) {
+        let (_, text) = line.split_once('|').unwrap();
+        let spanish = engine.translate("es-MX", text);
+        assert!(
+            text == "Fold." || spanish != text,
+            "missing translation for {text}"
+        );
+        assert!(!spanish.trim().is_empty());
+        count += 1;
+    }
+    assert!(count >= 80);
+}
