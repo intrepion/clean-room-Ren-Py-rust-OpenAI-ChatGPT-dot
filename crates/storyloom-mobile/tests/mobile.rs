@@ -423,3 +423,67 @@ fn video_frames_are_bounded_and_do_not_advance_the_story() {
     s.execute(1, 0, &[]).unwrap();
     assert_eq!(s.execute(20, 0, &[]).unwrap(), first);
 }
+
+#[test]
+fn packaged_game_identity_and_first_launch_are_verified() {
+    use serde_json::json;
+    use sha2::{Digest, Sha256};
+    fn hash(bytes: &[u8]) -> String {
+        Sha256::digest(bytes)
+            .iter()
+            .map(|b| format!("{b:02x}"))
+            .collect()
+    }
+    fn metadata(game: &str, digest: &str) -> Vec<u8> {
+        json!({"format":"storyloom-mobile-game-v1","game":game,"sha256":digest})
+            .to_string()
+            .into_bytes()
+    }
+    let mut s = Session::default();
+    let demo = s.execute(0, 0, &[]).unwrap();
+    assert!(s.execute(22, 0, b"{}").is_err());
+    for invalid in [
+        vec![0; 4097],
+        b"{".to_vec(),
+        b"{}".to_vec(),
+        b"{\"format\":\"storyloom-mobile-game-v1\"}".to_vec(),
+        metadata("../game.json", &"0".repeat(64)),
+        b"{\"format\":\"storyloom-mobile-game-v1\",\"game\":\"game.json\"}".to_vec(),
+        metadata("game.json", "0"),
+        metadata("game.json", &"G".repeat(64)),
+    ] {
+        assert!(s.execute(21, 0, &invalid).is_err());
+    }
+    let game = include_bytes!("../../../examples/standalone-project.json");
+    let meta = metadata("game.json", &hash(game));
+    assert_eq!(s.execute(21, 0, &meta).unwrap(), b"game.json");
+    assert!(s.execute(22, 0, b"tampered").is_err());
+    assert_eq!(s.execute(9, 0, &[]).unwrap(), demo);
+    s.execute(22, 0, game).unwrap();
+    let saved = s.execute(4, 0, &[]).unwrap();
+    assert_ne!(s.execute(9, 0, &[]).unwrap(), demo);
+    assert!(s.execute(22, 0, game).is_err());
+    s.execute(21, 0, &metadata("game.slb", &hash(game)))
+        .unwrap();
+    assert!(s.execute(22, 0, game).is_err());
+    s.execute(15, 0, &[]).unwrap();
+    assert_eq!(s.execute(4, 0, &[]).unwrap(), saved);
+    // Valid small media manifest/fixture: no assets, still a standalone SLB envelope.
+    let manifest=json!({"format":"storyloom-media-v1","project":{"format":"storyloom-project-v2","title":"Bundle","activeFile":"main.loom","files":[{"name":"main.loom","source":"scene start|room\nsay A|Bundled media\nend"}]},"blobs":[],"assets":[]}).to_string();
+    let mut bundle = b"SLB1".to_vec();
+    bundle.extend((manifest.len() as u32).to_be_bytes());
+    bundle.extend(manifest.bytes());
+    let meta = metadata("game.slb", &hash(&bundle));
+    assert_eq!(s.execute(21, 0, &meta).unwrap(), b"game.slb");
+    s.execute(11, 0, &[]).unwrap();
+    s.execute(12, 0, b"wrong").unwrap();
+    assert!(s.execute(13, 0, &[]).is_err());
+    assert_eq!(s.execute(4, 0, &[]).unwrap(), saved);
+    s.execute(15, 0, &[]).unwrap();
+    s.execute(21, 0, &meta).unwrap();
+    s.execute(11, 0, &[]).unwrap();
+    s.execute(12, 0, &bundle).unwrap();
+    s.execute(13, 0, &[]).unwrap();
+    assert_eq!(s.execute(4, 0, &[]).unwrap(), saved);
+    assert_eq!(scene(&mut s, 14, 0, &[])["text"], "Bundled media");
+}

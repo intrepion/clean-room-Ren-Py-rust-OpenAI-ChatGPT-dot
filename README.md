@@ -300,3 +300,25 @@ Arabic, Hebrew and a common Japanese subset. This does not claim
 every CJK character, emoji, vertical typesetting or arbitrary imported
 fonts. All fonts are accounted for in the native package notices.
 See [ADR 0012](docs/adr/0012-typography.md) for sizes, licenses and limits.
+
+### Standalone mobile distribution
+
+Prepare a private game directory once, then build a developer APK/AAB or
+Xcode simulator/device archive using the existing native hosts:
+
+```sh
+python3 scripts/prepare-mobile-game.py --project my-game.slb --out target/my-game-mobile \
+  --title "My Adventure" --id com.example.myadventure --version 1.0.0 --build 1
+# Official x86_64 Linux Android SDK/NDK environment:
+STORYLOOM_MOBILE_GAME="$PWD/target/my-game-mobile" bash scripts/build-android.sh
+# Apple Silicon macOS / Xcode:
+STORYLOOM_MOBILE_GAME="$PWD/target/my-game-mobile" bash scripts/build-ios-game.sh archive
+```
+
+The app opens the exact bundled game and stores its saves locally under
+the app's own identifier. Output includes an original icon, a QA-signed
+APK and **unsigned AAB** on Android, and an **unsigned Xcode device archive**
+on iOS; use `simulator` for a local simulator build. Neither script
+publishes, performs production signing, nor installs a store release.
+See [ADR 0013](docs/adr/0013-mobile-distribution.md) for SDK gates, tool
+pins and limits.

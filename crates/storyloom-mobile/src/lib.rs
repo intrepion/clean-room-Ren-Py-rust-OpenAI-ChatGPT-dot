@@ -1,5 +1,6 @@
 //! Native mobile hosts exchange bounded copy-only messages with the Rust runtime.
-use serde_json::json;
+use serde_json::{Value, json};
+use sha2::{Digest, Sha256};
 use std::cell::RefCell;
 use storyloom_core::{Action, Engine, Story, View};
 use storyloom_project::{
@@ -75,11 +76,57 @@ impl Loaded {
         .into_bytes()
     }
 }
+/// Packaged resources use fixed names and an exact content digest.
+struct PackagedGame {
+    name: String,
+    digest: String,
+}
+impl PackagedGame {
+    fn parse(bytes: &[u8]) -> Result<Self, String> {
+        if bytes.len() > 4096 {
+            return Err("packaged metadata exceeds size limit".into());
+        }
+        let value: Value = serde_json::from_slice(bytes).map_err(|e| e.to_string())?;
+        if value["format"] != "storyloom-mobile-game-v1" {
+            return Err("invalid packaged game format".into());
+        }
+        let name = value["game"].as_str().ok_or("missing packaged filename")?;
+        if !matches!(name, "game.json" | "game.slb") {
+            return Err("invalid packaged filename".into());
+        }
+        let digest = value["sha256"].as_str().ok_or("missing packaged digest")?;
+        if digest.len() != 64
+            || !digest
+                .bytes()
+                .all(|b| b.is_ascii_digit() || matches!(b, b'a'..=b'f'))
+        {
+            return Err("invalid packaged digest".into());
+        }
+        Ok(Self {
+            name: name.into(),
+            digest: digest.into(),
+        })
+    }
+    fn verify(&self, name: &str, bytes: &[u8]) -> Result<(), String> {
+        if self.name != name {
+            return Err("packaged game format mismatch".into());
+        }
+        let actual: String = Sha256::digest(bytes)
+            .iter()
+            .map(|b| format!("{b:02x}"))
+            .collect();
+        if self.digest != actual {
+            return Err("packaged game digest mismatch".into());
+        }
+        Ok(())
+    }
+}
 #[derive(Default)]
 pub struct Session {
     loaded: Option<Loaded>,
     pending_bytes: Option<Vec<u8>>,
     pending: Option<Loaded>,
+    packaged: Option<PackagedGame>,
 }
 impl Session {
     fn loaded(&mut self) -> Result<&mut Loaded, String> {
@@ -170,18 +217,23 @@ impl Session {
             }
             13 => {
                 let raw = self.pending_bytes.take().ok_or("no pending media import")?;
+                if let Some(package) = &self.packaged {
+                    package.verify("game.slb", &raw)?;
+                }
                 let bundle = MediaBundle::parse(&raw)?;
                 let revision = bundle.revision().to_owned();
                 let p = bundle.into_project();
                 let mut next = Loaded::new(p.source, p.assets, None)?;
                 next.revision = Some(revision.clone());
                 self.pending = Some(next);
+                self.packaged = None;
                 return Ok(revision.into_bytes());
             }
             14 => self.loaded = Some(self.pending.take().ok_or("no verified media import")?),
             15 => {
                 self.pending_bytes = None;
                 self.pending = None;
+                self.packaged = None;
                 return Ok(Vec::new());
             }
             16 => {
@@ -225,6 +277,20 @@ impl Session {
                     .frame(asset.bytes(), index.frame_at(arg))
                     .ok_or("video frame unavailable")?
                     .to_vec());
+            }
+            // First-launch standalone package; stage exact verified content before activation.
+            21 => {
+                let game = PackagedGame::parse(input)?;
+                let name = game.name.as_bytes().to_vec();
+                self.packaged = Some(game);
+                return Ok(name);
+            }
+            22 => {
+                let game = self.packaged.as_ref().ok_or("no packaged metadata")?;
+                game.verify("game.json", input)?;
+                let p = Project::parse(utf8()?)?;
+                self.loaded = Some(Loaded::new(p.source, p.assets, None)?);
+                self.packaged = None;
             }
             _ => return Err("unknown operation".into()),
         }

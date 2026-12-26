@@ -99,6 +99,23 @@ import Foundation
         let typeSave=try engine.save();_=try engine.state(3);_=try engine.state(1)
         let typeRepeat=try engine.save();precondition(typeRepeat==typeSave)
         try typeSave.write(to:URL(fileURLWithPath:output.path+".typography"),options:.atomic)
+        let package=URL(fileURLWithPath:CommandLine.arguments[8])
+        let jsonDir=package.appendingPathComponent("json")
+        let gameName=try engine.preparePackaged(Data(contentsOf:jsonDir.appendingPathComponent("game-info.json")))
+        precondition(gameName=="game.json")
+        do{_=try engine.state(22,input:Data("tampered".utf8));fatalError("tampered game accepted")}catch is StoryFailure{}
+        let still=try engine.save();precondition(still==typeSave)
+        let game=try engine.state(22,input:Data(contentsOf:jsonDir.appendingPathComponent(gameName)))
+        precondition(game.text.contains("An original observatory."))
+        try engine.save().write(to:URL(fileURLWithPath:output.path+".packaged"),options:.atomic)
+        let mediaDir=package.appendingPathComponent("media")
+        let mediaName=try engine.preparePackaged(Data(contentsOf:mediaDir.appendingPathComponent("game-info.json")))
+        precondition(mediaName=="game.slb")
+        let packagedHandle=try FileHandle(forReadingFrom:mediaDir.appendingPathComponent(mediaName))
+        defer{try? packagedHandle.close()}
+        _=try engine.prepareMedia(packagedHandle)
+        let packagedGame=try engine.activateMedia();precondition(packagedGame.text=="Ready")
+        try engine.save().write(to:URL(fileURLWithPath:output.path+".packaged-media"),options:.atomic)
         print("Swift host: replay, rollback, rejected choice and checkpoint passed")
     }
 }

@@ -39,6 +39,7 @@ class NativeEngine {
             }
         } catch (e: Exception) { abortMedia(); throw e }
     }
+    fun preparePackaged(input: ByteArray): String = exchange(21, input=input).toString(Charsets.UTF_8)
     fun prepareRestore(input: ByteArray) { exchange(17, input = input) }
     fun activateMedia(): String = state(14)
     fun abortMedia() { exchange(15) }
