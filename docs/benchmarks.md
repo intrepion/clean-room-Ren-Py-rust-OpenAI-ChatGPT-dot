@@ -47,3 +47,18 @@ desktop 6,363,760 → 6,429,296 bytes; unchanged core baseline 10,000 replay
 workflows at 116.80–118.27 ms. The new hash implementation adds eight locked
 packages to the project crate closure, not the pure story core. These are
 local observations, not guaranteed budgets for physical mobile devices.
+
+### Sandboxed scripting (Omarchy ARM64, release)
+`cargo build --locked --release -p storyloom-core --examples`, then run
+`target/release/examples/replay_bench` and `target/release/examples/script_bench`
+three times serially without competing compilers. Ordinary 10,000 replay
+workloads: 122.426 / 120.662 / 121.094 ms, compared with prior
+117.554 / 116.796 / 118.265 ms (approximately 3% median increase).
+Scripted 1,000 parse/choice/rollback/replay/load workloads: 22.959 / 23.047 /
+23.008 ms. CLI 594,840 → 1,577,984 bytes; desktop 6,429,296 → 7,412,352 bytes
+with the full scripting capability. Eleven new lockfile packages; lean core
+still has zero dependencies. Browser preserves a 129,618-byte lean runtime
+(prior 128,180 B); optional scripted WASM is 1,117,233 B and has zero host
+imports, also verified by the build. It is not shell-precached or downloaded
+for ordinary stories. These are local release measurements, not CI timing
+guarantees.

@@ -2,6 +2,7 @@
 import { readFileSync, statSync, openSync, readSync, closeSync } from 'node:fs';
 import { createHash } from 'node:crypto';
 const base = import.meta.env.BASE_URL.replace(/\/?$/, '/');
+const scriptRuntimeHash=createHash("sha256").update(readFileSync("public/generated/runtime-script.wasm")).digest("hex");
 const { gamePath, sampleLink = false } = Astro.props;
 const mediaGame=!!gamePath&&gamePath.endsWith('.slb');
 if (gamePath && (statSync(gamePath).size > (mediaGame?256:4)*1024*1024 || !statSync(gamePath).isFile())) throw new Error('Invalid game project file');
@@ -31,7 +32,7 @@ const gameJson = game ? JSON.stringify(game).replace(/</g, '\\u003c') : '';
 <title>{game ? game.title : "Storyloom — The Glass Lantern"}</title>
 <meta name="description" content="An original offline-first visual novel engine written in Rust." />
 </head>
-<body data-base={base} data-game={gameId} data-media-revision={mediaGame?gameId:""}>
+<body data-base={base} data-game={gameId} data-media-revision={mediaGame?gameId:""} data-script-runtime-hash={scriptRuntimeHash}>
 {game && <script is:inline type="application/json" id="game-project" set:html={gameJson}></script>}
 <header><a class="brand" href={base}><span class="mark" aria-hidden="true">✦</span> {game ? game.title : "Storyloom"}</a><span class="tag">{game ? "A Storyloom game" : "Independent visual novel engine"}</span><span id="offline" class="status">Loading runtime…</span></header>
 <main>
@@ -104,7 +105,7 @@ const gameJson = game ? JSON.stringify(game).replace(/</g, '\\u003c') : '';
   <aside><div class="eyebrow">{game ? "PLAYER / SETTINGS" : "AUTHOR WORKBENCH / 01"}</div><h1>{game ? game.title : "The story is yours."}</h1><p>{game ? "Play online or offline after the first load." : "Follow the lantern, explore different endings, or write a scene of your own. Everything runs locally in your browser."}</p>
     {!game && <section class="sample-card" aria-label="More samples"><div class="eyebrow">FULL-LENGTH SAMPLE / 02</div><h2>The Winter Signal</h2><p>A 20–30 minute winter railway mystery. Three endings, original illustrations, audio, inventory and a two-part signal puzzle.</p><a class="sample-play" href={base+"samples/winter-signal/"}>Play The Winter Signal →</a><a class="sample-download" href={base+"generated/winter-signal.json"} download="winter-signal.json">Download editable project</a></section>}
     {sampleLink && <p><a href={base}>← Back to Storyloom workbench</a> · <a href={base+"generated/winter-signal.json"} download="winter-signal.json">Download editable project</a></p>}
-    <details hidden={!!game}><summary>Edit story script</summary><p class="hint">The draft and the playing story are independent. Resume a saved playthrough without replacing your draft.</p><label for="draft-title">Project title</label><input id="draft-title" type="text" maxlength="120" value="The Glass Lantern" disabled /><label for="file-select">Source file (execution order)</label><select id="file-select" disabled></select><div class="editor-actions"><button id="add-file" disabled>Add file</button><button id="move-earlier" disabled>Move earlier</button><button id="move-later" disabled>Move later</button><button id="remove-file" disabled>Remove file</button></div><label for="file-name">File name</label><div class="editor-actions"><input id="file-name" type="text" maxlength="64" disabled /><button id="rename-file" disabled>Rename</button></div><label for="script">Storyloom source</label><textarea id="script" spellcheck="false" rows="15" disabled></textarea><div class="editor-actions"><button id="run" class="primary" disabled>Run current draft</button><button id="validate-draft" disabled>Validate draft</button><button id="sample" disabled>Restore sample</button><button id="restore-previous-draft" disabled>Restore previous draft</button></div><div class="editor-actions"><button id="export-project" disabled>Export project</button><label class="file-control" for="import-project">Import project<input type="file" id="import-project" accept=".json,application/json" disabled /></label></div><details id="assets-panel"><summary>Image assets</summary><p class="hint">Import PNG backgrounds and sprites, or local PCM WAV music, sounds and voice. They stay in your draft until you run it.</p><label for="asset-kind">Asset type</label><select id="asset-kind" disabled><option value="background">Background</option><option value="sprite">Sprite</option><option value="audio">Audio (PCM WAV)</option></select><label for="asset-id">Background, character or audio ID</label><input id="asset-id" maxlength="64" type="text" placeholder="harbor" disabled /><label for="asset-pose">Sprite pose (leave blank for backgrounds and audio)</label><input id="asset-pose" maxlength="64" type="text" placeholder="neutral" disabled /><label class="file-control" for="asset-file">Import or replace media<input type="file" id="asset-file" accept="image/png,.png" disabled /></label><ul id="asset-list"></ul></details><p id="draft-status" role="status" class="notice">Draft loading…</p><p class="hint">Commands: scene, say, choice, set, when, add, when-num, roll, go, show, hide, transform, transition, play, stop, theme, panel, screen, translate, end. Fields are separated by pipes.</p></details>
+    <details hidden={!!game}><summary>Edit story script</summary><button id="prepare-scripts" disabled>Install script engine for offline use</button><p id="script-status" class="hint">Lightweight runtime ready for ordinary stories.</p><p class="hint">The draft and the playing story are independent. Resume a saved playthrough without replacing your draft.</p><label for="draft-title">Project title</label><input id="draft-title" type="text" maxlength="120" value="The Glass Lantern" disabled /><label for="file-select">Source file (execution order)</label><select id="file-select" disabled></select><div class="editor-actions"><button id="add-file" disabled>Add file</button><button id="move-earlier" disabled>Move earlier</button><button id="move-later" disabled>Move later</button><button id="remove-file" disabled>Remove file</button></div><label for="file-name">File name</label><div class="editor-actions"><input id="file-name" type="text" maxlength="64" disabled /><button id="rename-file" disabled>Rename</button></div><label for="script">Storyloom source</label><textarea id="script" spellcheck="false" rows="15" disabled></textarea><div class="editor-actions"><button id="run" class="primary" disabled>Run current draft</button><button id="validate-draft" disabled>Validate draft</button><button id="sample" disabled>Restore sample</button><button id="restore-previous-draft" disabled>Restore previous draft</button></div><div class="editor-actions"><button id="export-project" disabled>Export project</button><label class="file-control" for="import-project">Import project<input type="file" id="import-project" accept=".json,application/json" disabled /></label></div><details id="assets-panel"><summary>Image assets</summary><p class="hint">Import PNG backgrounds and sprites, or local PCM WAV music, sounds and voice. They stay in your draft until you run it.</p><label for="asset-kind">Asset type</label><select id="asset-kind" disabled><option value="background">Background</option><option value="sprite">Sprite</option><option value="audio">Audio (PCM WAV)</option></select><label for="asset-id">Background, character or audio ID</label><input id="asset-id" maxlength="64" type="text" placeholder="harbor" disabled /><label for="asset-pose">Sprite pose (leave blank for backgrounds and audio)</label><input id="asset-pose" maxlength="64" type="text" placeholder="neutral" disabled /><label class="file-control" for="asset-file">Import or replace media<input type="file" id="asset-file" accept="image/png,.png" disabled /></label><ul id="asset-list"></ul></details><p id="draft-status" role="status" class="notice">Draft loading…</p><p class="hint">Commands: scene, say, choice, set, when, add, when-num, roll, go, show, hide, transform, transition, play, stop, theme, panel, screen, translate, end. Fields are separated by pipes.</p></details>
     {mediaGame && <section class="sample-card" aria-label="Offline media library"><h2>Media library</h2><p>Install the original movie, images and audio for this story. The small player is available independently.</p><button id="download-media" disabled>Install media library for offline play</button><p id="media-status" role="status">Media not installed.</p></section>}
     {!game && <details id="media-library"><summary>Large media libraries</summary><p class="hint">Open a verified .slb library locally. This does not replace your editable draft. The binary library stays on this device and is not uploaded.</p><label class="file-control" for="import-media">Install and play media bundle<input id="import-media" type="file" accept=".slb,application/octet-stream" disabled /></label><div class="editor-actions"><button id="open-media" disabled>Open installed library</button><button id="export-media" disabled>Export current library</button><button id="edit-media" disabled>Copy library to editor</button></div>
     <details><summary>Build a library from draft</summary><p class="hint">Large media selections are kept in memory until you install the library. Source comes from the current editable draft.</p><label for="library-kind">Media type</label><select id="library-kind"><option value="background">Background PNG</option><option value="sprite">Sprite PNG</option><option value="audio">PCM WAV</option></select><label for="library-id">Asset ID</label><input id="library-id" maxlength="64" /><label for="library-pose">Sprite pose</label><input id="library-pose" maxlength="64" /><label class="file-control" for="library-file">Add large asset<input id="library-file" type="file" accept=".png,.wav" disabled /></label><ul id="library-assets"></ul><button id="build-media" disabled>Build, install and play library</button></details><p id="media-status" role="status" class="notice">No library opened.</p></details>}
@@ -133,7 +134,7 @@ const gameJson = game ? JSON.stringify(game).replace(/</g, '\\u003c') : '';
 <script>
 import { StoryAudio, type Channel } from "../lib/audio";
 import { ASSET_LIMIT, AUDIO_LIMIT, assetKey, encodeBytes, readAssets, decodePng, decodeWave, releaseMedia, setImage, verifyAssets, type Asset, type PlayableAsset } from "../lib/assets";
-import { createMediaBundle,fetchMedia,parseMediaBundle,installMedia,openInstalledMedia,readMediaCheckpoint,type LibraryDraftAsset,type MediaBundle } from "../lib/media";
+import { createMediaBundle,fetchMedia,parseMediaBundle,installMedia,openInstalledMedia,readMediaCheckpoint,sha256,type LibraryDraftAsset,type MediaBundle } from "../lib/media";
 const $ = (id: string) => document.getElementById(id)!;
 const base = document.body.dataset.base!;
 const gameId=document.body.dataset.game||"";
@@ -179,12 +180,39 @@ const next = buttons[0], back = buttons[1];
 const decoder = new TextDecoder(), encoder = new TextEncoder();
 type Runtime = { memory: WebAssembly.Memory; input_buffer: (len:number)=>number; execute:(op:number,arg:number)=>number; output_ptr:()=>number; output_len:()=>number };
 let runtime: Runtime, sample = '', active = '';
+let scriptRuntime=false,scriptStored=false,scriptLoading:Promise<void>|null=null;
 function call(op:number, arg=0, input?:string) {
   if(input !== undefined){const bytes=encoder.encode(input);if(bytes.length>INPUT_LIMIT)throw new Error('Runtime input exceeds size limit.');const address=runtime.input_buffer(bytes.length);if(!address && bytes.length)throw new Error('Input allocation failed.');new Uint8Array(runtime.memory.buffer,address,bytes.length).set(bytes);}
   const result=runtime.execute(op,arg);
   const output=decoder.decode(new Uint8Array(runtime.memory.buffer,runtime.output_ptr(),runtime.output_len()));
   if(result)throw new Error(output);
   return output;
+}
+function requiresScripts(source:string){return /^[^\S\r\n]*(?:script(?: |$)|script-begin[^\S\r\n]*$)/m.test(source);}
+async function ensureScriptRuntime(source:string,force=false){
+ if(scriptRuntime||(!force&&!requiresScripts(source)))return;
+ if(scriptLoading)return scriptLoading;
+ const task=async()=>{
+  const hash=document.body.dataset.scriptRuntimeHash!;
+  const url=new URL(base+'generated/runtime-script.wasm',location.origin).href;
+  let cache:Cache|undefined,response:Response|undefined,stored=false;
+  try{cache=await caches.open('storyloom-script-'+base+'-'+hash);response=await cache.match(url);stored=!!response;}catch{}
+  if(!response){response=await fetch(url);if(!response.ok)throw Error('Script engine unavailable. Connect once to install it for offline use.');}
+  const bytes=await response.arrayBuffer();
+  if(bytes.byteLength>16*1024*1024||await sha256(bytes)!==hash)throw Error('Script engine integrity check failed.');
+  try{if(cache&&!stored){await cache.put(url,new Response(bytes,{headers:{'Content-Type':'application/wasm'}}));stored=true;}}catch{}
+  const next=(await WebAssembly.instantiate(bytes,{})).instance.exports as unknown as Runtime;
+  const previous=runtime,save=active?call(4):'',locale=active?call(16).split('\n')[0]:'';
+  runtime=next;
+  try{if(active){call(9,0,active+'\0'+save);if(locale)call(17,0,locale);}}
+  catch(e){runtime=previous;throw e;}
+  scriptRuntime=true;scriptStored=stored;
+  if(!stored)status.textContent='Script runtime ready; not cached offline.';
+  $('script-status').textContent=stored?'Script engine installed for offline use.':'Script engine loaded; offline storage unavailable.';
+  ($('prepare-scripts') as HTMLButtonElement).disabled=true;
+ };
+ scriptLoading=task();
+ try{await scriptLoading;}finally{scriptLoading=null;}
 }
 function render(output:string,forward=false) {
  const focused=document.activeElement,oldChoices=$('choices');
@@ -305,8 +333,9 @@ function replacePlaying(source:string,assets:PlayableAsset[],bundle:MediaBundle|
 }
 function activate(source:string,assets:Asset[]=[]){const view=call(0,0,source);replacePlaying(source,assets.map(a=>({...a})),null,view,true);}
 function mediaProject(bundle:MediaBundle){return readProject(bundle.project);}
-function activateMedia(bundle:MediaBundle,save?:string){
+async function activateMedia(bundle:MediaBundle,save?:string){
  const data=mediaProject(bundle),source=combinedSource(data.files);
+ await ensureScriptRuntime(source);
  const view=save===undefined?call(0,0,source):call(9,0,source+'\0'+save);
  replacePlaying(source,bundle.assets,bundle,view,save===undefined);
 }
@@ -412,12 +441,12 @@ async function init(){
  const instance=await WebAssembly.instantiate(await wasm.arrayBuffer(),{});
  runtime=instance.instance.exports as unknown as Runtime;if(story)sample=await story.text();
  try{const speed=localStorage.getItem(speedKey);if(speed==='instant'||speed==='readable'||speed==='slow')speedSelect.value=speed;}catch{}
- speedSelect.disabled=false;audioToggle.disabled=false;
+ speedSelect.disabled=false;audioToggle.disabled=false;($('prepare-scripts') as HTMLButtonElement).disabled=false;
  if(standalone){
   const data=readProject(JSON.parse($('game-project').textContent||''));
-  await verifyAssets(data.assets);activate(combinedSource(data.files),data.assets);
+  await verifyAssets(data.assets);await ensureScriptRuntime(combinedSource(data.files));activate(combinedSource(data.files),data.assets);
   if(mediaRevision){
-   try{activateMedia(await openInstalledMedia(base,mediaRevision));$('media-status').textContent='Verified offline library installed.';}catch{$('media-status').textContent='Media not installed.';}
+   try{await activateMedia(await openInstalledMedia(base,mediaRevision));$('media-status').textContent='Verified offline library installed.';}catch{$('media-status').textContent='Media not installed.';}
    ($('download-media') as HTMLButtonElement).disabled=false;
   }
   for(const id of ['save','load','restart','export-checkpoint'])($(id) as HTMLButtonElement).disabled=false;
@@ -429,8 +458,9 @@ async function init(){
  buttons.slice(2).forEach(b=>b.disabled=false);[ $('import-media'), $('open-media'), $('library-file'), $('build-media') ].forEach(el=>(el as HTMLInputElement|HTMLButtonElement).disabled=false);[script,draftTitle,projectFile,checkpointFile,fileSelect,fileName,assetKind,assetId,assetPose,assetFile].forEach(x=>x.disabled=false);displayFiles();
  }
  status.textContent='Local runtime ready';
- if('serviceWorker' in navigator){try{await navigator.serviceWorker.register(base+'sw.js',{scope:base});await navigator.serviceWorker.ready;status.textContent='Offline ready';}catch{status.textContent='Local runtime ready';}}
+ if('serviceWorker' in navigator){try{await navigator.serviceWorker.register(base+'sw.js',{scope:base});await navigator.serviceWorker.ready;status.textContent=scriptRuntime&&!scriptStored?'Script runtime ready; not cached offline.':'Offline ready';}catch{status.textContent='Local runtime ready';}}
 }
+$('prepare-scripts').addEventListener('click',async()=>{try{await ensureScriptRuntime('',true);}catch(e){$('script-status').textContent=String(e);}});
 speedSelect.addEventListener('change',()=>{finishTyping();try{localStorage.setItem(speedKey,speedSelect.value);}catch{notice.textContent='Reading preference could not be saved.';}});
 historyPanel.addEventListener('toggle',()=>{if(runtime&&historyPanel.open)perform(updateHistory);});
 next.addEventListener('click',()=>act(1));back.addEventListener('click',()=>act(3));$('restart').addEventListener('click',()=>act(6));
@@ -441,9 +471,9 @@ $('load').addEventListener('click',async()=>{try{
   const cp=readMediaCheckpoint(value);
   if(standalone&&mediaRevision!==cp.revision)throw Error('Checkpoint does not match exported game revision or assets.');
   if(standalone&&!activeMedia){render(call(5,0,cp.save));}
-  else{const bundle=await openInstalledMedia(base,cp.revision);activateMedia(bundle,cp.save);}
+  else{const bundle=await openInstalledMedia(base,cp.revision);await activateMedia(bundle,cp.save);}
  }else{
-  const data=readCheckpoint(value);await verifyAssets(data.assets);
+  const data=readCheckpoint(value);await verifyAssets(data.assets);await ensureScriptRuntime(data.source);
   if(standalone&&(data.source!==active||JSON.stringify(data.assets)!==JSON.stringify(activeAssets)))throw new Error('Checkpoint does not match exported game revision or assets.');
   resume(data);
  }
@@ -455,8 +485,8 @@ $('add-file').addEventListener('click',()=>draftAction(()=>{if(draftFiles.length
 $('rename-file').addEventListener('click',()=>draftAction(()=>{const name=fileName.value.trim();if(!validFileName(name)||draftFiles.some(f=>f.name!==activeFile&&f.name.toLowerCase()===name.toLowerCase()))throw new Error('Invalid or duplicate .loom file name.');currentFile().name=name;activeFile=name;displayFiles();draftPersist();}));
 $('move-earlier').addEventListener('click',()=>moveFile(-1));$('move-later').addEventListener('click',()=>moveFile(1));
 $('remove-file').addEventListener('click',()=>{if(draftFiles.length<=1||!confirm('Remove '+activeFile+' from the draft?'))return;draftFiles=draftFiles.filter(f=>f.name!==activeFile);activeFile=draftFiles[0].name;displayFiles();draftPersist();});
-$('validate-draft').addEventListener('click',()=>draftAction(()=>{call(8,0,combinedSource(readProject(project()).files));draftStatus.textContent='Draft is valid.';}));
-$('run').addEventListener('click',()=>perform(()=>{if(standalone)return;try{const data=readProject(project());activate(combinedSource(data.files),data.assets);}catch(e){throw new Error(diagnostic(e,draftFiles));}draftPersist('Draft saved. Playing current draft.');notice.textContent='Story validated.';}));
+$('validate-draft').addEventListener('click',async()=>{if(standalone)return;try{const source=combinedSource(readProject(project()).files);await ensureScriptRuntime(source);call(8,0,source);draftStatus.textContent='Draft is valid.';}catch(e){draftStatus.textContent=diagnostic(e,draftFiles);}});
+$('run').addEventListener('click',async()=>{if(standalone)return;try{const data=readProject(project()),source=combinedSource(data.files);await ensureScriptRuntime(source);activate(source,data.assets);draftPersist('Draft saved. Playing current draft.');notice.textContent='Story validated.';}catch(e){notice.textContent=diagnostic(e,draftFiles);}});
 $('sample').addEventListener('click',()=>perform(()=>{if(standalone)return;replaceDraft(sampleProject(),'Sample draft restored.');activate(sample);notice.textContent='Sample restored.';}));
 $('restore-previous-draft').addEventListener('click',()=>draftAction(restorePreviousDraft));
 $('export-project').addEventListener('click',()=>draftAction(()=>{download('storyloom-project.json',readProject(project()));draftStatus.textContent='Project exported.';}));
@@ -481,7 +511,7 @@ $('download-media')?.addEventListener('click',async()=>{
   $('media-status').textContent='Verifying media download…';const bundle=await fetchMedia(base+'generated/game.slb');
   if(bundle.revision!==mediaRevision)throw Error('Media revision mismatch.');
   const source=combinedSource(mediaProject(bundle).files);if(source!==active)throw Error('Media source mismatch.');
-  await installMedia(base,bundle);activateMedia(bundle,call(4));$('media-status').textContent='Verified offline library installed.';
+  await installMedia(base,bundle);await activateMedia(bundle,call(4));$('media-status').textContent='Verified offline library installed.';
  }catch(e){$('media-status').textContent='Media not installed: '+String(e);}
  finally{button.disabled=false;}
 });
@@ -490,13 +520,13 @@ mediaInput?.addEventListener('change',async()=>{
  const file=mediaInput.files?.[0];mediaInput.value='';if(!file)return;
  const status=$('media-status');mediaInput.disabled=true;($('open-media') as HTMLButtonElement).disabled=true;status.textContent='Verifying library…';
  try{
-  const bundle=await parseMediaBundle(file);call(8,0,combinedSource(mediaProject(bundle).files));
-  await installMedia(base,bundle);activateMedia(bundle);
+  const bundle=await parseMediaBundle(file),source=combinedSource(mediaProject(bundle).files);await ensureScriptRuntime(source);call(8,0,source);
+  await installMedia(base,bundle);await activateMedia(bundle);
   status.textContent='Verified offline library installed · '+bundle.assets.length+' assets · '+bundle.revision.slice(0,12);
  }catch(e){status.textContent='Library not opened: '+String(e);}
  finally{mediaInput.disabled=false;($('open-media') as HTMLButtonElement).disabled=false;}
 });
-$('open-media')?.addEventListener('click',async()=>{try{activateMedia(await openInstalledMedia(base));}catch(e){$('media-status').textContent=String(e);}});
+$('open-media')?.addEventListener('click',async()=>{try{await activateMedia(await openInstalledMedia(base));}catch(e){$('media-status').textContent=String(e);}});
 $('export-media')?.addEventListener('click',()=>{if(!activeMedia)return;const url=URL.createObjectURL(activeMedia.file),a=document.createElement('a');a.href=url;a.download='storyloom-library.slb';document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1000);});
 function showLibraryDraft(){
  const list=$('library-assets');list.replaceChildren(...libraryDraft.map(a=>{
@@ -517,12 +547,12 @@ libraryFile?.addEventListener('change',()=>{
 $('build-media')?.addEventListener('click',async()=>{
  const button=$('build-media') as HTMLButtonElement;button.disabled=true;
  try{
-  const draft=readProject(project());call(8,0,combinedSource(draft.files));
+  const draft=readProject(project()),source=combinedSource(draft.files);await ensureScriptRuntime(source);call(8,0,source);
   const entries=new Map<string,LibraryDraftAsset>();
   for(const a of draft.assets)entries.set(assetKey(a),{...a,blob:new Blob([new Uint8Array(a.kind==='audio'?decodeWave(a.data):decodePng(a.data))])});
   for(const a of libraryDraft)entries.set(a.kind+'|'+a.id+'|'+a.pose,a);
   const bundle=await createMediaBundle({format:'storyloom-project-v2',title:draft.title,files:draft.files,activeFile:draft.activeFile},[...entries.values()]);
-  await installMedia(base,bundle);activateMedia(bundle);$('media-status').textContent='Verified offline library installed · '+bundle.assets.length+' assets · '+bundle.revision.slice(0,12);
+  await installMedia(base,bundle);await activateMedia(bundle);$('media-status').textContent='Verified offline library installed · '+bundle.assets.length+' assets · '+bundle.revision.slice(0,12);
  }catch(e){$('media-status').textContent='Library not built: '+String(e);}
  finally{button.disabled=false;}
 });

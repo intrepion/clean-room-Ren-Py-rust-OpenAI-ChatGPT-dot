@@ -1,4 +1,6 @@
-//! Deterministic, dependency-free story interpreter.
+//! Deterministic story interpreter; optional bounded author scripting.
+#[cfg(feature = "scripting")]
+mod scripting;
 use std::collections::BTreeMap;
 use std::fmt;
 
@@ -250,6 +252,8 @@ enum Command {
     Add(String, i64),
     WhenNum(String, Comparison, i64, String),
     Roll(String, u32),
+    #[cfg(feature = "scripting")]
+    Script(scripting::Script),
     Play(AudioChannel, String),
     Stop(AudioChannel),
     Show(Slot, Sprite),
@@ -329,8 +333,30 @@ impl Story {
         let mut scenes = BTreeMap::<String, Scene>::new();
         let mut current = None::<String>;
         let mut translations = BTreeMap::<String, BTreeMap<String, String>>::new();
-        for (index, line) in source.lines().enumerate() {
-            let line = line.trim();
+        let mut lines = source.lines().enumerate();
+        while let Some((index, line)) = lines.next() {
+            let mut block = String::new();
+            let line = if line.trim() == "script-begin" {
+                block.push_str("script ");
+                let mut closed = false;
+                for (_, body) in lines.by_ref() {
+                    if body.trim() == "script-end" {
+                        closed = true;
+                        break;
+                    }
+                    block.push_str(body);
+                    block.push('\n');
+                }
+                if !closed {
+                    return Err(error(format!(
+                        "line {}: unterminated script block",
+                        index + 1
+                    )));
+                }
+                block.trim()
+            } else {
+                line.trim()
+            };
             if line.is_empty() || line.starts_with('#') {
                 continue;
             }
@@ -436,6 +462,8 @@ impl Story {
                         }
                         Command::Roll(key.into(), sides)
                     }
+                    #[cfg(feature = "scripting")]
+                    "script" => Command::Script(scripting::Script::compile(rest)?),
                     "play" => {
                         let [channel, asset] = fields(rest)?;
                         if !identifier(asset) {
@@ -577,6 +605,8 @@ struct State {
     pc: usize,
     variables: BTreeMap<String, String>,
     random: u64,
+    #[cfg(feature = "scripting")]
+    script_calls: usize,
     audio: AudioState,
     sprites: BTreeMap<Slot, Sprite>,
     transition: Transition,
@@ -584,6 +614,14 @@ struct State {
     theme: Theme,
     panel: PanelPlacement,
     screen: Option<(String, String)>,
+}
+// SplitMix64: shared deterministic random stream, never security or real gambling.
+fn roll_seed(state: &mut u64, sides: u32) -> u64 {
+    *state = state.wrapping_add(0x9e3779b97f4a7c15);
+    let mut value = *state;
+    value = (value ^ (value >> 30)).wrapping_mul(0xbf58476d1ce4e5b9);
+    value = (value ^ (value >> 27)).wrapping_mul(0x94d049bb133111eb);
+    ((value ^ (value >> 31)) % u64::from(sides)) + 1
 }
 impl State {
     fn number(&self, key: &str) -> Result<i64, Error> {
@@ -593,13 +631,8 @@ impl State {
                 .ok_or_else(|| error("numeric variable not initialized"))?,
         )
     }
-    // SplitMix64: reproducible across hosts, never for security or real gambling.
     fn roll(&mut self, sides: u32) -> u64 {
-        self.random = self.random.wrapping_add(0x9e3779b97f4a7c15);
-        let mut value = self.random;
-        value = (value ^ (value >> 30)).wrapping_mul(0xbf58476d1ce4e5b9);
-        value = (value ^ (value >> 27)).wrapping_mul(0x94d049bb133111eb);
-        ((value ^ (value >> 31)) % u64::from(sides)) + 1
+        roll_seed(&mut self.random, sides)
     }
     fn jump(&mut self, story: &Story, target: &str) {
         if story.scenes[&self.scene].bg != story.scenes[target].bg {
@@ -612,6 +645,8 @@ impl State {
         &story.scenes[&self.scene].commands[self.pc]
     }
     fn settle(&mut self, story: &Story) -> Result<(), Error> {
+        #[cfg(feature = "scripting")]
+        let start_calls = self.script_calls;
         for _ in 0..MAX_AUTO {
             match self.command(story) {
                 Command::Say(..) | Command::Choices(_) | Command::End => return Ok(()),
@@ -676,6 +711,19 @@ impl State {
                     self.variables.insert(key.clone(), value.to_string());
                     self.pc += 1;
                 }
+                #[cfg(feature = "scripting")]
+                Command::Script(script) => {
+                    if self.script_calls >= scripting::CALL_LIMIT
+                        || self.script_calls - start_calls >= scripting::SETTLE_LIMIT
+                    {
+                        return Err(error("script execution budget exceeded"));
+                    }
+                    let (vars, random) = script.run(&self.variables, self.random)?;
+                    self.variables = vars;
+                    self.random = random;
+                    self.script_calls += 1;
+                    self.pc += 1;
+                }
                 Command::Play(channel, asset) => {
                     *channel.slot(&mut self.audio) = Some(asset.clone());
                     self.pc += 1;
@@ -711,6 +759,8 @@ impl Engine {
             pc: 0,
             variables: BTreeMap::new(),
             random: story.fingerprint,
+            #[cfg(feature = "scripting")]
+            script_calls: 0,
             audio: AudioState::default(),
             sprites: BTreeMap::new(),
             transition: Transition::Cut,

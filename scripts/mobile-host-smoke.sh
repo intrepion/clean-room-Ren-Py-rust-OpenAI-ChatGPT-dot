@@ -12,17 +12,18 @@ case "$(uname -s)" in
    kotlinc mobile/android/src/main/java/com/intrepion/storyloom/NativeEngine.kt mobile/android/HostTest.kt \
      -include-runtime -d target/mobile-host/kotlin-test.jar
    java --enable-native-access=ALL-UNNAMED -Djava.library.path=target/mobile-host \
-     -jar target/mobile-host/kotlin-test.jar target/mobile-host/kotlin-checkpoint.json target/mobile-host/library.slb
+     -jar target/mobile-host/kotlin-test.jar target/mobile-host/kotlin-checkpoint.json target/mobile-host/library.slb examples/scripted-logic.loom
    swiftc -I crates/storyloom-mobile/include -L target/release -lstoryloom_mobile \
      mobile/ios/StoryEngine.swift mobile/ios/HostTest.swift -o target/mobile-host/swift-test
-   LD_LIBRARY_PATH=target/release target/mobile-host/swift-test target/mobile-host/swift-checkpoint.json target/mobile-host/library.slb
+   LD_LIBRARY_PATH=target/release target/mobile-host/swift-test target/mobile-host/swift-checkpoint.json target/mobile-host/library.slb examples/scripted-logic.loom
    cmp target/mobile-host/{swift,kotlin}-checkpoint.json
    cmp target/mobile-host/{swift,kotlin}-checkpoint.json.media
+   cmp target/mobile-host/{swift,kotlin}-checkpoint.json.script
    ;;
  Darwin)
    swiftc -I crates/storyloom-mobile/include -L target/release -lstoryloom_mobile \
      mobile/ios/StoryEngine.swift mobile/ios/HostTest.swift -o target/mobile-host/swift-test
-   DYLD_LIBRARY_PATH=target/release target/mobile-host/swift-test target/mobile-host/swift-checkpoint.json target/mobile-host/library.slb
+   DYLD_LIBRARY_PATH=target/release target/mobile-host/swift-test target/mobile-host/swift-checkpoint.json target/mobile-host/library.slb examples/scripted-logic.loom
    ;;
  *) echo 'Unsupported host' >&2; exit 1;;
 esac

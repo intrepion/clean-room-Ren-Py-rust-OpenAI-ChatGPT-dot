@@ -1,0 +1,37 @@
+import {test,expect} from '@playwright/test';
+import {readFileSync} from 'node:fs';
+test('script engine loads only on demand, replays deterministic puzzle offline',async({page,context})=>{
+ const requests=[];page.on('request',r=>requests.push(r.url()));
+ const source=readFileSync('../examples/scripted-logic.loom','utf8');
+ await page.goto('./');await expect(page.locator('#next')).toBeEnabled();
+ await expect(page.locator('#offline')).toHaveText('Offline ready');
+ expect(requests.filter(x=>x.endsWith('runtime-script.wasm'))).toEqual([]);
+ await page.getByText('Edit story script').click();await page.locator('#script').fill(source);
+ await page.locator('#validate-draft').click();await expect(page.locator('#draft-status')).toHaveText('Draft is valid.');
+ await expect(page.locator('#script-status')).toContainText('installed for offline use');
+ await expect(page.locator('#line')).toContainText('lighthouse has been dark');
+ expect(requests.filter(x=>x.endsWith('runtime-script.wasm'))).toHaveLength(1);
+ await page.locator('#run').click();await expect(page.locator('#line')).toHaveText('Choose an action.');
+ await page.locator('#next').click();await page.getByRole('button',{name:'Inspect evidence'}).click();
+ await expect(page.locator('#line')).toHaveText('Record recovered.');
+ await page.getByText('Inspect playing story').click();
+ await expect(page.locator('#inspect-variables')).toContainText('credits = 10');
+ await expect(page.locator('#inspect-variables')).toContainText('record = Tide');
+ await expect(page.locator('#inspect-variables')).toContainText('discovered = true');
+ const before=await page.locator('#inspect-variables').innerText();
+ await page.locator('#save').click();
+ const save=await page.evaluate(()=>localStorage.getItem('storyloom-v1-save'));
+ await page.locator('#back').click();await page.getByRole('button',{name:'Inspect evidence'}).click();
+ expect(await page.locator('#inspect-variables').innerText()).toBe(before);
+ // Failed script execution must leave both view and variables unchanged.
+ await page.locator('#script').fill('scene start|room\nscript vars.x=1; while true {}\nsay A|Unreachable\nend');
+ await page.locator('#run').click();await expect(page.locator('#notice')).toContainText('script error');
+ await expect(page.locator('#line')).toHaveText('Record recovered.');
+ expect(await page.locator('#inspect-variables').innerText()).toBe(before);
+ await page.evaluate(async()=>{await navigator.serviceWorker.ready;if(!navigator.serviceWorker.controller)await new Promise(resolve=>navigator.serviceWorker.addEventListener('controllerchange',resolve,{once:true}));});
+ await context.setOffline(true);await page.reload();await expect(page.locator('#next')).toBeEnabled();
+ await page.locator('#load').click();await expect(page.locator('#line')).toHaveText('Record recovered.');
+ await page.getByText('Inspect playing story').click();
+ expect(await page.locator('#inspect-variables').innerText()).toBe(before);
+ expect(await page.evaluate(()=>localStorage.getItem('storyloom-v1-save'))).toBe(save);
+});
