@@ -28,8 +28,7 @@ target/mobile-tools only on request. The default engine build does not
 download those tools. Official AAPT2 protobuf link produces a base-module
 archive containing only manifest/resources, DEX, native ARM64/x86-64
 libraries and verified game assets. Bundletool validates the unsigned AAB
-and builds a private universal development APK to verify exact content and
-16 KiB native library ZIP alignment. NDK linking retains 16 KiB ELF segment
+and builds private universal and arm64-targeted development APKs to verify exact content, ABI-specific delivery and 16 KiB native library ZIP alignment. NDK linking retains 16 KiB ELF segment
 alignment and the bundle configuration explicitly requests PAGE_ALIGNMENT_16K.
 This build target uses Google's x86_64 Linux tools; actual Android SDK
 compilation/package verification is a hosted CI gate.
