@@ -6,6 +6,7 @@ async function offlineReady(page){
  await expect.poll(()=>page.evaluate(()=>Boolean(navigator.serviceWorker.controller)),{timeout:30000}).toBe(true);
 }
 test('independent Tide Archive slots survive offline reopen and quick/auto remain separate',async({page,context})=>{
+ test.skip(Boolean(process.env.STORYLOOM_SEAT_EXPORT),'Tide is deliberately absent from the standalone Seat export.');
  await page.goto('./samples/tide-archive/');await expect(page.locator('#next')).toBeEnabled();
  await offlineReady(page);
  const first=await line(page).textContent();
@@ -39,6 +40,7 @@ test('independent Tide Archive slots survive offline reopen and quick/auto remai
  expect(third).not.toBe(fourth);
 });
 test('skip read stops at unread dialogue and choices; auto advance never selects a branch',async({page})=>{
+ test.skip(Boolean(process.env.STORYLOOM_SEAT_EXPORT),'Workbench is deliberately absent from the standalone Seat export.');
  await page.goto('./');await expect(line(page)).toContainText('lighthouse has been dark');
  await page.locator('#skip-read').click();await expect(page.locator('#skip-read')).toHaveAttribute('aria-pressed','false');
  await page.locator('#next').click();await expect(line(page)).toContainText('tide is turning');
@@ -73,7 +75,7 @@ const savedJournal=page=>page.evaluate(()=>JSON.parse(localStorage.getItem('stor
 async function saveLegacy(page){await page.locator('#save').click();await expect(page.locator('#notice')).toContainText('Saved playthrough');return savedJournal(page);}
 test('A Seat in the Dark has different relationship routes, persistent memories and isolated scene replay',async({page,context})=>{
  test.setTimeout(90_000);
- await page.goto('./samples/a-seat-in-the-dark/');
+ await page.goto(process.env.STORYLOOM_SEAT_EXPORT?'./':'./samples/a-seat-in-the-dark/');
  await expect(page.getByRole('button',{name:'Go inside',exact:true})).toBeVisible();
  await offlineReady(page);
  await page.locator('#gallery-panel summary').click();
@@ -106,7 +108,7 @@ test('A Seat in the Dark has different relationship routes, persistent memories 
  const second=await saveLegacy(page);expect(second).not.toEqual(first);
  await page.locator('#quick-save').click();await expect(slot(page)).toHaveText('Quick save saved on this device.');
  const profile=await currentProfile(page);
- expect(profile.unlocked.sort()).toEqual(['last_reel','one_more_sunday','same_table','spare_chair']);
+ expect([...profile.unlocked].sort()).toEqual(['last_reel','one_more_sunday','same_table','spare_chair']);
  await context.setOffline(true);await page.reload();await page.locator('#gallery-panel summary').click();
  await expect(page.locator('#gallery-status')).toHaveText('4 of 9 memories unlocked.');
  await page.locator('#save-slots summary').click();await page.getByRole('button',{name:'Load Slot 1',exact:true}).click();await expect(page.locator('#speaker')).toHaveText('THE END');
@@ -117,7 +119,7 @@ test('A Seat in the Dark has different relationship routes, persistent memories 
  await page.locator('#next').click();await expect(line(page)).toContainText('old benches');
  await page.locator('#return-from-replay').click();await expect(page.locator('#replay-banner')).toBeHidden();await expect(page.locator('#speaker')).toHaveText('THE END');
  expect(await saveLegacy(page)).toEqual(first);
- expect(await currentProfile(page)).toEqual({...profile,unlocked:['spare_chair','last_reel','same_table','one_more_sunday']});
+ expect(await currentProfile(page)).toEqual(profile);
  await page.locator('#quick-load').click();await expect(page.locator('#notice')).toContainText('Quick save restored');expect(await saveLegacy(page)).toEqual(second);
  await page.getByRole('button',{name:'Load Slot 2',exact:true}).click();await expect(page.locator('#notice')).toContainText('Slot 2 restored');expect(await saveLegacy(page)).toEqual(second);
  expect((await currentProfile(page)).unlocked.length).toBe(4);
