@@ -3,6 +3,7 @@ import {buildProject} from '../../examples/winter-signal/build-project.mjs';
 import {buildBundle} from '../../examples/tide-archive/build-bundle.mjs';
 import {buildProject as buildSeat} from '../../examples/a-seat-in-the-dark/build-project.mjs';
 import {buildProject as buildTable} from '../../examples/a-place-at-the-table/build-project.mjs';
+import {buildProject as buildHorror} from '../../examples/the-quiet-floor/build-project.mjs';
 import { mkdir, copyFile, rm, writeFile, readFile } from 'node:fs/promises';
 execFileSync('cargo', ['build','--locked','--release','--target','wasm32-unknown-unknown','-p','storyloom-wasm','--no-default-features'], {cwd:'..',stdio:'inherit'});
 await mkdir('public/generated',{recursive:true});
@@ -16,5 +17,6 @@ const winter='public/generated/winter-signal.json';
 const tide='public/generated/tide-archive.slb';
 const seat='public/generated/a-seat-in-the-dark.json';
 const table='public/generated/a-place-at-the-table.json';
-if(process.env.STORYLOOM_GAME){await rm(winter,{force:true});await rm(tide,{force:true});await rm(seat,{force:true});await rm(table,{force:true});}
-else {await writeFile(winter,buildProject());await writeFile(tide,buildBundle());await writeFile(seat,buildSeat());await writeFile(table,buildTable());}
+const horror='public/generated/the-quiet-floor.json';
+if(process.env.STORYLOOM_GAME){await rm(winter,{force:true});await rm(tide,{force:true});await rm(seat,{force:true});await rm(table,{force:true});await rm(horror,{force:true});}
+else {await writeFile(winter,buildProject());await writeFile(tide,buildBundle());await writeFile(seat,buildSeat());await writeFile(table,buildTable());await writeFile(horror,buildHorror());}
