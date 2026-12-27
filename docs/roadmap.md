@@ -21,3 +21,25 @@ The seven additional work areas target useful production features, not complete 
 5. UI: customizable accessible menus, dialogue, colors, placement and interactive screens, with bounded declarative configuration.
 6. Localization: exact original narrative strings as translation keys, separate catalogs and language switching without invalidating source identity or saves; missing strings fall back deterministically.
 7. Standalone export: reproducible per-story player packages with validated inputs and notices; no official release or commercial store publication without separate approval.
+
+## Replayability and the dating-sim production milestone
+
+A Seat in the Dark exercises independent save slots, persistent screened
+gallery memories, and multiple routes. A Place at the Table extends that
+coverage with a three-day schedule, meaningful time-spent relationship
+variables, reusable scenes and panels, interactive tasks, mood-based audio,
+and seven distinct ending memories.
+
+The author IDE now supports isolated preview, scene/source-line breakpoints,
+step/rollback, opt-in hot reload, visual stage edits, asset-reference
+diagnostics and bounded route exploration. Native players support persistent
+profiles, gallery replay, seen-only skipping, auto-forward and text pacing.
+Browser-specific dialogue and minigame presentations retain equivalent
+deterministic native actions. See ADRs 0016–0018.
+
+Future production gaps include compressed audio/video, more advanced
+presentation and runtime-extensible interfaces, accessibility beyond the
+current keyboard/touch controls (including full UI localization and
+self-voicing), tested save migration between revisions, music/achievement
+collections, and production signing and distribution. These are future work,
+not part of the tested dating-sim milestone.
