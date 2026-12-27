@@ -1,6 +1,7 @@
 package com.intrepion.storyloom
 
 import android.app.Activity
+import android.app.AlertDialog
 import android.content.Context
 import android.content.Intent
 import android.graphics.Bitmap
@@ -107,6 +108,7 @@ class StoryActivity : Activity() {
             } catch (e: Exception) { status.text = e.message }
         })
         root.addView(controls)
+        root.addView(button("Save slots") { showSlots() })
         val audioToggle=Button(this).apply { text="Enable audio"; setOnClickListener {
             audio.enabled=!audio.enabled
             text=if(audio.enabled) "Disable audio" else "Enable audio"
@@ -213,13 +215,42 @@ class StoryActivity : Activity() {
         stage.translationX = if (kind == "slide") dp(32).toFloat() else 0f
         stage.animate().alpha(1f).translationX(0f).setDuration(duration).start()
     }
-    private fun save() {
-        val output = saveFile.startWrite()
+    private fun slotFile(slot: Int): AtomicFile {
+        val label = if (slot == 0) "quick" else "slot-$slot"
+        return AtomicFile(File(filesDir, "storyloom-$label.json"))
+    }
+    private fun showSlots() {
+        AlertDialog.Builder(this).setTitle("Save slots")
+            .setItems(arrayOf("Save", "Load")) { _, action ->
+                val labels = (0..6).map { slot ->
+                    val label = if (slot == 0) "Quick save" else "Slot $slot"
+                    if (slotFile(slot).baseFile.exists()) label else "$label (empty)"
+                }.toTypedArray()
+                AlertDialog.Builder(this).setTitle(if (action == 0) "Save to" else "Load")
+                    .setItems(labels) { _, slot ->
+                        try {
+                            val file = slotFile(slot)
+                            if (action == 0) {
+                                saveTo(file)
+                                status.text = "Saved: ${labels[slot]}"
+                            } else {
+                                require(file.baseFile.exists()) { "Save slot is empty." }
+                                restoreSaved(file.openRead().use { boundedRead(it) })
+                                save()
+                                status.text = "Restored: ${labels[slot]}"
+                            }
+                        } catch (e: Exception) { status.text = e.message }
+                    }.setNegativeButton("Cancel", null).show()
+            }.setNegativeButton("Cancel", null).show()
+    }
+    private fun save() = saveTo(saveFile)
+    private fun saveTo(file: AtomicFile) {
+        val output = file.startWrite()
         try {
             output.write(engine.save())
-            saveFile.finishWrite(output)
+            file.finishWrite(output)
         } catch (e: Exception) {
-            saveFile.failWrite(output)
+            file.failWrite(output)
             throw e
         }
     }

@@ -247,6 +247,15 @@ impl Bridge {
                 self.output = story.authoring_wire().into_bytes();
                 return Ok(());
             }
+            25 => {
+                let (scene, pc) = self
+                    .engine
+                    .as_ref()
+                    .ok_or("no story loaded")?
+                    .interaction_position();
+                self.output = format!("{scene}\t{pc}").into_bytes();
+                return Ok(());
+            }
             _ => return Err("unknown operation".into()),
         }
         self.render()
@@ -613,4 +622,26 @@ mod authoring_tests {
         bridge.execute(4, 0).unwrap();
         assert_eq!(bridge.output, previous);
     }
+}
+
+#[cfg(test)]
+#[test]
+fn stable_interaction_position_distinguishes_identical_text_and_backgrounds() {
+    let mut b = Bridge::default();
+    assert!(b.execute(25, 0).is_err());
+    b.input =
+        b"scene start|room\nsay A|Hello\nsay A|Hello\ngo next\nscene next|room\nsay A|Hello\nend"
+            .to_vec();
+    b.execute(0, 0).unwrap();
+    b.execute(25, 0).unwrap();
+    assert_eq!(b.output, b"start\t0");
+    b.execute(1, 0).unwrap();
+    b.execute(25, 0).unwrap();
+    assert_eq!(b.output, b"start\t1");
+    b.execute(1, 0).unwrap();
+    b.execute(25, 0).unwrap();
+    assert_eq!(b.output, b"next\t0");
+    b.execute(3, 0).unwrap();
+    b.execute(25, 0).unwrap();
+    assert_eq!(b.output, b"start\t1");
 }

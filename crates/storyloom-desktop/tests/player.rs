@@ -390,6 +390,12 @@ fn independent_slots_quick_and_autosave_preserve_other_journals() {
     let branch = h.engine().save();
     h.dispatch(Command::ToggleAutosave, &base).unwrap();
     assert!(h.autosave_enabled());
+    assert!(
+        Layout::for_host(&h)
+            .buttons
+            .iter()
+            .any(|b| b.label == "Auto on F8")
+    );
     h.dispatch(Command::Advance, &base).unwrap();
     h.dispatch(Command::SaveAuto, &base).unwrap();
     let end = h.engine().save();
@@ -397,9 +403,11 @@ fn independent_slots_quick_and_autosave_preserve_other_journals() {
     assert_eq!(h.engine().save(), choice);
     h.dispatch(Command::QuickLoad, &base).unwrap();
     assert_eq!(h.engine().save(), branch);
-    for _ in 0..7 {
+    for _ in 0..6 {
         h.dispatch(Command::CycleSlot, &base).unwrap();
     }
+    assert_eq!(h.slot_label(), "Quick");
+    h.dispatch(Command::CycleSlot, &base).unwrap();
     assert_eq!(h.slot_label(), "Auto");
     assert!(h.dispatch(Command::Save, &base).is_err());
     h.dispatch(Command::Load, &base).unwrap();
@@ -413,4 +421,21 @@ fn independent_slots_quick_and_autosave_preserve_other_journals() {
         p.push(suffix);
         fs::remove_file(std::path::PathBuf::from(p)).unwrap();
     }
+}
+
+#[test]
+fn numbered_json_slot_preserves_portable_checkpoint() {
+    let base = path().with_extension("json");
+    let mut host = Host::new(SOURCE).unwrap();
+    host.dispatch(Command::CycleSlot, &base).unwrap();
+    host.dispatch(Command::Save, &base).unwrap();
+    let mut p = base.as_os_str().to_os_string();
+    p.push(".slot-1.json");
+    let path = std::path::PathBuf::from(p);
+    let saved = storyloom_project::Checkpoint::parse(&fs::read_to_string(&path).unwrap()).unwrap();
+    assert_eq!(saved.save, host.engine().save());
+    host.dispatch(Command::Advance, &base).unwrap();
+    host.dispatch(Command::Load, &base).unwrap();
+    assert_eq!(saved.save, host.engine().save());
+    fs::remove_file(path).unwrap();
 }

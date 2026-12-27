@@ -1059,6 +1059,10 @@ impl Engine {
             _ => unreachable!("settled state"),
         }
     }
+    /// Exact settled interaction position, independent of locale and visual background.
+    pub fn interaction_position(&self) -> (&str, usize) {
+        (&self.state.scene, self.state.pc)
+    }
     pub fn background(&self) -> &str {
         &self.story.scenes[&self.state.scene].bg
     }

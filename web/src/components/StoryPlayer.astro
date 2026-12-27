@@ -2,9 +2,10 @@
 import { readFileSync, statSync, openSync, readSync, closeSync } from 'node:fs';
 import StoryAuthorTools from "./StoryAuthorTools.astro";
 import { createHash } from 'node:crypto';
+import {readGallery as validatedGallery} from '../lib/player-profile';
 const base = import.meta.env.BASE_URL.replace(/\/?$/, '/');
 const scriptRuntimeHash=createHash("sha256").update(readFileSync("public/generated/runtime-script.wasm")).digest("hex");
-const { gamePath, sampleLink = false, sampleDownload = "winter-signal.json", gallery = [] } = Astro.props;
+const { gamePath, sampleLink = false, sampleDownload = "winter-signal.json" } = Astro.props;
 const mediaGame=!!gamePath&&gamePath.endsWith('.slb');
 if (gamePath && (statSync(gamePath).size > (mediaGame?256:4)*1024*1024 || !statSync(gamePath).isFile())) throw new Error('Invalid game project file');
 // Include a bounded static-art preview in media games. Audio and video remain
@@ -34,6 +35,7 @@ const mediaManifest=mediaGame?gameManifest(gamePath):null;
 const gameBytes = gamePath ? mediaManifest?mediaManifest.bytes:readFileSync(gamePath) : null;
 const parsedGame = gameBytes ? JSON.parse(gameBytes.toString('utf8')) : null;
 const game=mediaGame?parsedGame.project:parsedGame;
+const gallery=validatedGallery(game?.gallery??[]);
 const gameId = gameBytes ? createHash('sha256').update(gameBytes).digest('hex') : '';
 // Escape "<" before embedding in a raw-text HTML script: authored strings
 // can contain markup, but must never close the script element.
@@ -179,7 +181,7 @@ const gameJson = game ? JSON.stringify(game).replace(/</g, '\\u003c') : '';
 </style>
 <script>
 import {slots,writeSlot,readSlot,readSlotSummary,type Slot,type SlotSummary} from "../lib/player-slots";
-import {emptyProfile,readProfile,mergeProfile,readKey,readGallery,unlockedEntries,type Profile} from "../lib/player-profile";
+import {emptyProfile,readProfile,mergeProfile,readKey,readGallery,unlockedEntries,type Profile,type GalleryEntry} from "../lib/player-profile";
 import {AuthorTools} from "../lib/authoring";
 import {StoryVideo} from "../lib/video";
 import {RigCanvas} from "../lib/rig";
@@ -220,6 +222,7 @@ const assetKind=$('asset-kind') as HTMLSelectElement;
 const assetId=$('asset-id') as HTMLInputElement;
 const assetPose=$('asset-pose') as HTMLInputElement;
 let draftAssets:Asset[] = [], activeAssets:PlayableAsset[] = [];
+let draftGallery:GalleryEntry[]=[];
 let activeMedia:MediaBundle|null=null;
 let libraryDraft:LibraryDraftAsset[]=[];
 const draftKey = 'storyloom-v1-draft';
@@ -227,7 +230,7 @@ const draftBackupKey = 'storyloom-v1-draft-backup';
 let previousDraft:Project|null=null;
 const SOURCE_LIMIT = 512*1024, SAVE_LIMIT = 32*1024+21, INPUT_LIMIT = SOURCE_LIMIT+SAVE_LIMIT+1, FILE_LIMIT = 4*1024*1024, PROJECT_FILE_COUNT = 128;
 const projectFormat = 'storyloom-project-v3', checkpointFormat = 'storyloom-checkpoint-v1';
-type Project = {format:string;title:string;files:StoryFile[];activeFile:string;assets:Asset[]};
+type Project = {format:string;title:string;files:StoryFile[];activeFile:string;assets:Asset[];gallery?:GalleryEntry[]};
 type Checkpoint = {format?:string;source:string;save:string;assets:Asset[]};
 const buttons = ['next','back','save','load','restart','run','sample','validate-draft','export-project','export-checkpoint','add-file','move-earlier','move-later','remove-file','rename-file'].map(id=>$(id) as HTMLButtonElement);
 const next = buttons[0], back = buttons[1];
@@ -272,7 +275,7 @@ function render(output:string,forward=false) {
  const focused=document.activeElement,oldChoices=$('choices'),authored=$('authored-ui');
  const playerFocus=focused===next||focused===back||oldChoices.contains(focused)||authored.contains(focused);
  const [kind, scene, rollback, ...details]=output.split('\n');
- currentView={kind,scene,speaker:kind==='dialogue'?details[0]:'',line:kind==='dialogue'?details[1]:''};
+ currentView={kind,scene,position:call(25),speaker:kind==='dialogue'?details[0]:'',line:kind==='dialogue'?details[1]:''};
  const [theme,title,prompt,panel]=call(15).split('\n');
  const [locale,...locales]=call(16).split('\n');
  const language=$('story-language') as HTMLSelectElement;
@@ -295,7 +298,7 @@ function render(output:string,forward=false) {
  $('speaker').textContent=kind==='dialogue'?details[0]:kind==='choices'?(title||'YOUR CHOICE'):'THE END';
  setLine(kind==='dialogue'?details[1]:kind==='choices'?(prompt||'What will you do?'):'Your story ends here. You can go back or start again.',kind==='dialogue');
  const choices=$('choices');choices.replaceChildren();
- next.hidden=kind!=='dialogue';next.disabled=kind!=='dialogue';back.disabled=rollback!=='1';
+ next.hidden=kind!=='dialogue';next.disabled=kind!=='dialogue';back.disabled=rollback!=='1'||!!replayReturn&&call(4)===replayStart;
  if(kind==='choices')details.forEach((text,i)=>{const button=document.createElement('button');button.textContent=text;button.dir='auto';button.addEventListener('click',()=>act(2,i));choices.append(button);});
  const custom=renderAuthoredUi(kind==='choices'?details:[]);
  if(playerFocus&&(focused instanceof HTMLButtonElement||focused instanceof HTMLInputElement)&&(!focused.isConnected||focused.hidden||focused.disabled)){
@@ -420,14 +423,15 @@ function updateInspector(){
 }
 function perform(work:()=>void){try{work();}catch(e){notice.textContent=String(e);}}
 function act(op:number,arg=0){
- if(loadingSlot)return;
+ if(loadingSlot||replayReturn&&(op===6||op===3&&call(4)===replayStart))return;
  if(op===1&&finishTyping()){schedulePlayback();return;}
  if(op===3||op===6)stopPlayback();
  perform(()=>{
   const previous=currentView,profileId=profileScope(),view=call(op,arg);
+  if(replayReturn&&call(25).split('\t')[0]!==replayScene){void returnFromReplay();return;}
   render(view,op===1||op===2||op===6);notice.textContent='';
   if(!replayReturn&&(op===1||op===2)){
-   if(op===1&&previous.kind==='dialogue')persistProgress(profileId,[readKey(previous.scene,previous.speaker,previous.line)],[]);
+   if(op===1&&previous.kind==='dialogue')persistProgress(profileId,[readKey(previous.position,previous.speaker,previous.line)],[]);
    captureGalleryUnlocks();if(autosave.checked)queueSlotSave('auto',false);
   }
  });
@@ -453,7 +457,7 @@ function currentCheckpoint(){
 }
 function isMediaCheckpoint(value:unknown){return !!value&&typeof value==='object'&&'format' in value&&value.format==='storyloom-media-checkpoint-v1';}
 
-function project():Project{return {format:projectFormat,title:draftTitle.value,files:draftFiles.map(f=>({...f})),activeFile,assets:draftAssets.map(a=>({...a}))};}
+function project():Project{return {format:projectFormat,title:draftTitle.value,files:draftFiles.map(f=>({...f})),activeFile,assets:draftAssets.map(a=>({...a})),...(draftGallery.length?{gallery:draftGallery.map(e=>({...e}))}:{})};}
 function validFileName(name:string){return /^[A-Za-z0-9][A-Za-z0-9_.-]{0,58}\.loom$/.test(name);}
 function combinedSource(files:StoryFile[]){return files.map(f=>f.source).join('\n');}
 function showAssetList(){
@@ -472,7 +476,7 @@ function readProject(data:unknown):Project {
   names.add(f.name.toLowerCase());
  }
  if(!p.files.some(f=>f.name===p.activeFile)||encoder.encode(combinedSource(p.files)).length>SOURCE_LIMIT)throw new Error('Invalid active file or oversized project source.');
- return {format:projectFormat,title:p.title,files:p.files.map(f=>({name:f.name,source:f.source})),activeFile:p.activeFile,assets:readAssets(p.assets)};
+ return {format:projectFormat,title:p.title,files:p.files.map(f=>({name:f.name,source:f.source})),activeFile:p.activeFile,assets:readAssets(p.assets),...(p.gallery===undefined?{}:{gallery:readGallery(p.gallery)})};
 }
 function sampleProject():Project{return {format:projectFormat,title:'The Glass Lantern',files:[{name:'story.loom',source:sample}],activeFile:'story.loom',assets:[]};}
 function currentFile(){return draftFiles.find(f=>f.name===activeFile)!;}
@@ -522,7 +526,7 @@ function draftPersist(message='Draft saved on this device.'){
  try{const data=project();if(encoder.encode(combinedSource(data.files)).length>SOURCE_LIMIT)throw new Error("Project source exceeds size limit.");localStorage.setItem(draftKey,JSON.stringify(data));draftStatus.textContent=message;}
  catch(e){draftStatus.textContent='Draft not saved: '+String(e);}
 }
-function setDraft(data:Project){draftTitle.value=data.title;draftFiles=data.files.map(f=>({...f}));activeFile=data.activeFile;draftAssets=data.assets.map(a=>({...a}));displayFiles();showAssetList();}
+function setDraft(data:Project){draftTitle.value=data.title;draftFiles=data.files.map(f=>({...f}));activeFile=data.activeFile;draftAssets=data.assets.map(a=>({...a}));draftGallery=data.gallery?.map(e=>({...e}))??[];displayFiles();showAssetList();}
 function replaceDraft(nextDraft:Project,message:string){
  const backup=readProject(project());
  // Store both drafts before replacing the editor. If the second write fails,
@@ -562,7 +566,8 @@ const slotScope=base+'|'+(gameId||'workbench');
 const autosave=$('autosave') as HTMLInputElement,slotPanel=$('save-slots') as HTMLDetailsElement;
 const galleryPanel=$('gallery-panel') as HTMLDetailsElement|null;
 const gallery=readGallery(JSON.parse($('game-gallery')?.textContent||'[]'));
-let currentView={kind:'',scene:'',speaker:'',line:''};
+let currentView={kind:'',scene:'',position:'',speaker:'',line:''};
+let replayStart='',replayScene='';
 let playback:'off'|'auto'|'skip'='off',playTimer=0,loadingSlot=false,replayReturn:unknown=null;
 let saveQueue=Promise.resolve(),slotRenderGeneration=0;
 const pendingUnlocks=new Set<string>();
@@ -587,7 +592,7 @@ function schedulePlayback(){
  if(playTimer)window.clearTimeout(playTimer);playTimer=0;
  if(playback==='off')return;
  if(loadingSlot||document.hidden||currentView.kind!=='dialogue'){stopPlayback();return;}
- if(playback==='skip'&&!getProfile().seen.includes(readKey(currentView.scene,currentView.speaker,currentView.line))){stopPlayback();return;}
+ if(playback==='skip'&&!getProfile().seen.includes(readKey(currentView.position,currentView.speaker,currentView.line))){stopPlayback();return;}
  const delay=playback==='skip'?100:Math.min(12000,Math.max(1400,currentView.line.length*45));
  playTimer=window.setTimeout(()=>{
   playTimer=0;
@@ -697,15 +702,16 @@ async function openMemory(id:string){
  stopPlayback();loadingSlot=true;
  try{
   await saveQueue;const cp=await readSlot(memoryScope(id),'quick');if(!cp)throw Error('Memory checkpoint unavailable.');
-  replayReturn=slotCheckpoint();await restoreValue(cp);setReplayControls(true);notice.textContent='Memory opened. Return to your story at any time.';
+  replayReturn=slotCheckpoint();await restoreValue(cp);replayStart=call(4);replayScene=call(25).split('\t')[0];back.disabled=true;setReplayControls(true);notice.textContent='Memory opened. Return to your story at any time.';
  }catch(e){replayReturn=null;notice.textContent=String(e);}finally{loadingSlot=false;}
 }
-$('return-from-replay').addEventListener('click',async()=>{
+async function returnFromReplay(){
  if(!replayReturn||loadingSlot)return;
  stopPlayback();loadingSlot=true;
- try{await restoreValue(replayReturn);replayReturn=null;setReplayControls(false);notice.textContent='Your playthrough is restored.';}
+ try{const cp=replayReturn;replayReturn=null;try{await restoreValue(cp);}catch(e){replayReturn=cp;throw e;}replayStart='';replayScene='';setReplayControls(false);notice.textContent='Your playthrough is restored.';}
  catch(e){notice.textContent=String(e);}finally{loadingSlot=false;}
-});
+}
+$('return-from-replay').addEventListener('click',()=>void returnFromReplay());
 galleryPanel?.addEventListener('toggle',()=>{if(galleryPanel.open)refreshGallery();});
 
 async function init(){
