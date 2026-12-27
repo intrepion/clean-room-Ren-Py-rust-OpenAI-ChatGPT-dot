@@ -115,6 +115,7 @@ fn error_paths_preserve_state_and_existing_save() {
 fn portable_checkpoint_and_project_share_save_revision() {
     use storyloom_project::{Checkpoint, Project};
     let p = Project {
+        gallery: Vec::new(),
         title: "Test".into(),
         source: SOURCE.into(),
         assets: Vec::new(),
@@ -131,6 +132,8 @@ fn portable_checkpoint_and_project_share_save_revision() {
     h.dispatch(Command::Load, &save).unwrap();
     assert_eq!(h.engine().save(), cp.save);
     let wrong = Checkpoint {
+        title: None,
+        gallery: Vec::new(),
         source: "scene start|room\nend".into(),
         ..cp.clone()
     };
@@ -162,6 +165,8 @@ fn portable_invalid_revision_or_image_is_transactional() {
     assert_eq!(host.checkpoint(), original);
     assert!(
         Host::from_checkpoint(Checkpoint {
+            title: None,
+            gallery: Vec::new(),
             source: "bad".into(),
             save: original.save.clone(),
             assets: Vec::new()
@@ -438,4 +443,106 @@ fn numbered_json_slot_preserves_portable_checkpoint() {
     host.dispatch(Command::Load, &base).unwrap();
     assert_eq!(saved.save, host.engine().save());
     fs::remove_file(path).unwrap();
+}
+#[test]
+fn native_gallery_profile_and_reading_controls() {
+    use storyloom_desktop::{Pacing, Playback};
+    let base = path();
+    let source = "scene start|room\nsay A|aé\ngo memory\nscene memory|room\nset unlock_m|yes\nsay A|Memory\ngo home\nscene home|room\nsay A|Home\nend";
+    let gallery = storyloom_project::GalleryEntry {
+        id: "m".into(),
+        title: "Memory".into(),
+        background: "room".into(),
+        description: "Recall".into(),
+        unlock: "unlock_m".into(),
+        scene: Some("memory".into()),
+    };
+    let mut host = Host::from_project(storyloom_project::Project {
+        title: "Game".into(),
+        source: source.into(),
+        assets: vec![],
+        gallery: vec![gallery],
+    })
+    .unwrap();
+    assert!(host.progress().gallery().len() == 1);
+    for (mode, label) in [
+        (Playback::Auto, "Auto A"),
+        (Playback::Skip, "Skip-read A"),
+        (Playback::Off, "Manual A"),
+    ] {
+        host.dispatch(Command::CyclePlayback, &base).unwrap();
+        assert_eq!(host.playback(), mode);
+        assert!(
+            Layout::for_host(&host)
+                .buttons
+                .iter()
+                .any(|b| b.label == label)
+        );
+    }
+    for (mode, interval) in [
+        (Pacing::Readable, 28),
+        (Pacing::Slow, 65),
+        (Pacing::Instant, 0),
+    ] {
+        host.dispatch(Command::CyclePacing, &base).unwrap();
+        assert_eq!(host.pacing(), mode);
+        assert_eq!(host.pacing().interval_ms(), interval);
+        assert!(
+            Layout::for_host(&host)
+                .buttons
+                .iter()
+                .any(|b| b.label.starts_with(mode.label()))
+        );
+    }
+    host.set_revealed(Some(1));
+    assert_eq!(host.shown_text("aé"), "a");
+    host.set_revealed(Some(2));
+    assert_eq!(host.shown_text("aé"), "aé");
+    host.set_revealed(None);
+    host.dispatch(Command::ToggleGallery, &base).unwrap();
+    assert!(host.gallery_open());
+    assert_eq!(host.primary(), Command::ReplayMemory);
+    assert_eq!(host.gallery_index(), 0);
+    assert_eq!(Layout::for_host(&host).buttons.len(), 4);
+    host.dispatch(Command::GalleryNext, &base).unwrap();
+    host.dispatch(Command::GalleryPrevious, &base).unwrap();
+    assert!(host.dispatch(Command::ReplayMemory, &base).is_err());
+    assert!(host.dispatch(Command::Save, &base).is_err());
+    host.dispatch(Command::ToggleGallery, &base).unwrap();
+    host.dispatch(Command::Advance, &base).unwrap();
+    host.dispatch(Command::Advance, &base).unwrap();
+    let home = host.engine().save();
+    host.dispatch(Command::QuickSave, &base).unwrap();
+    let profile = host.progress().json();
+    host.dispatch(Command::Restart, &base).unwrap();
+    assert!(host.progress().seen(host.engine()));
+    host.dispatch(Command::QuickLoad, &base).unwrap();
+    assert_eq!(host.engine().save(), home);
+    host.dispatch(Command::ToggleGallery, &base).unwrap();
+    host.dispatch(Command::ReplayMemory, &base).unwrap();
+    assert!(host.progress().replaying());
+    assert!(host.dispatch(Command::Back, &base).is_err());
+    assert!(host.dispatch(Command::SaveAuto, &base).is_err());
+    assert!(
+        Layout::for_host(&host)
+            .buttons
+            .iter()
+            .any(|b| b.command == Command::ReturnReplay)
+    );
+    host.dispatch(Command::Advance, &base).unwrap();
+    assert!(!host.progress().replaying());
+    assert_eq!(host.engine().save(), home);
+    assert_eq!(host.progress().json(), profile);
+    host.dispatch(Command::ToggleGallery, &base).unwrap();
+    host.dispatch(Command::ReplayMemory, &base).unwrap();
+    host.dispatch(Command::ReturnReplay, &base).unwrap();
+    assert_eq!(host.engine().save(), home);
+    let cp = host.checkpoint();
+    let mut reopened = Host::from_checkpoint(cp).unwrap();
+    reopened.restore_progress(&profile).unwrap();
+    assert_eq!(reopened.progress().json(), profile);
+    assert!(reopened.restore_progress("bad").is_err());
+    let mut p = base.as_os_str().to_os_string();
+    p.push(".quick.save");
+    fs::remove_file(std::path::PathBuf::from(p)).unwrap();
 }

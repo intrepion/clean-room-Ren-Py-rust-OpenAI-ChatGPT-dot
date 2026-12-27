@@ -30,6 +30,8 @@ case "$(uname -s)" in
    cmp target/mobile-host/{swift,kotlin}-checkpoint.json.typography
    cmp target/mobile-host/{swift,kotlin}-checkpoint.json.packaged
    cmp target/mobile-host/{swift,kotlin}-checkpoint.json.packaged-media
+   cmp target/mobile-host/{swift,kotlin}-checkpoint.json.memory
+   cmp target/mobile-host/{swift,kotlin}-checkpoint.json.profile
    ;;
  Darwin)
    swiftc -I crates/storyloom-mobile/include -L target/release -lstoryloom_mobile \

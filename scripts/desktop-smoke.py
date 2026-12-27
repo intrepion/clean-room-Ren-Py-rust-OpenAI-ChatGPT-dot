@@ -29,3 +29,9 @@ with tempfile.TemporaryDirectory(prefix="storyloom-desktop-fixture-") as directo
     result=subprocess.run([str(binary),"--checkpoint",str(checkpoint),"--render-smoke"],check=True,capture_output=True,text=True)
     print(result.stdout,end="")
     if "INITIAL CORNER [45, 175, 82, 255]" not in result.stdout:raise SystemExit("checkpoint artwork was not rendered")
+    gallery_source=source.replace("scene tower|tower\n","scene tower|tower\nset unlock_m|yes\n")
+    gallery_project=path/"gallery.json"
+    gallery_project.write_text(json.dumps({"format":"storyloom-project-v3","title":"Native gallery fixture","files":[{"name":"story.loom","source":gallery_source}],"activeFile":"story.loom","assets":assets,"gallery":[{"id":"m","title":"Tower memory","description":"Remember the tower.","background":"tower","unlock":"unlock_m","scene":"tower"}]}))
+    result=subprocess.run([str(binary),"--project",str(gallery_project),"--render-replay"],check=True,capture_output=True,text=True)
+    print(result.stdout,end="")
+    if "GALLERY RENDER PASS" not in result.stdout:raise SystemExit("gallery did not render and restore the exact ending")

@@ -230,6 +230,8 @@ mod tests {
         let source = "scene start|room\nend";
         let engine = Engine::new(Story::parse(source).unwrap()).unwrap();
         let saved = Checkpoint {
+            title: None,
+            gallery: Vec::new(),
             source: source.into(),
             save: engine.save(),
             assets: vec![],

@@ -119,6 +119,8 @@ fn mobile_accepts_long_story_checkpoint_and_rolls_back() {
         engine.apply(storyloom_core::Action::Advance).unwrap();
     }
     let save = storyloom_project::Checkpoint {
+        title: None,
+        gallery: Vec::new(),
         source,
         save: engine.save(),
         assets: vec![],
@@ -158,7 +160,11 @@ fn mobile_snapshot_audio_cues_are_exact() {
     let next = scene(&mut s, 1, 0, &[]);
     assert_eq!(next["audio"]["sound"], "bell");
     assert!(next["audio"]["voice"].is_null());
-    assert_eq!(scene(&mut s, 3, 0, &[]), initial);
+    let rolled_back = scene(&mut s, 3, 0, &[]);
+    assert_eq!(rolled_back["read"], true);
+    let mut expected = initial;
+    expected["read"] = serde_json::json!(true);
+    assert_eq!(rolled_back, expected);
 }
 
 #[test]
@@ -486,4 +492,46 @@ fn packaged_game_identity_and_first_launch_are_verified() {
     s.execute(13, 0, &[]).unwrap();
     assert_eq!(s.execute(4, 0, &[]).unwrap(), saved);
     assert_eq!(scene(&mut s, 14, 0, &[])["text"], "Bundled media");
+}
+#[test]
+fn profile_gallery_replay_isolated_and_survives_checkpoint_import() {
+    let source = "scene start|room\nsay A|Hello\ngo memory\nscene memory|room\nset unlock_m|yes\nsay A|Memory\ngo home\nscene home|room\nsay A|Home\nend";
+    let project = serde_json::json!({"format":"storyloom-project-v1","title":"Game","source":source,"gallery":[{"id":"m","title":"Memory","description":"Recall","background":"room","unlock":"unlock_m","scene":"memory"}]});
+    let mut s = Session::default();
+    let start = scene(&mut s, 7, 0, project.to_string().as_bytes());
+    assert_eq!(start["gallery"][0]["unlocked"], false);
+    let old = s.execute(4, 0, &[]).unwrap();
+    assert!(s.execute(25, 0, &[]).is_err());
+    assert_eq!(scene(&mut s, 1, 0, &[])["gallery"][0]["unlocked"], true);
+    scene(&mut s, 1, 0, &[]);
+    let save = s.execute(4, 0, &[]).unwrap();
+    let profile = s.execute(23, 0, &[]).unwrap();
+    let mem = scene(&mut s, 25, 0, &[]);
+    assert_eq!(mem["text"], "Memory");
+    assert_eq!(mem["replaying"], true);
+    assert_eq!(mem["canRollback"], false);
+    for op in [
+        0, 4, 5, 6, 7, 11, 12, 13, 14, 15, 16, 17, 21, 22, 23, 24, 25,
+    ] {
+        assert!(s.execute(op, 0, &[]).is_err(), "{op}");
+    }
+    assert!(s.execute(3, 0, &[]).is_err());
+    assert_eq!(scene(&mut s, 1, 0, &[])["text"], "Home");
+    assert_eq!(s.execute(4, 0, &[]).unwrap(), save);
+    assert_eq!(s.execute(23, 0, &[]).unwrap(), profile);
+    scene(&mut s, 25, 0, &[]);
+    assert_eq!(scene(&mut s, 26, 0, &[])["text"], "Home");
+    let earlier = scene(&mut s, 5, 0, &old);
+    assert_eq!(earlier["read"], true);
+    assert_eq!(earlier["gallery"][0]["unlocked"], true);
+    assert_eq!(s.execute(23, 0, &[]).unwrap(), profile);
+    let mut s2 = Session::default();
+    let state = scene(&mut s2, 5, 0, &save);
+    assert_eq!(state["profileScope"], start["profileScope"]);
+    assert_eq!(
+        scene(&mut s2, 24, 0, &profile)["gallery"][0]["unlocked"],
+        true
+    );
+    assert_eq!(scene(&mut s2, 6, 0, &[])["read"], true);
+    assert!(s2.execute(24, 0, b"bad").is_err());
 }

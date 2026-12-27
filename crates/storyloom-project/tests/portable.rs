@@ -42,6 +42,8 @@ fn file_order_versions_and_exact_asset_roundtrip() {
     assert_eq!(parsed.assets[0].decode().unwrap().rgba, [5, 6, 7, 255]);
     assert_eq!(parsed.assets[1].decode().unwrap().rgba, [1, 2, 3, 4]);
     let cp = Checkpoint {
+        title: None,
+        gallery: Vec::new(),
         source: parsed.source.clone(),
         save: "SL1:0123456789abcdef:aABC".into(),
         assets: parsed.assets.clone(),
@@ -375,6 +377,8 @@ fn larger_project_and_checkpoint_limits_are_consistent() {
         engine.apply(storyloom_core::Action::Advance).unwrap();
     }
     let cp = Checkpoint {
+        title: None,
+        gallery: Vec::new(),
         source,
         save: engine.save(),
         assets: vec![],
@@ -418,6 +422,8 @@ fn portable_pcm_audio_is_bounded_and_roundtrips() {
     assert_eq!(info.channels, 1);
     assert_eq!(info.sample_rate, 22050);
     let cp = Checkpoint {
+        title: None,
+        gallery: Vec::new(),
         source: p.source,
         save: "SL1:0123456789abcdef:".into(),
         assets: p.assets,

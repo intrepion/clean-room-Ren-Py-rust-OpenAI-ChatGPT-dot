@@ -8,7 +8,7 @@ use std::{
     sync::Arc,
     time::{Duration, Instant},
 };
-use storyloom_desktop::{Canvas, Command, Host, Layout};
+use storyloom_desktop::{Canvas, Command, Host, Layout, Playback};
 use storyloom_project::{Checkpoint, FILE_LIMIT, MediaBundle, Project, SOURCE_LIMIT, read_text};
 use wgpu::*;
 use winit::{
@@ -241,6 +241,10 @@ struct App {
     video: VideoClock,
     animations: bool,
     animation_start: Option<Instant>,
+    reading_started: Option<Instant>,
+    reading_count: usize,
+    playback_deadline: Option<Instant>,
+    focused: bool,
     smoke: bool,
     idle_smoke: bool,
     idle_deadline: Option<Instant>,
@@ -250,10 +254,65 @@ struct App {
     error: Option<String>,
 }
 impl App {
+    fn schedule_reading(&mut self) {
+        self.reading_started = None;
+        self.reading_count = 0;
+        self.playback_deadline = None;
+        self.host.set_revealed(None);
+        if self.host.gallery_open() || !self.focused {
+            return;
+        }
+        let storyloom_core::View::Dialogue { text, .. } = self.host.engine().view() else {
+            self.host.stop_playback();
+            return;
+        };
+        let count = text.chars().count() as u64;
+        let pace = if self.animations {
+            self.host.pacing().interval_ms()
+        } else {
+            0
+        };
+        let now = Instant::now();
+        if pace > 0 {
+            self.reading_started = Some(now);
+            self.host.set_revealed(Some(0));
+        }
+        if self.host.engine().video().is_some() {
+            self.host.stop_playback();
+        }
+        self.playback_deadline = match self.host.playback() {
+            Playback::Auto => Some(
+                now + Duration::from_millis(
+                    (900 + count * 55).clamp(1200, 20000).max(count * pace),
+                ),
+            ),
+            Playback::Skip if self.host.progress().seen(self.host.engine()) => {
+                Some(now + Duration::from_millis(130))
+            }
+            _ => None,
+        };
+        if self.playback_deadline.is_none() && self.host.playback() == Playback::Skip {
+            self.host.stop_playback();
+        }
+    }
     fn command(&mut self, command: Command) {
-        self.notice = match self.host.dispatch(command, &self.save) {
+        if command == Command::Advance && self.reading_started.take().is_some() {
+            self.host.set_revealed(None);
+            self.playback_deadline = None;
+            self.host.stop_playback();
+            if let Some(gpu) = &self.gpu {
+                gpu.window.request_redraw();
+            }
+            return;
+        }
+        let was_replay = self.host.progress().replaying();
+        let result = self.host.dispatch(command, &self.save);
+        let accepted = result.is_ok();
+        self.notice = match result {
             Ok(()) => {
                 let auto_error = if self.host.autosave_enabled()
+                    && !was_replay
+                    && !self.host.progress().replaying()
                     && matches!(command, Command::Advance | Command::Choose(_))
                 {
                     self.host.dispatch(Command::SaveAuto, &self.save).err()
@@ -268,12 +327,14 @@ impl App {
                         | Command::Load
                         | Command::QuickLoad
                         | Command::Restart
+                        | Command::ReplayMemory
+                        | Command::ReturnReplay
                 ) {
                     self.video.reset(&self.host);
                     let forward = matches!(
                         command,
                         Command::Advance | Command::Choose(_) | Command::Restart
-                    );
+                    ) && !(was_replay && !self.host.progress().replaying());
                     self.animation_start = if forward
                         && self.animations
                         && !self.smoke
@@ -321,6 +382,32 @@ impl App {
             }
             Err(e) => e,
         };
+        if matches!(
+            command,
+            Command::Advance
+                | Command::Choose(_)
+                | Command::Back
+                | Command::Restart
+                | Command::Load
+                | Command::QuickLoad
+                | Command::ReplayMemory
+                | Command::ReturnReplay
+                | Command::CyclePlayback
+                | Command::CyclePacing
+                | Command::ToggleGallery
+        ) {
+            self.schedule_reading();
+        }
+        if accepted
+            && !was_replay
+            && !self.host.progress().replaying()
+            && matches!(command, Command::Advance | Command::Choose(_))
+            && !self.smoke
+            && !self.idle_smoke
+            && let Err(e) = self.host.persist_progress(&self.save)
+        {
+            self.notice = format!("Progress: {e}");
+        }
         if let Some(gpu) = &self.gpu {
             gpu.window.request_redraw();
         }
@@ -345,6 +432,9 @@ fn key_command(key: &Key) -> Option<Command> {
         Key::Named(NamedKey::ArrowDown | NamedKey::ArrowRight) => Some(Command::FocusNext),
         Key::Named(NamedKey::ArrowUp | NamedKey::ArrowLeft) => Some(Command::FocusPrevious),
         Key::Character(s) if s.eq_ignore_ascii_case("r") => Some(Command::Restart),
+        Key::Character(s) if s.eq_ignore_ascii_case("g") => Some(Command::ToggleGallery),
+        Key::Character(s) if s.eq_ignore_ascii_case("a") => Some(Command::CyclePlayback),
+        Key::Character(s) if s.eq_ignore_ascii_case("p") => Some(Command::CyclePacing),
         Key::Character(s) if s.len() == 1 => s
             .chars()
             .next()?
@@ -383,6 +473,9 @@ impl ApplicationHandler for App {
                 event_loop.exit();
             }
             WindowEvent::Focused(false) => {
+                self.focused = false;
+                self.host.stop_playback();
+                self.schedule_reading();
                 self.audio.clear();
                 self.video.pause(Instant::now());
                 self.gpu.as_ref().unwrap().window.request_redraw();
@@ -391,6 +484,7 @@ impl ApplicationHandler for App {
                 }
             }
             WindowEvent::Focused(true) => {
+                self.focused = true;
                 if let Err(e) =
                     self.audio
                         .sync(self.host.engine().audio(), self.host.assets(), false)
@@ -404,7 +498,13 @@ impl ApplicationHandler for App {
                 gpu.resize(size.width, size.height);
                 gpu.window.request_redraw();
             }
-            WindowEvent::Occluded(true) => self.video.pause(Instant::now()),
+            WindowEvent::Occluded(true) => {
+                self.video.pause(Instant::now());
+                self.host.stop_playback();
+                self.reading_started = None;
+                self.host.set_revealed(None);
+                self.playback_deadline = None;
+            }
             WindowEvent::Occluded(false) => self.gpu.as_ref().unwrap().window.request_redraw(),
             WindowEvent::CursorMoved { position, .. } => {
                 self.cursor = (position.x as f32, position.y as f32);
@@ -435,10 +535,18 @@ impl ApplicationHandler for App {
                 if event.state == ElementState::Pressed && !event.repeat =>
             {
                 if event.logical_key == Key::Named(NamedKey::Escape) {
-                    event_loop.exit();
+                    if self.host.progress().replaying() {
+                        self.command(Command::ReturnReplay);
+                    } else if self.host.gallery_open() {
+                        self.command(Command::ToggleGallery);
+                    } else {
+                        event_loop.exit();
+                    }
                 } else if matches!(&event.logical_key, Key::Character(s) if ["v",",",".","x"].contains(&s.to_ascii_lowercase().as_str()))
                 {
                     if self.host.engine().video().is_some() {
+                        self.host.stop_playback();
+                        self.schedule_reading();
                         let now = Instant::now();
                         let key = if let Key::Character(s) = &event.logical_key {
                             s.to_ascii_lowercase()
@@ -483,6 +591,7 @@ impl ApplicationHandler for App {
                         self.video.skip();
                     }
                     self.animation_start = None;
+                    self.schedule_reading();
                     self.notice = if self.animations {
                         "Animations enabled"
                     } else {
@@ -493,9 +602,18 @@ impl ApplicationHandler for App {
                 } else if matches!(&event.logical_key, Key::Character(s) if s.eq_ignore_ascii_case("l"))
                 {
                     self.notice = format!("Language: {}", self.host.cycle_locale());
+                    self.host.stop_playback();
+                    self.schedule_reading();
                     self.gpu.as_ref().unwrap().window.request_redraw();
                 } else if let Some(cmd) = key_command(&event.logical_key) {
                     let cmd = match cmd {
+                        Command::ToggleGallery if self.host.progress().replaying() => {
+                            Command::ReturnReplay
+                        }
+                        Command::FocusNext if self.host.gallery_open() => Command::GalleryNext,
+                        Command::FocusPrevious if self.host.gallery_open() => {
+                            Command::GalleryPrevious
+                        }
                         Command::Advance => self.host.primary(),
                         Command::FocusNext if self.host.selected_choice().is_none() => {
                             Command::PageDown
@@ -561,6 +679,36 @@ impl ApplicationHandler for App {
     }
     fn about_to_wait(&mut self, event_loop: &ActiveEventLoop) {
         if !self.idle_smoke {
+            let now = Instant::now();
+            let mut read_next = None;
+            if let Some(start) = self.reading_started {
+                let pace = self.host.pacing().interval_ms().max(1);
+                let n = (now.saturating_duration_since(start).as_millis() as u64 / pace) as usize;
+                if let storyloom_core::View::Dialogue { text, .. } = self.host.engine().view() {
+                    let count = text.chars().count();
+                    let finished = n >= count;
+                    if finished {
+                        self.host.set_revealed(None);
+                        self.reading_started = None;
+                    } else {
+                        self.host.set_revealed(Some(n));
+                        read_next = Some(start + Duration::from_millis((n as u64 + 1) * pace));
+                    }
+                    if finished || n != self.reading_count {
+                        self.reading_count = n;
+                        if let Some(gpu) = &self.gpu {
+                            gpu.window.request_redraw();
+                        }
+                    }
+                }
+            }
+            if self.playback_deadline.is_some_and(|d| now >= d) {
+                self.playback_deadline = None;
+                self.reading_started = None;
+                self.host.set_revealed(None);
+                self.command(Command::Advance);
+            }
+            let mut next_deadline = read_next.into_iter().chain(self.playback_deadline).min();
             if let Some(deadline) = self.video.next_frame {
                 let now = Instant::now();
                 let next = if now >= deadline {
@@ -572,10 +720,10 @@ impl ApplicationHandler for App {
                     deadline
                 };
                 self.video.next_frame = Some(next);
-                event_loop.set_control_flow(ControlFlow::WaitUntil(next));
-            } else {
-                event_loop.set_control_flow(ControlFlow::Wait);
+                next_deadline = Some(next_deadline.map_or(next, |d| d.min(next)));
             }
+            event_loop
+                .set_control_flow(next_deadline.map_or(ControlFlow::Wait, ControlFlow::WaitUntil));
         }
         if let Some(deadline) = self.idle_deadline
             && Instant::now() >= deadline
@@ -800,6 +948,39 @@ fn render_smoke(mut host: Host, walk: bool) -> Result<(), String> {
                             return Err("adventure replay changed final frame or save".into());
                         }
                     }
+                    if let Some(index) = host
+                        .progress()
+                        .gallery()
+                        .iter()
+                        .position(|e| host.progress().unlocked(&e.id))
+                    {
+                        let profile = host.progress().json();
+                        host.dispatch(Command::ToggleGallery, Path::new("unused"))?;
+                        for _ in 0..index {
+                            host.dispatch(Command::GalleryNext, Path::new("unused"))?;
+                        }
+                        let gallery = offscreen_hash(&mut renderer, &host, 960, 540)?;
+                        if gallery.0 == frame.0 || gallery.1 < 4000 {
+                            return Err("blank or unchanged gallery frame".into());
+                        }
+                        host.dispatch(Command::ReplayMemory, Path::new("unused"))?;
+                        let replay = offscreen_hash(&mut renderer, &host, 960, 540)?;
+                        if replay.0 == frame.0 || !host.progress().replaying() {
+                            return Err("memory replay did not render".into());
+                        }
+                        host.dispatch(Command::ReturnReplay, Path::new("unused"))?;
+                        let returned = offscreen_hash(&mut renderer, &host, 960, 540)?;
+                        if returned != frame
+                            || host.engine().save() != saved
+                            || host.progress().json() != profile
+                        {
+                            return Err("memory changed active game".into());
+                        }
+                        println!(
+                            "GALLERY RENDER PASS: {:016x}, replay {:016x}, returned {:016x}",
+                            gallery.0, replay.0, returned.0
+                        );
+                    }
                     println!(
                         "ADVENTURE RENDER PASS: interactions={step} rig_changes={rig_changes} video_changes={video_changes} authored={authored}; final {:016x}",
                         frame.0
@@ -933,6 +1114,16 @@ fn run() -> Result<(), String> {
         println!("HEADLESS REPLAY PASS {}", host.engine().save());
         return Ok(());
     }
+    let profile_path = host.profile_path(&save);
+    let mut profile_notice = String::new();
+    if profile_path.exists()
+        && !smoke
+        && !idle_smoke
+        && let Err(e) = read_text(&profile_path, storyloom_project::progress::PROFILE_LIMIT)
+            .and_then(|s| host.restore_progress(&s))
+    {
+        profile_notice = format!("Profile could not be restored: {e}");
+    }
     let mut video = VideoClock::default();
     video.reset(&host);
     let mut app = App {
@@ -941,10 +1132,14 @@ fn run() -> Result<(), String> {
         save,
         gpu: None,
         cursor: (0., 0.),
-        notice: String::new(),
+        notice: profile_notice,
         audio: DesktopAudio::default(),
         animations: true,
         animation_start: None,
+        reading_started: None,
+        reading_count: 0,
+        playback_deadline: None,
+        focused: true,
         smoke,
         idle_smoke,
         idle_deadline: None,
@@ -977,6 +1172,64 @@ fn main() {
 #[cfg(test)]
 mod video_clock_tests {
     use super::*;
+    #[test]
+    fn native_read_timer_never_selects_branch_and_stops_on_unread() {
+        let host = Host::new(
+            "scene start|room\nsay A|First\nsay A|Second\nchoice Choose|done\nscene done|room\nend",
+        )
+        .unwrap();
+        let mut app = App {
+            host,
+            save: PathBuf::from("unused"),
+            gpu: None,
+            cursor: (0., 0.),
+            notice: String::new(),
+            audio: DesktopAudio::default(),
+            video: VideoClock::default(),
+            animations: true,
+            animation_start: None,
+            reading_started: None,
+            reading_count: 0,
+            playback_deadline: None,
+            focused: true,
+            smoke: true,
+            idle_smoke: false,
+            idle_deadline: None,
+            idle_frames: None,
+            idle_passed: false,
+            frames: 0,
+            error: None,
+        };
+        app.command(Command::CyclePacing);
+        assert!(app.reading_started.is_some());
+        let initial = app.host.engine().save();
+        app.command(Command::Advance);
+        assert!(app.reading_started.is_none());
+        assert_eq!(initial, app.host.engine().save());
+        app.command(Command::Advance);
+        assert_ne!(initial, app.host.engine().save());
+        app.command(Command::Restart);
+        app.command(Command::CyclePlayback);
+        assert!(app.playback_deadline.is_some());
+        app.command(Command::CyclePlayback);
+        assert_eq!(app.host.playback(), Playback::Skip);
+        assert!(app.playback_deadline.is_some());
+        app.reading_started = None;
+        app.command(Command::Advance);
+        assert!(app.playback_deadline.is_none());
+        assert_eq!(app.host.playback(), Playback::Off);
+        app.reading_started = None;
+        app.command(Command::CyclePlayback);
+        app.reading_started = None;
+        app.command(Command::Advance);
+        assert!(app.host.selected_choice().is_some());
+        assert_eq!(app.host.playback(), Playback::Off);
+        assert!(app.playback_deadline.is_none());
+        let save = app.host.engine().save();
+        app.focused = false;
+        app.schedule_reading();
+        assert_eq!(app.host.engine().save(), save);
+    }
     #[test]
     fn video_clock_pause_seek_and_loop() {
         let start = Instant::now();
