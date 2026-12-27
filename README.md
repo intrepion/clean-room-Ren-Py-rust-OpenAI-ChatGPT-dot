@@ -6,6 +6,20 @@ An original clean-room visual novel engine inspired by the experience of creatin
 
 Storyloom starts with a small deterministic Rust interpreter and an offline-first browser player. Write dialogue and branching choices across multiple ordered source files, validate scripts with file/line diagnostics, inspect story metadata and variables, export/import project and checkpoint JSON, and save or roll back without overwriting your draft. Stage characters in three slots with pose and transition hints, map your own bounded PNG artwork to backgrounds and sprites, and choose a reading speed or revisit dialogue history.
 
+## Dating-sim sample: A Place at the Table
+
+**[Play A Place at the Table](https://intrepion.github.io/clean-room-Ren-Py-rust-OpenAI-ChatGPT-dot/samples/a-place-at-the-table/).**
+Choose how to spend two volunteer shifts and a neighborhood supper, make
+friends or pursue a relationship, and help prepare the festival. All nine
+schedule combinations, seven endings and 1,200 complete choice paths are
+tested. A playthrough is estimated at 20–30 minutes. Try the calendar-like
+schedule, relationship-time notes, spatial hotspots, typed and matching
+minigames, and persistent unlockable memories. Four original mood-based
+instrumental loops, four effects and two short synthetic expressive hums
+are optional; no recorded actor or external music assets are included.
+The entire portable project is under 4 MiB and available offline.
+[Source and authoring notes](examples/a-place-at-the-table/README.md).
+
 ## Interactive authoring and reusable storytelling
 
 The author IDE opens an isolated, validated draft preview. Step, roll back,
