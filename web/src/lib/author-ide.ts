@@ -15,7 +15,7 @@ type Host = {
  manage:(asset:Asset)=>void;
  diagnose:(e:unknown,files:File[])=>string;
 };
-type Call = (op:number,arg?:number,input?:string)=>string;
+export type Call = (op:number,arg?:number,input?:string)=>string;
 const MAX_INPUT=512*1024+32*1024+22;
 const slots=['left','center','right'];
 const MAX_ROUTE_DEPTH=128,MAX_ROUTE_TRANSITIONS=512,MAX_ROUTE_PENDING=64;
@@ -50,7 +50,7 @@ function options(node:HTMLSelectElement,values:{value:string;label:string}[],fal
  node.replaceChildren(...values.map(item=>new Option(item.label,item.value)));
  if(values.some(v=>v.value===old))node.value=old;else node.value=fallback;
 }
-class RuntimeFactory {
+export class RuntimeFactory {
  private modules=new Map<boolean,Promise<WebAssembly.Module>>();
  async create(story:string):Promise<Call>{
   const scripted=/^[^\S\r\n]*(?:script(?: |$)|script-begin[^\S\r\n]*$)/m.test(story);
