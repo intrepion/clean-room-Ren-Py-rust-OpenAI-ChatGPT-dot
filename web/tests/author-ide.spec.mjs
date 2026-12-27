@@ -93,3 +93,19 @@ test('automated route tests cover choices, surface runtime failure and mark loop
  await page.locator('#ide-test-routes').click();await expect(page.locator('#ide-route-status')).toContainText('Incomplete (budget reached)',{timeout:15000});
  await expect(page.locator('#ide-route-results')).toContainText('depth limit');
 });
+
+test('script preview and route testing reopen from verified offline runtime without changing the saved story',async({page,context})=>{
+ await draft(page,'scene start|room\nscript vars.score = 7;\nsay A|Offline author preview\nend');
+ await page.locator('#save').click();
+ const saved=await page.evaluate(()=>localStorage.getItem('storyloom-v1-save'));
+ await openIde(page);await preview(page);await expect(page.locator('#ide-variables')).toContainText('7');
+ await expect(page.locator('#offline')).toHaveText('Offline ready');
+ await expect.poll(()=>page.evaluate(()=>!!navigator.serviceWorker.controller)).toBe(true);
+ await context.setOffline(true);await page.reload();await expect(page.locator('#next')).toBeEnabled();
+ await openIde(page);await preview(page);
+ await expect(page.locator('#ide-line')).toHaveText('Offline author preview');
+ await expect(page.locator('#ide-variables')).toContainText('7');
+ await page.getByText('Automated route test').click();await page.locator('#ide-test-routes').click();
+ await expect(page.locator('#ide-route-status')).toContainText('Passed · 1 endings · 0 failures');
+ expect(await page.evaluate(()=>localStorage.getItem('storyloom-v1-save'))).toBe(saved);
+});
