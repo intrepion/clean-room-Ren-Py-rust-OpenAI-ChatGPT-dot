@@ -6,6 +6,20 @@ An original clean-room visual novel engine inspired by the experience of creatin
 
 Storyloom starts with a small deterministic Rust interpreter and an offline-first browser player. Write dialogue and branching choices across multiple ordered source files, validate scripts with file/line diagnostics, inspect story metadata and variables, export/import project and checkpoint JSON, and save or roll back without overwriting your draft. Stage characters in three slots with pose and transition hints, map your own bounded PNG artwork to backgrounds and sprites, and choose a reading speed or revisit dialogue history.
 
+## Dedicated visual novel Studio
+
+**[Open Storyloom Studio](https://intrepion.github.io/clean-room-Ren-Py-rust-OpenAI-ChatGPT-dot/studio/).**
+Create a new project or import one of the portable JSON adventures, then
+edit without writing code: connect scenes and choice branches in the graph,
+create character aliases, write and edit dialogue, drag mapped artwork to
+stage positions (or use keyboard controls), and place music, effects and
+voice cues on the story timeline. Run the independent preview or bounded
+route checker. The Studio saves a recoverable draft locally, never modifies
+the player’s active saves, and exports ordinary portable projects with the
+same ordered source and assets. The advanced source editor and existing
+workbench are available for features outside the visual controls; larger
+SLB1 media libraries stay in the workbench. [Studio design and limits](docs/adr/0019-dedicated-studio.md).
+
 ## Dating-sim sample: A Place at the Table
 
 **[Play A Place at the Table](https://intrepion.github.io/clean-room-Ren-Py-rust-OpenAI-ChatGPT-dot/samples/a-place-at-the-table/).**

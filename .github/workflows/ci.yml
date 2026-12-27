@@ -78,6 +78,10 @@ jobs:
           cargo run --locked --release -p storyloom-desktop --features native -- --project target/table-native.json --render-replay | tee target/table-render.txt
           grep -E 'GALLERY RENDER PASS:' target/table-render.txt
           grep -E 'ADVENTURE RENDER PASS: interactions=[0-9]+ .*authored=[1-9][0-9]*' target/table-render.txt
+          node examples/the-quiet-floor/build-project.mjs target/horror-native.json
+          cargo run --locked --release -p storyloom-desktop --features native -- --project target/horror-native.json --render-replay | tee target/horror-render.txt
+          grep -E 'GALLERY RENDER PASS:' target/horror-render.txt
+          grep -E 'ADVENTURE RENDER PASS: interactions=[0-9]+ .*authored=[1-9][0-9]*' target/horror-render.txt
           python3 scripts/desktop-smoke.py
         env:
           WGPU_BACKEND: gl
