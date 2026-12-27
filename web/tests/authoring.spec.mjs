@@ -75,3 +75,23 @@ test('large map paginates and an edge can jump across pages without executing th
  await page.locator('#author-map-search').fill('nonexistent');
  await expect(page.locator('#author-map-page')).toHaveText('No matching scenes.');
 });
+test('local project snapshots reopen independently and preserve the active draft/playthrough',async({page,context})=>{
+ await page.goto('./');await expect(page.locator('#next')).toBeEnabled();
+ await page.getByText('Edit story script').click();
+ await page.locator('#draft-title').fill('First project');
+ await page.locator('#script').fill('scene start|room\nsay A|First.\nend');
+ await page.locator('#project-manager summary').click();
+ await page.getByRole('button',{name:'Store draft in project 1',exact:true}).click();
+ await expect(page.locator('#project-status')).toHaveText('Draft snapshot stored.');
+ await page.locator('#draft-title').fill('Second project');
+ await page.locator('#script').fill('scene start|room\nsay B|Second.\nend');
+ await page.getByRole('button',{name:'Store draft in project 2',exact:true}).click();
+ await expect(page.locator('#project-list')).toContainText('Second project');
+ await expect(page.locator('#offline')).toHaveText('Offline ready');
+ await expect.poll(()=>page.evaluate(()=>Boolean(navigator.serviceWorker.controller)),{timeout:30000}).toBe(true);
+ await context.setOffline(true);await page.reload();
+ await page.locator('#project-manager summary').click();await page.getByRole('button',{name:'Open project 1',exact:true}).click();
+ await page.getByText('Edit story script').click();await expect(page.locator('#draft-title')).toHaveValue('First project');
+ await expect(page.locator('#line')).toContainText('lighthouse has been dark');
+ await page.locator('#restore-previous-draft').click();await expect(page.locator('#draft-title')).toHaveValue('Second project');
+});
