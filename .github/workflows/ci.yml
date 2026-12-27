@@ -164,6 +164,14 @@ jobs:
           STORYLOOM_TIDE_EXPORT: '1'
           STORYLOOM_BASE: /tide/
           STORYLOOM_OUT_DIR: ${{ github.workspace }}/target/exported-tide
+      - run: node examples/a-seat-in-the-dark/build-project.mjs target/seat-export.json
+      - run: python3 scripts/export-web-game.py --project target/seat-export.json --out target/exported-seat --base /seat/
+      - run: npx playwright test -c playwright-export.config.mjs -g 'A Seat in the Dark'
+        working-directory: web
+        env:
+          STORYLOOM_SEAT_EXPORT: '1'
+          STORYLOOM_BASE: /seat/
+          STORYLOOM_OUT_DIR: ${{ github.workspace }}/target/exported-seat
       - run: wc -c web/dist/generated/runtime.wasm web/dist/generated/runtime-script.wasm
       - uses: actions/upload-pages-artifact@184611a949513b20f61dfa428290541c8711cfdf # v5.0.1
         if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
