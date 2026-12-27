@@ -1,0 +1,90 @@
+scene first_end|staffroom
+theme midnight
+play music|quiet
+transition dissolve|500
+call quiet_break
+say Narrator|The staffroom clock says two minutes to two. Iris is counting the cash tin, Jonah is washing somebody else's cup, and Rhea has put her keys in a bowl on the table.
+say Rhea|Everyone made it back, then.
+say Jonah|Mostly intact.
+say Narrator|I sit down. I have the slightly unpleasant feeling of waking up after being asleep on a train, even though I haven't been asleep.
+say Iris|I found something else.
+hide jonah
+show iris|neutral|right
+say Narrator|She puts two things on the table. One is a small envelope containing a photocopy of the hotel register. The other is an old brass luggage tag, worn smooth on one side. There is no room number stamped on it.
+say Iris|They were in a box under the reception desk. The register copy has the same blank surname in 314. The tag was paper-clipped to the page.
+say Casey|Is that significant?
+say Iris|Possibly. I keep thinking about the people in the rooms and all the little things that belonged to them. The company will clear the boxes in the morning before we come back tomorrow.
+say Jonah|They're not clearing the archive without speaking to you, are they?
+say Iris|They're leaving me one storage tray. I can ask them to keep this tray with the original book, but they won't give me any more time.
+say Rhea|I'll make sure it goes where they say it's going.
+say Narrator|The two objects look ordinary enough. Iris says I can make an extra copy of the page now and retain it for the report, or collect a spare display tag from the other end of the hotel and keep the identical blank one in the tray. It is nearly two. Rhea has offered me a lift; there is only time to do one before she leaves.
+say Casey|Could we do the other one tomorrow?
+say Iris|I don't know if we'll be allowed in the archive tomorrow. That's why I'm asking.
+screen A little time before closing|Make a second copy to carry outside the archive, or keep an unengraved token as a physical marker.
+choice Make the spare register copy.|take_copy
+choice Collect the spare blank luggage tag.|take_tag
+scene take_copy|staffroom
+set supply|copy
+play sound|paper
+say Narrator|I make a copy on the old machine and tuck it into my jacket. The name column comes out grey, except for the dash, which is surprisingly clear.
+say Iris|Hold on to that. You don't have to prove anything with it yet.
+go first_depart
+scene take_tag|staffroom
+set supply|tag
+play sound|click
+say Narrator|I find the spare blank tag and leave the original with the register. The duplicate is only a piece of brass, but it feels comforting in my hand.
+say Rhea|I'll show you where the spare tags live before we go.
+go first_depart
+scene first_depart|facade
+hide iris
+play music|arrival
+say Narrator|Rhea drops me at the bus stop because I live in the opposite direction from her. There are two other people waiting there, one of them asleep against the glass.
+say Narrator|I get home at half past two. The flat is cold. There are a couple of washing-up things in the sink and a supermarket receipt on the kitchen table.
+say Narrator|I take my phone out of my pocket. There is a notification from a missed call, made at eleven forty-three last night.
+say Narrator|The caller ID is my own number.
+say Narrator|I stare at it for a little while. I know phones make mistakes. I know phone companies get things wrong. I know that a box of old telephone recordings has nothing to do with a call on my mobile.
+say Narrator|I know there isn't any reason to be afraid of a missed call.
+say Narrator|I turn the phone face down and go to bed.
+stop music
+go second_arrival
+
+scene second_arrival|facade
+set night|2
+theme classic
+play music|arrival
+transition fade|550
+say Narrator|I sleep until twelve the next day. It is a bright, cold afternoon. The world looks very normal through the kitchen window. A delivery driver is trying to drop a parcel at the house opposite, and the upstairs neighbour is hanging washing over the balcony.
+say Narrator|There was a missed call. There wasn't a message. Nobody who works at the hotel has my number apart from Iris and the agency. And I spent last night doing a very ordinary job that acquired a very peculiar edge to it.
+say Narrator|I consider calling in sick. I consider calling Iris and asking if I can stay in the lobby all night. The thought of going there bothers me less than the thought of not finding out what happened.
+say Narrator|In the end I make a little list. Go to work. Don't go anywhere by yourself. Leave if you're unhappy. It is almost disappointing how unheroic the list is.
+say Narrator|At nine thirty I get to the bus stop. The evening air is crisp and the pavement has dried. I have got myself a sandwich for later.
+go second_lobby
+scene second_lobby|lobby
+show iris|neutral|left
+show jonah|neutral|center
+show rhea|neutral|right
+say Iris|Hello, Casey. You all right?
+say Casey|Yeah. Did the boxes get cleared?
+say Iris|Most of them. I've kept the register, and a few bits of the old inventory.
+say Jonah|Somebody took the chair from my office and left a completely different chair in its place.
+say Rhea|I did that. The castor was broken.
+say Jonah|Thank goodness. I was beginning to think I'd got a haunted desk.
+say Narrator|That gets a little laugh out of us. It is the first time anybody has come close to saying the word haunted.
+say Iris|Tonight's the last chance we'll have to look through a few things. Tomorrow the contractor wants the hotel handed over by five in the morning. We've got enough time if we don't try to be clever about it.
+say Rhea|That's a very good rule.
+say Narrator|The phone on reception is silent. I notice that Jonah has placed the receiver on a folded cloth and not on its cradle.
+say Casey|Does that stop it ringing?
+say Jonah|It didn't yesterday.
+say Narrator|He shows me the disconnected end of the cable, resting on the desk. Then he turns it over and puts it back.
+say Iris|Pick whoever you want to work with. Rhea will stay in touch. If you hear something, come and find one of us.
+hide iris
+hide jonah
+hide rhea
+go second_schedule
+scene second_schedule|lobby
+theme midnight
+screen Night two · choose a duty|Return to the person you met yesterday, or investigate a different kind of evidence.
+ui-use second_shift
+choice Return to the register with Iris|iris_n2
+choice Listen to the exchange with Jonah|jonah_n2
+choice Inspect the service floor with Rhea|rhea_n2

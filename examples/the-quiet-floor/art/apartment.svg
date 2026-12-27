@@ -1,0 +1,30 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="640" height="360" viewBox="0 0 640 360">
+<defs><linearGradient id="atmos" x2="0" y2="1"><stop stop-color="#8b8d91"/><stop offset="1" stop-color="#655e67"/></linearGradient><radialGradient id="vignette"><stop offset=".35" stop-color="#080b13" stop-opacity="0"/><stop offset="1" stop-color="#090b14" stop-opacity=".45"/></radialGradient></defs>
+<rect x="0" y="0" width="640" height="360" fill="url(#atmos)" />
+<rect x="0" y="243" width="640" height="117" fill="#9b897e" />
+<rect x="50" y="31" width="248" height="170" fill="#252933" />
+<rect x="54" y="35" width="240" height="162" fill="#c7c7bb" />
+<path d="M174.0 35L174.0 197" fill="none" stroke="#817e79" stroke-width="3" stroke-linecap="round"/>
+<path d="M54 116.0L294 116.0" fill="none" stroke="#817e79" stroke-width="3" stroke-linecap="round"/>
+<path d="M60 192L154 75L287 192Z" fill="#a8b7b9" />
+<rect x="49" y="195" width="250" height="10" fill="#9f8f84" />
+<path d="M155 277L213 222H420L479 277Z" fill="#b29a85" />
+<rect x="155" y="277" width="324" height="10" fill="#806c67" />
+<path d="M167 287L167 350" fill="none" stroke="#76696a" stroke-width="7" stroke-linecap="round"/>
+<path d="M465 287L465 350" fill="none" stroke="#76696a" stroke-width="7" stroke-linecap="round"/>
+<rect x="275" y="239" width="25" height="19" fill="#687783" rx="3"/>
+<ellipse cx="304" cy="247" rx="5" ry="7" fill="none" stroke="#687783" stroke-width="3"/>
+<path d="M342 247L387 239L400 254L354 260Z" fill="#cebea7" />
+<rect x="420" y="81" width="118" height="101" fill="#796b6f" />
+<rect x="425" y="87" width="107" height="91" fill="#af9d8e" />
+<ellipse cx="480" cy="118" rx="18" ry="18" fill="#bfc3ac" />
+<path d="M426 177L457 134L495 177Z" fill="#717d7c" />
+<g transform="translate(575 236) scale(0.75)">
+<ellipse cx="0" cy="0" rx="64" ry="64" fill="#eec89b" opacity=".07"/>
+<ellipse cx="0" cy="0" rx="37" ry="37" fill="#efceab" opacity=".08"/>
+<path d="M-28 0L-16 -31H16L28 0Z" fill="#d5b188" />
+<rect x="-2" y="0" width="4" height="28" fill="#aa9581" />
+<ellipse cx="0" cy="29" rx="15" ry="3" fill="#9e8371" />
+</g>
+<rect x="0" y="0" width="640" height="360" fill="url(#vignette)" />
+</svg>

@@ -1,0 +1,116 @@
+scene iris_n1|office
+set first|iris
+add iris|1
+add paper|1
+show iris|neutral|right
+play music|quiet
+transition fade|500
+say Narrator|The manager's office is a narrow room behind reception. The walls are lined with binders, three unopened boxes of printer paper and one framed photograph of the staff taken about twenty years ago.
+say Iris|That's me at the front. Oh, dear.
+say Casey|You look very pleased with yourself.
+say Iris|I'd just been promoted. I hadn't yet discovered how many hours it was possible to spend looking for a key.
+say Narrator|She takes two heavy books from the lowest shelf and opens one on the desk. The first few pages are full of handwriting. Dates in blue ink. Room numbers. Names. A little mark against the people who wanted breakfast.
+say Iris|The new company doesn't need any of this. I thought the council archive might. They're deciding what to do with the building, and I don't like the idea of people having lived here for twenty years and then just becoming a space where a lift used to be.
+say Narrator|The register goes back much further than I expected. People stayed for weeks, in some cases months. On one page a man has paid by cash every Thursday for nearly three years.
+say Casey|Were all the rooms hotel rooms?
+say Iris|No. The fourth floor was mostly long-term rooms. There used to be a typing school in the basement. My mother went to it. She typed so fast it sounded like rain on a tin roof.
+say Narrator|She moves the lamp a little farther from the edge of the desk. She is careful with objects.
+say Iris|My first job was here, on reception. I used to like watching people go past the front desk. Some of them arrived with their whole lives in a suitcase. You'd know in about five minutes whether they were planning to leave after one night or stay for a while.
+say Casey|How?
+say Iris|They'd ask where the nearest supermarket was. Tourists asked for restaurants. People who'd run out of things to say about going home asked for supermarkets.
+say Casey|Sounds as though you remember a lot of them.
+say Iris|I do.
+say Narrator|She turns several pages. The handwriting changes. At the bottom of one leaf there is a line without a name next to it, only a date and a room number.
+say Casey|Was this written by somebody else?
+say Iris|It looks like my handwriting. But I don't remember it.
+say Narrator|She reads it without moving her lips. Then she takes a pencil and makes a small mark in the margin.
+say Iris|There are two versions of this page. I found a carbon copy yesterday. We're going to compare them before we decide which record is reliable.
+say Casey|All right.
+say Narrator|The hotel number on the page is 314. Everything else matches except for one line at the bottom.
+go iris_n1_puzzle
+
+scene iris_n1_puzzle|office
+play music|unease
+screen Register comparison · first discrepancy|The original says Room 212, surname Bell, 9 May. The carbon says Room 212, surname Bell, 9 May. The next original entry is Room 314, no surname, 9 May, but the carbon has no entry there. Locate the actual discrepancy.
+ui anchor
+ui-style #29263a|#fff0d7|#b3a48b|100
+widget label|note|Original: 212 Bell / 314 — · Carbon: 212 Bell
+place note|0|0|1000|250
+widget hotspot|empty|1|Original lower line: 314
+place empty|0|300|460|650
+widget hotspot|bell|2|Both copies: 212 Bell
+place bell|540|300|460|650
+choice The unmatched line for room 314|iris_n1_right
+choice The identical room 212 line|iris_n1_wrong
+scene iris_n1_right|office
+add proof|1
+play sound|click
+say Iris|Yes. Somebody added a line after the carbon copy was made.
+go iris_n1_puzzle2
+scene iris_n1_wrong|office
+say Iris|The 212 lines are identical. Look at the lower line — there's no corresponding copy.
+say Casey|Right. The blank surname.
+go iris_n1_puzzle2
+scene iris_n1_puzzle2|office
+screen Register comparison · missing name|Room 314 has a handwritten dash where the surname should be. Match the surviving carbon slip to the entry it actually duplicates.
+ui anchor
+ui-style #29263a|#fff0d7|#b3a48b|100
+widget label|instruction|The carbon slip reads Bell, 9 May, 212.
+place instruction|0|0|1000|210
+widget match|carbon|1|3|Carbon slip: Bell, 9 May
+place carbon|0|210|1000|790
+choice 212|iris_n1_right2
+choice 314|iris_n1_wrong2
+choice Blank page|iris_n1_wrong2
+scene iris_n1_right2|office
+add proof|1
+play sound|click
+say Iris|That's the one. It's only a copy of Bell's entry. There was somebody else, or somebody wanted us to think there was.
+go iris_n1_after
+scene iris_n1_wrong2|office
+say Iris|The surviving slip is 212. We don't have a matching name for 314. That's the important bit.
+go iris_n1_after
+scene iris_n1_after|office
+set paper_clue|yes
+show iris|uneasy|right
+play music|quiet
+say Narrator|Iris shows me where the carbon page was filed. There is a paperclip and a faint rectangle where a second sheet must have been.
+say Casey|Was a guest in 314?
+say Iris|There isn't a room 314. The third floor ends at 312.
+say Narrator|She takes another book from the shelf and finds an old floor plan. There are twelve numbered rectangles on it, the stairs, and a little landing at the end of the corridor.
+say Iris|See?
+say Casey|Could the rooms have been renumbered at some point?
+say Iris|No, not since I've worked here. This was written six years ago.
+say Narrator|I look at the register again. The date is 9 May. On the left, below that entry, the paper has a shallow dent. There are grooves where someone pressed hard with a pen. I cannot make out the words.
+say Narrator|I have a memory suddenly of the sound of my mother's pen on the kitchen table. She used to do crosswords in a magazine. If she made a mistake she'd go over it until the paper wore through.
+say Narrator|I don't usually think about her at work. She died almost a year ago. I am not particularly good at telling people that. I find it easier to be the person who knows what time the last bus leaves and whether the kettle's been switched off.
+say Iris|Are you all right?
+say Casey|Yes. Sorry. I just thought of something.
+say Narrator|I can tell she would listen if I said what it was. I can also tell that she has things of her own she would rather not talk about.
+screen The office lamp|Iris has trusted you with an unsettling record. Do you tell her why it caught you off guard?
+choice Tell Iris about your mother.|iris_n1_trust
+choice Keep the memory private and finish the inventory.|iris_n1_private
+scene iris_n1_trust|office
+add iris|1
+say Casey|My mum used to press her pen so hard she'd leave marks in the paper. I lost her last winter. It caught me out, seeing that.
+play voice|low
+say Iris|Mm. I'm sorry.
+say Casey|Thanks. It's all right. I don't usually talk about it at work.
+say Iris|You don't have to explain any more than you want to.
+say Narrator|She puts the lamp down and gets me a glass of water. For the first time that evening I don't feel as though I have to keep making conversation.
+go iris_n1_finish
+scene iris_n1_private|office
+say Casey|Just tired. I'm fine.
+say Iris|Go and stretch your legs if you need to.
+say Casey|I will. Thanks.
+say Narrator|We get back to work. She lets the silence settle without trying to fill it.
+go iris_n1_finish
+scene iris_n1_finish|office
+say Narrator|We mark the extra line for review and return both books to the shelf.
+say Iris|Leave the page as it is. If the archive wants it, they should be able to decide for themselves.
+say Casey|You're not going to cross it out?
+say Iris|No. Somebody put that there for a reason.
+say Narrator|Just before we switch off the little lamp, I notice the dash in the surname column has become longer. It is almost as though somebody has dragged a fingernail through the ink while it was wet.
+say Narrator|I look at Iris. She hasn't moved. Neither have I.
+hide iris
+go first_end

@@ -1,0 +1,169 @@
+scene second_end|staffroom
+theme midnight
+play music|quiet
+transition dissolve|500
+hide iris
+hide jonah
+hide rhea
+call quiet_break
+say Narrator|There are four mugs on the staffroom table. Iris has brought the register copy, Jonah has printed the recording notes, and Rhea has made a very simple drawing of the service wing. We have all been thinking about the same thing separately, and we can finally put it in front of us.
+show iris|neutral|left
+show jonah|neutral|center
+show rhea|neutral|right
+say Iris|The register lists a room which has never existed, number 314. No name in the surname column. The resident book describes a room that does not hold strangers, and all its entries are relationships rather than names.
+say Jonah|The recording begins in one voice, then answers in somebody else's. The reply changes depending on who listens. I think it wants someone to answer it.
+say Rhea|The map has one extra mark, a triangle beside the blank end of the corridor. The arrow next to it points back towards reception. It doesn't point through the wall.
+say Narrator|We look for a while at these three very different scraps of information. They have all become strangely important over the last two evenings.
+say Iris|There is another line in the resident book. Record what you can confirm. Name no one who isn't present. Keep the door closed.
+say Casey|Why would anybody have written that?
+say Rhea|Something happened. I think somebody else was trying to write down what happened, and then decided not to let it keep happening.
+say Narrator|Jonah turns the paper over and writes the three observations very carefully. I do not know if they are rules or just fragments of another person's experience. I know that we are frightened enough to use whatever we have.
+say Iris|Tomorrow, after we hand over the keys, I'm never coming back here.
+say Rhea|Agreed.
+say Jonah|I'll be glad not to know this place anymore.
+say Narrator|We make a plan which is not particularly dramatic. We will finish the inventory tomorrow night, stay near one another, and leave together before morning. Nobody will go into a room they cannot identify.
+say Narrator|Iris takes the register out of the room with her, and I put my mug in the sink.
+hide iris
+hide jonah
+hide rhea
+go second_night
+
+scene second_night|facade
+play music|arrival
+transition fade|600
+dialogue-mode novel
+say Narrator|On the bus home a man sits two seats in front of me, reading the newspaper. He has folded it into a square the size of a paperback. The streetlights travel in little yellow rectangles over its pages.
+say Narrator|I wonder how many people in the city have found a thing they cannot explain and then had to go to work anyway. I wonder if there is a word for the feeling of looking at a perfectly ordinary window and being unable to stop looking at it.
+say Narrator|When I get home I check the missed calls on my phone. There are none. I sit at the kitchen table for a while, then switch the lamp off.
+page-break
+say Narrator|At four in the morning I dream that my mother is in the next room, trying to get the radio to work. Every time she nearly finds a station, I hear a short piece of music and then a voice I recognise but cannot quite place.
+say Narrator|In the dream I call her from the kitchen. She replies, Just a minute, love. And then I realise she has been saying it for a very long time.
+say Narrator|When I wake up my room is pale with morning light.
+dialogue-mode standard
+stop music
+go third_arrival
+
+scene third_arrival|facade
+set night|3
+theme midnight
+play music|arrival
+transition fade|700
+say Narrator|The third evening is the coldest yet. The streets have emptied early and somebody has put a white sheet across the windows of the hotel lobby.
+say Narrator|On the way in I find a brass letter lying in the planter. The H from the old sign. Somebody has turned it over so the shiny side faces up. The rain has filled the little indentations in the metal.
+say Narrator|I am going to get paid for tonight. I am going to go home after tonight. I keep telling myself these things as I walk around the corner to the side door.
+play sound|latch
+go third_lobby
+scene third_lobby|lobby
+show iris|neutral|left
+show jonah|neutral|center
+show rhea|neutral|right
+say Iris|You've made it. We should be finished by four.
+say Jonah|All the recordings are packed up. The exchange room is empty.
+say Rhea|I've put the last of the keys in the envelope. There are a couple of boxes left in the office. We'll be out of here before sunrise.
+say Narrator|For the first hour, the hotel is exactly what it appears to be: a large building that is being emptied. Rhea carries things down to the lobby, Iris calls out inventory numbers, Jonah puts tape across the tops of the boxes. I have never been more glad to be doing boring work.
+say Narrator|At one forty-five we have finished. Iris puts the sign-in sheet on the reception desk and asks each of us to sign out. I write my name and today's date. There is a space underneath me.
+say Narrator|While I am getting my coat, the little black telephone rings again.
+play sound|ring
+play music|unease
+show iris|uneasy|left
+show jonah|uneasy|center
+show rhea|uneasy|right
+say Jonah|Don't touch it.
+say Narrator|Three short rings. A pause. Then one.
+say Narrator|We stand there staring at the thing. It stops. Rhea has a hand on my shoulder. Iris moves her coat away from the telephone, and the page under my signature rustles.
+say Narrator|Somebody has started to write in the empty space.
+say Narrator|No pen is touching the page. The line appears slowly, in the careful handwriting of somebody who used to do crosswords at the kitchen table.
+say Narrator|Casey.
+say Narrator|I can't breathe properly for a moment. Iris takes the sheet off the desk and puts it face-down. Jonah says something, but it is too quiet for me to understand.
+say Casey|I'm all right.
+say Rhea|You don't have to be. Let's go towards the door.
+say Narrator|We walk to the side entrance. The corridor seems longer than it was when I arrived.
+go corridor_change
+
+scene corridor_change|corridor
+transition fade|600
+say Narrator|The first door has a circle on it. The second has a square. The third has a leaf.
+say Narrator|I can see the little side entrance at the end of the corridor. Then the door nearest it opens by about an inch without anybody touching it.
+play sound|latch
+say Narrator|The door has a room number.
+say Casey|Three fourteen.
+say Iris|There isn't a 314.
+say Rhea|Don't go near it.
+say Narrator|We have all stopped. It is a few feet away, and there is something moving on the other side of it. Not somebody walking. Something moving a long way off, as though the doorway leads into a room much larger than the hotel.
+say Narrator|A voice asks whether I would like a cup of tea.
+say-rich Narrator|It is [em]my mother's voice[/em]. I know it before I know the words. It is the voice she used when I used to come home from work and sit at her kitchen table.
+say Narrator|Iris closes her eyes. Jonah says very quietly that he has heard something too. Rhea begins speaking, without waiting for a reply.
+say Rhea|We know we're all here. We know we can get out. It's only a door. We don't have to open it.
+say Narrator|There is a table by the wall. On it are three old cards and a little stack of paper. Iris says they weren't there when she came through earlier.
+say Narrator|The cards have the same symbols as the ones we saw in the records. The paper has a few lines of handwriting on it. I can read some of it from where I am standing.
+say Narrator|I don't want to touch it. I want very badly to hear my mother speak again.
+say Iris|We need to work out what we actually know, and then decide what to do. Not ask that thing any questions.
+hide iris
+hide jonah
+hide rhea
+go choose_companion
+
+scene choose_companion|corridor
+script-begin
+let breadth = 0;
+if vars.paper > 0 { breadth += 1; }
+if vars.calls > 0 { breadth += 1; }
+if vars.stairs > 0 { breadth += 1; }
+vars.breadth = breadth;
+script-end
+screen Hold to what is real|Ask one of the others to stay beside you while the group takes stock. Everyone remains within sight of the exit.
+ui column
+ui-style #29263a|#fff0d7|#b3a48b|100
+widget label-format|record|Documented details: ${proof}
+widget label-format|areas|Evidence sources visited: ${breadth}
+widget progress|irisnote|iris|4|Time with Iris
+widget progress|jonahnote|jonah|4|Time with Jonah
+widget progress|rheanote|rhea|4|Time with Rhea
+widget choice|iris|1|Ask Iris to stay beside you
+widget choice|jonah|2|Ask Jonah to stay beside you
+widget choice|rhea|3|Ask Rhea to stay beside you
+choice Ask Iris to stay beside you|companion_iris
+choice Ask Jonah to stay beside you|companion_jonah
+choice Ask Rhea to stay beside you|companion_rhea
+scene companion_iris|corridor
+set companion|iris
+set companion_name|Iris
+set trusted|0
+show iris|uneasy|right
+say Iris|Of course.
+when-num iris|ge|2|iris_anchor
+say Narrator|She comes over to the table and rests her fingertips on it. We haven't had much time to talk, but I am very glad she is here.
+go final_first
+scene iris_anchor|corridor
+set trusted|1
+say Iris|You don't have to do anything because of what it says. I know how that feels.
+say Narrator|I remember the conversation we had in her office. I let myself look at her instead of at the open door.
+go final_first
+scene companion_jonah|corridor
+set companion|jonah
+set companion_name|Jonah
+set trusted|0
+show jonah|uneasy|right
+say Jonah|Yeah. I'm here.
+when-num jonah|ge|2|jonah_anchor
+say Narrator|He stands where I can see him without having to turn away from the door. I can tell from his expression that he is trying just as hard as I am to keep calm.
+go final_first
+scene jonah_anchor|corridor
+set trusted|1
+say Jonah|It's a reply, remember? We don't know who's made the first sound, and we don't have to be the next person to answer.
+say Narrator|I remember how carefully we listened to the recording. I nod. It helps to have something definite to do.
+go final_first
+scene companion_rhea|corridor
+set companion|rhea
+set companion_name|Rhea
+set trusted|0
+show rhea|uneasy|right
+say Rhea|Right here.
+when-num rhea|ge|2|rhea_anchor
+say Narrator|She says it without taking her eyes off me. I put my hand on the table and try to slow my breathing.
+go final_first
+scene rhea_anchor|corridor
+set trusted|1
+say Rhea|Remember the arrow on the drawing? It points back. We can go back. You and I know what we're looking at.
+say Narrator|I take one breath, then another. It is very good to hear something I know to be true.
+go final_first

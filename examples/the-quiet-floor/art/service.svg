@@ -1,0 +1,32 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="640" height="360" viewBox="0 0 640 360">
+<defs><linearGradient id="atmos" x2="0" y2="1"><stop stop-color="#505459"/><stop offset="1" stop-color="#383e4b"/></linearGradient><radialGradient id="vignette"><stop offset=".35" stop-color="#080b13" stop-opacity="0"/><stop offset="1" stop-color="#090b14" stop-opacity=".45"/></radialGradient></defs>
+<rect x="0" y="0" width="640" height="360" fill="url(#atmos)" />
+<path d="M0 0L276 134H364L640 0Z" fill="#424957" />
+<path d="M0 360L276 220H364L640 360Z" fill="#67616c" />
+<path d="M0 0L276 134V220L0 360Z" fill="#6c6870" />
+<path d="M640 0L364 134V220L640 360Z" fill="#53535e" />
+<rect x="276" y="134" width="88" height="86" fill="#4b4c58" />
+<path d="M276 134L276 220" fill="none" stroke="#999087" stroke-width="1" stroke-linecap="round"/>
+<path d="M364 134L364 220" fill="none" stroke="#999087" stroke-width="1" stroke-linecap="round"/>
+<path d="M42 84L138 102V270L42 288Z" fill="#6f6a72" />
+<ellipse cx="120" cy="202.32" rx="4" ry="4" fill="#c8b28b" />
+<path d="M164 120L229 138V241L164 259Z" fill="#7e7375" />
+<ellipse cx="211" cy="200.62" rx="4" ry="4" fill="#c8b28b" />
+<path d="M465 84L570 102V270L465 288Z" fill="#707783" />
+<ellipse cx="552" cy="202.32" rx="4" ry="4" fill="#c8b28b" />
+<ellipse cx="92" cy="144" rx="8" ry="8" fill="#d8caa5" />
+<rect x="193" y="159" width="15" height="15" fill="#d8caa5" />
+<path d="M507 144Q524 125 540 149Q525 163 507 144Z" fill="#c9d4ae" />
+<path d="M0 29L276 148L364 148L640 29" fill="none" stroke="#9e8c7b" stroke-width="5"/>
+<path d="M276 220L364 220" fill="none" stroke="#9d877b" stroke-width="2"/>
+<ellipse cx="320" cy="72" rx="26.48" ry="7" fill="#d9c3ac" />
+<ellipse cx="320" cy="72" rx="46.32" ry="20" fill="#dfc8a9" opacity=".10"/>
+<ellipse cx="320" cy="116" rx="19.44" ry="7" fill="#d9c3ac" />
+<ellipse cx="320" cy="116" rx="37.96" ry="20" fill="#dfc8a9" opacity=".10"/>
+<rect x="419" y="162" width="23" height="35" fill="#a8a49b" />
+<rect x="416" y="196" width="29" height="6" fill="#80695e" />
+<rect x="423" y="179" width="14" height="12" fill="#bd8f75" />
+<path d="M430 180Q413 154 409 163Q417 178 430 180Z" fill="#788e77" />
+<path d="M430 180Q439 151 448 158Q445 173 430 180Z" fill="#899984" />
+<rect x="0" y="0" width="640" height="360" fill="url(#vignette)" />
+</svg>

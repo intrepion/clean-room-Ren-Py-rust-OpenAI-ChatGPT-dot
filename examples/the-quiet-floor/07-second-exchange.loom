@@ -1,0 +1,121 @@
+scene jonah_n2|exchange
+set second|jonah
+add jonah|1
+add calls|1
+show jonah|neutral|right
+play music|quiet
+transition fade|500
+when first|jonah|jonah_n2_again
+say Jonah|Let me bring you up to speed. This panel contains old training recordings. We've got one that shouldn't be here. Three rings, one reply. The label matches an old porter request.
+say Casey|And what is it actually recording?
+say Jonah|That's what I'd very much like to know.
+go jonah_n2_middle
+scene jonah_n2_again|exchange
+say Jonah|Thanks for coming back. I've kept that clip. I made two copies, and neither copy seems to agree with the other one anymore.
+say Casey|What do you mean?
+say Jonah|Listen.
+go jonah_n2_middle
+scene jonah_n2_middle|exchange
+say Narrator|Jonah sits behind the small speaker on the desk. It is an ordinary office speaker, with a tiny green light next to the dial.
+say Narrator|He plays a recording of a voice saying hello, then there is a pause. The speaker makes a popping sound and a second voice says hello in exactly the same tone.
+say Jonah|That's yesterday. Now this is the working copy.
+say Narrator|The first voice says hello. The second voice says, Can you hear me in there?
+show jonah|uneasy|right
+say Casey|Who's that?
+say Jonah|The first voice is mine. The second one sounds like my father.
+say Narrator|He says it very quietly. He turns the volume down another little notch.
+say Casey|Does your father know you work here?
+say Jonah|He died when I was twenty-six.
+say Narrator|He doesn't look at me. The little fan on the speaker turns off, and I realise it has been the only noise coming from the room.
+say Jonah|There are only three words. I know a person can sound like another person on a bad recording. But I used to phone him whenever I got somewhere and he'd always start with Can you hear me in there? Like I was in a box on the other end of the line.
+say Casey|Did you reply?
+say Jonah|To the speaker? No.
+say Narrator|He rubs his right thumb over the seam of his sleeve.
+say Jonah|I wanted to, though.
+say Casey|I can understand that.
+say Jonah|I keep thinking if there were a reason for it, it wouldn't have to be a frightening reason. But I have heard the thing play my name three times today. And each time it says it a little louder.
+say Narrator|He stops the recording. On the desk is a little list from the old hotel handbook. Incoming, acknowledgment, personal message. The company used this language for its records, long before there were digital copies.
+say Jonah|I want to see what's actually repeated. Not what I think I hear in it.
+go jonah_n2_puzzle
+scene jonah_n2_puzzle|exchange
+play music|unease
+screen Compare the copies · first pass|The original clip is “Hello — Hello.” The working copy is “Hello — Can you hear me in there?” Identify the shared part.
+ui anchor
+ui-style #29263a|#fff0d7|#b3a48b|100
+widget label|lines|ORIGINAL: Hello / Hello · WORKING: Hello / Can you hear me in there?
+place lines|0|0|1000|260
+widget hotspot|first|1|The first voice
+place first|0|300|460|650
+widget hotspot|reply|2|The reply
+place reply|540|300|460|650
+choice First voice: Hello|jonah_n2_right
+choice The second, changed voice|jonah_n2_wrong
+scene jonah_n2_right|exchange
+add proof|1
+play sound|click
+say Jonah|That part matches. We can't use the reply to verify the source.
+go jonah_n2_puzzle2
+scene jonah_n2_wrong|exchange
+say Jonah|The reply has changed. The first Hello is the shared part.
+go jonah_n2_puzzle2
+scene jonah_n2_puzzle2|exchange
+screen Compare the copies · second pass|The handbook classifies the first call as “request”, the second as “reply”. A changed reply is not an independent request. Type or choose its classification.
+ui anchor
+ui-style #29263a|#fff0d7|#b3a48b|100
+widget label|order|FIRST CALL → REPLY
+place order|0|0|1000|220
+widget entry|category|1|3|Classification of the changed sample
+place category|0|220|1000|780
+choice Reply|jonah_n2_right2
+choice Request|jonah_n2_wrong2
+choice Dial tone|jonah_n2_wrong2
+scene jonah_n2_right2|exchange
+add proof|1
+play sound|click
+say Jonah|It's an answer, not a new caller. That's something.
+go jonah_n2_after
+scene jonah_n2_wrong2|exchange
+say Jonah|The changed part is the reply. It doesn't independently establish a new caller.
+go jonah_n2_after
+scene jonah_n2_after|exchange
+set voice_clue|yes
+play music|quiet
+say Narrator|He traces the progression of the recordings in his notebook. The first voice is always the same. A pause follows, then the second voice changes into somebody the listener might know.
+say Jonah|I think it wants me to answer.
+say Casey|That would explain why it keeps saying hello.
+say Narrator|He takes his headphones off. The skin behind his ears is pink. He has clearly been sitting here for a long time.
+say Jonah|I keep wondering what it would say if I said something back. I don't want to. But there's a part of me that wants to know.
+say Casey|You can want to know and still decide not to.
+say Narrator|He looks at me, and then at the speaker.
+screen Leaving the exchange|Will you offer to be there if the voice comes again, or give Jonah space to decide?
+choice Offer to find him if the telephone calls again.|jonah_n2_trust
+choice Suggest taking the rest of the night quietly.|jonah_n2_space
+scene jonah_n2_trust|exchange
+add jonah|1
+say Casey|If it calls again, we can listen to it together. You don't have to be the only person who hears it.
+play voice|breath
+say Jonah|That's... yeah. That would help.
+say Narrator|We turn the volume down and I help him gather the cups.
+go jonah_n2_finish
+scene jonah_n2_space|exchange
+say Casey|Why don't we head upstairs for now?
+say Jonah|Yes. I've had enough of this room.
+go jonah_n2_finish
+scene jonah_n2_finish|exchange
+when-num jonah|ge|4|jonah_memory
+hide jonah
+go second_end
+scene jonah_memory|exchange
+set unlock_jonah_memory|yes
+show jonah|neutral|right
+say Narrator|Jonah holds up one finger, then searches through the messages on his phone. He finds a sound file from years ago and asks if I would listen.
+say Narrator|It is the voice of a man saying, I can see the van from here. Then the man laughs because somebody in the background has made a rude sound.
+say Jonah|That's Dad. I saved it because he was always sending me messages like that. I never thought much about it.
+say Casey|He sounds as though he was having a very good time.
+say Jonah|He was at my aunt's party. He got the wrong van. We ended up looking for him on a different road.
+say Narrator|He plays it once more, then closes the file.
+say Jonah|That one's real. I know where it came from.
+say Casey|Yes.
+say Narrator|He slips his phone into his pocket. We go upstairs together.
+hide jonah
+go second_end

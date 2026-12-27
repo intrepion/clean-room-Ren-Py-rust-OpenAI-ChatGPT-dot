@@ -1,0 +1,122 @@
+scene rhea_n2|service
+set second|rhea
+add rhea|1
+add stairs|1
+play music|quiet
+show rhea|neutral|right
+transition fade|500
+when first|rhea|rhea_n2_again
+say Rhea|Here. This is the accessible part of the service level. The old plan lists three cupboards. Near, middle and far. The list also has one symbol which doesn't appear anywhere on the plan: a triangle.
+say Casey|Why would somebody include a fourth?
+say Rhea|That is what I thought I'd try to find out.
+go rhea_n2_middle
+scene rhea_n2_again|service
+say Rhea|I'm pleased you came back. We didn't imagine the flowers yesterday. I took a photo before I left and when I came in tonight they were back on the other windowsill.
+say Casey|Did anybody move them?
+say Rhea|I asked. Nobody remembered touching them.
+go rhea_n2_middle
+scene rhea_n2_middle|service
+say Narrator|The service wing seems different tonight. A shallow puddle by the far wall has dried, and the plastic flowers are on their original windowsill. Rhea has stuck a little paper marker beside the first cupboard, and another beside the last one.
+say Rhea|I don't want to get lost in a corridor I've walked a thousand times. The notes are for us, not for anything else.
+say Casey|Fair enough.
+say Narrator|We walk past the three cupboards, in order. There is no fourth one. The corridor ends in a solid wall, with a pipe running along the ceiling.
+say Rhea|Look at this.
+say Narrator|She shows me the older floor plan. There is a little triangle drawn at the end of the service wing, in the region which is now a blank wall. It isn't attached to a room. A handwritten arrow points back towards the stairs.
+say Casey|Maybe that symbol meant turn around.
+say Rhea|Maybe. The newest version doesn't have it.
+say Narrator|We stand quietly at the dead end. Rhea runs a finger over the edge of the old drawing. The wall makes a low hollow sound. It is the kind of sound I associate with someone moving into the room adjacent to mine.
+say Rhea|I heard that last night as well.
+say Casey|Did you see anything?
+say Rhea|No. But when I went upstairs, my daughter rang me. I'd told her not to phone until the morning unless something was wrong. She asked if she could speak to me for a minute.
+say Narrator|Rhea squeezes the edge of the drawing.
+say Rhea|She told me she was worried about the spelling test. I told her she'd be fine. Then I realised she was talking on my mobile, and last night's room was making exactly the same sound.
+say Casey|The words?
+say Rhea|Not the words. The little noise the phone makes before she says my name.
+say Narrator|She takes her mobile out of her coat and shows me a message sent this morning. Her daughter is smiling with her school bag on, one sock down around her ankle.
+say Rhea|She's fine. She's absolutely fine. That's why I can't bear hearing it down here.
+go rhea_n2_puzzle
+scene rhea_n2_puzzle|service
+play music|unease
+screen Overlay the plans · first pass|Both present-day and older plans have circle, square and leaf in that order. Only the older plan has a triangle beside the blank end, with an arrow pointing back. Place the triangle where its documented meaning actually fits.
+ui anchor
+ui-style #29263a|#fff0d7|#b3a48b|100
+widget label|map|Stairs ← CIRCLE · SQUARE · LEAF · Blank end △
+place map|0|0|1000|250
+widget match|triangle|1|3|Old △ mark
+place triangle|0|250|1000|750
+choice At the blank end|rhea_n2_right
+choice At the middle cupboard|rhea_n2_wrong
+choice At the stairs|rhea_n2_wrong
+scene rhea_n2_right|service
+add proof|1
+play sound|click
+say Rhea|There it is. It marks the end. It isn't a door label.
+go rhea_n2_puzzle2
+scene rhea_n2_wrong|service
+say Rhea|Not a cupboard or the stairs. It's next to the blank end of the corridor.
+go rhea_n2_puzzle2
+scene rhea_n2_puzzle2|service
+screen Overlay the plans · second pass|The only arrow near the triangle points towards the stairs. What direction is documented?
+ui anchor
+ui-style #29263a|#fff0d7|#b3a48b|100
+widget label|direction|△ → BACK TOWARD RECEPTION
+place direction|0|0|1000|220
+widget hotspot|back|1|Return toward the stairs
+place back|0|270|460|680
+widget hotspot|wall|2|Continue through the blank wall
+place wall|540|270|460|680
+choice Back toward reception|rhea_n2_right2
+choice Beyond the blank wall|rhea_n2_wrong2
+scene rhea_n2_right2|service
+add proof|1
+play sound|click
+say Rhea|Yes. It tells you how to get out, not how to get in.
+go rhea_n2_after
+scene rhea_n2_wrong2|service
+say Rhea|It points back towards the stairs. We don't know what, if anything, is beyond that wall.
+go rhea_n2_after
+scene rhea_n2_after|service
+set place_clue|yes
+play music|quiet
+say Narrator|Rhea folds the plan and puts it in her pocket. We turn towards the stairs.
+play sound|ring
+say Narrator|A telephone rings behind the wall. Once. Then three more times.
+show rhea|uneasy|right
+say Rhea|No.
+say Narrator|A child's voice says, Mum?
+say Narrator|Rhea doesn't move. I watch her face, and I can see it has become much too still.
+say Casey|That isn't her.
+say Rhea|I know.
+say Narrator|There is a small sound in the wall, like somebody leaning their shoulder against the other side.
+say Rhea|I know that.
+screen The blank wall|Rhea is trying not to answer. Will you remind her of the message she showed you earlier?
+choice Offer to stay with her if she hears it again.|rhea_n2_trust
+choice Suggest returning upstairs immediately.|rhea_n2_space
+scene rhea_n2_trust|service
+add rhea|1
+say Casey|You showed me the photo of her this morning. She's safe. If the sound comes back, find me, or Iris or Jonah.
+play voice|breath
+say Rhea|Yes. Good.
+say Narrator|She looks at her phone again, then puts it away.
+go rhea_n2_finish
+scene rhea_n2_space|service
+say Casey|Come on. We don't need anything else from here tonight.
+say Rhea|You're right. Let's go.
+go rhea_n2_finish
+scene rhea_n2_finish|service
+when-num rhea|ge|4|rhea_memory
+hide rhea
+go second_end
+scene rhea_memory|service
+set unlock_rhea_memory|yes
+show rhea|neutral|right
+say Narrator|Rhea stops at the end of the corridor and tells me to wait a moment. She opens the photo of her daughter again, then swipes to another photograph.
+say Rhea|Here's her last birthday. We couldn't get all the candles to light at once. She was laughing too hard to blow any of them out anyway.
+say Casey|She looks really happy.
+say Rhea|She is. She's a kind kid. She gets scared of things and then she does them. I hope she doesn't think she has to stop being scared.
+say Narrator|Rhea puts the phone down and looks at the blank wall.
+say Rhea|I don't want her to think that.
+say Casey|She won't.
+say Narrator|We go up without answering the voice.
+hide rhea
+go second_end

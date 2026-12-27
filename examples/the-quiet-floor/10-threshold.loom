@@ -1,0 +1,127 @@
+scene final_first|corridor
+play music|threshold
+say Narrator|I put the three cards on the table. One shows the duplicated register entry, absurdly neat, with its blank surname. One shows a trace of the telephone recording, in the form of two little lines separated by a pause. The third is a triangle, with an arrow pointing towards the lobby.
+say Narrator|There is a fourth scrap half underneath the other cards: Record what you can confirm. Name no one who isn't present. Keep the door closed.
+say Narrator|I recognize the line from the resident book. I do not know who put it here. But I know who has been standing next to me since the beginning of this evening, and I know the difference between an actual person and a voice in an empty room.
+say-format Narrator|I can see ${companion_name}'s hand resting on the table. I begin sorting the records into the things that really happened, and the things that would be very tempting to believe.
+screen Threshold · 1 of 3|The copied records confirm an unnamed 314, not the identity of a resident. A voice uses familiar words, but no caller has been independently identified. Match the evidence to what it establishes.
+ui anchor
+ui-style #29263a|#fff0d7|#b3a48b|100
+widget label|record|Recorded room: 314 · Name: blank · Caller: unverified
+place record|0|0|1000|250
+widget match|identity|1|3|Unnamed 314 record
+place identity|0|250|1000|750
+choice A record with no identified resident|final_right1
+choice A confirmed guest's identity|final_wrong1
+choice The identity of the voice|final_wrong1
+scene final_right1|corridor
+add final_score|1
+play sound|click
+say Narrator|I lay the card next to the blank-name note. They match. We have a number and a record. Not a person.
+go final_second
+scene final_wrong1|corridor
+say Narrator|I start to move the card towards the voice trace, then stop. There isn't a resident name to match it to. That is the one thing we can say for certain.
+go final_second
+
+scene final_second|corridor
+say Narrator|The voice says, The kettle's on.
+say Narrator|It is such a terribly ordinary thing to say. I remember evenings when I would arrive home from the library and Mum would switch on the kettle without looking up.
+say Narrator|The room is silent after that. If I answer, I am going to be doing exactly what this thing wants somebody to do.
+say Narrator|I remember Jonah's notes. A reply changes to fit whoever is listening. It isn't a separate caller, and it isn't somebody I have identified. There are people standing right here. I don't need to give the voice anything.
+screen Threshold · 2 of 3|The warning says “Name no one who isn't present.” The telephone's reply may imitate someone important. Which kind of witness can you name?
+ui anchor
+ui-style #29263a|#fff0d7|#b3a48b|100
+widget label-format|witness|You are here with ${companion_name}, a person you can see.
+place witness|0|0|1000|220
+widget entry|answer|1|3|Choose a category for a confirmed witness
+place answer|0|220|1000|780
+choice Present|final_right2
+choice Remembered|final_wrong2
+choice Unseen|final_wrong2
+scene final_right2|corridor
+add final_score|1
+play sound|click
+say Narrator|I leave the unseen voice unnamed. I look at my companion.
+go final_third
+scene final_wrong2|corridor
+say Narrator|For a moment I want to write my mother's name. Then I see the handwriting on the empty page again, and put the pen down.
+go final_third
+
+scene final_third|corridor
+say Narrator|The triangle card is still on the table. The arrow points back along the corridor, towards the entrance. It is a small beautiful thing, the way a person can still leave a clue for somebody else even when they do not know what is happening.
+say Narrator|The door does not move. The dark space on the other side of it has acquired a narrow strip of yellow light, like the glow under my mother's kitchen door.
+say Narrator|I look away from it.
+screen Threshold · 3 of 3|The old plan marks a triangle at the blank end. Its documented arrow points back towards reception. Choose the direction the plan actually verifies.
+ui anchor
+ui-style #29263a|#fff0d7|#b3a48b|100
+widget label|map|Reception ← CORRIDOR · △ Blank end
+place map|0|0|1000|250
+widget hotspot|back|1|Toward reception
+place back|0|300|460|650
+widget hotspot|door|2|Toward room 314
+place door|540|300|460|650
+choice Back toward reception|final_right3
+choice Into the unverified room|final_wrong3
+scene final_right3|corridor
+add final_score|1
+play sound|click
+say Narrator|I turn the arrow towards the lobby. There.
+go final_decision
+scene final_wrong3|corridor
+say Narrator|I hesitate. My companion taps the arrow with a finger, and I turn it round the right way.
+go final_decision
+
+scene final_decision|corridor
+say Narrator|We have written down the things we can confirm. The blank room number, the pattern of the voice, the direction on the old plan. The three cards are on the table in front of us.
+say Narrator|There is one other thing to decide. I could simply go home. I could take the notes out with me if we have enough evidence. I could stay here a little while longer and close the door, if this is truly a door. Or I could look inside.
+say Narrator|From the other side of the opening, my mother calls my name.
+say Narrator|I am not going to pretend it doesn't matter to me.
+screen Your last decision|What will you do while the exit is still in sight?
+ui column
+ui-style #29263a|#fff0d7|#b3a48b|100
+widget label-format|details|Documented details: ${proof} · Sources: ${breadth}
+widget label-format|item|Carried item: ${supply} · Threshold observations: ${final_score} of 3
+widget choice|leave|1|Leave together now
+widget choice|record|2|Take the record outside
+widget choice|close|3|Stay at the threshold and close the door
+widget choice|look|4|Look inside the room
+choice Leave together now|leave_gate
+choice Take the record outside|record_gate
+choice Stay at the threshold and close the door|close_gate
+choice Look inside the room|look_gate
+
+scene leave_gate|lobby
+hide iris
+hide jonah
+hide rhea
+go ending_dawn
+scene record_gate|corridor
+when supply|copy|record_copy
+go ending_unverified
+scene record_copy|corridor
+when-num proof|ge|3|record_breadth
+go ending_unverified
+scene record_breadth|corridor
+when-num breadth|ge|2|record_final
+go ending_unverified
+scene record_final|corridor
+when-num final_score|ge|2|ending_witness
+go ending_unverified
+scene close_gate|corridor
+when-num trusted|eq|1|close_verified
+go ending_echo
+scene close_verified|corridor
+when-num final_score|eq|3|ending_closed
+go ending_echo
+scene look_gate|corridor
+when supply|tag|look_tag
+go ending_guest
+scene look_tag|corridor
+when-num trusted|eq|1|look_trust
+go ending_guest
+scene look_trust|corridor
+when-num proof|ge|3|look_proof
+go ending_guest
+scene look_proof|corridor
+when-num final_score|eq|3|ending_hidden
+go ending_guest
