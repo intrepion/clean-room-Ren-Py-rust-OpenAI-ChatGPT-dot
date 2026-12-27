@@ -1,0 +1,146 @@
+# The office route. Ruth gets to decide how she says goodbye.
+scene ruth_begin|office
+hide kiran
+hide mae
+show ruth|neutral|right
+transition fade|500
+say Narrator|Mum's office is so small that only one of us can move at a time. I remember lying under the desk listening to films through the wall while she did the accounts.
+say Ruth|I thought you were going upstairs.
+say Alex|I thought I'd keep you company.
+say Ruth|Well, you're welcome to. You might regret it.
+say Narrator|She has stacked three boxes on the floor, marked keep, recycle and ask Alex. The third one is already full.
+say Alex|Why have you got my Year Five school photograph?
+say Ruth|Because you look adorable in it.
+say Alex|I look like I just fell out of a tree.
+say Ruth|You were growing into your hair.
+say Narrator|Inside the next folder is a list of old staff members. She has made a note of who moved, who retired and who has died. Several names have a little blue dot next to them.
+say Ruth|Those are the people who said they'd come tonight. I don't know if I've got enough tickets for everyone's guests.
+say Alex|Mae and Kiran are dealing with the doors. You don't have to do everything.
+say Ruth|I know. It's just a habit.
+say Narrator|There is an empty picture frame propped against the wall. Behind it I find a photograph of Mum and Dad standing under the Rialto sign on the day they took over. Dad is trying not to blink.
+say Narrator|He died six years ago. Mum kept running the cinema. She moved the bills around until they were mostly being paid on time, she opened the place every morning, and at Christmas she insisted there was nothing she needed from me.
+say Alex|Do you want to keep this one?
+say Ruth|Oh. I wondered where that had gone.
+say Narrator|She takes the photograph and sits down. The noise from the foyer is quite cheerful. We can hear Mae arguing with somebody about the correct place to put the ticket scanner.
+say Ruth|I wasn't planning on selling. I was planning on getting it through another winter.
+say Alex|I know.
+say Ruth|And then it looked as though every winter was going to be like the last three. I can't do it on my own anymore.
+say Narrator|She says it matter-of-factly, but she doesn't put the photograph down.
+screen A difficult decision|Mum needs to be heard, not told how to feel.
+choice Ask how she feels about the sale now.|ruth_listen
+choice Reassure her she made a practical decision.|ruth_reassure
+scene ruth_listen|office
+add ruth_trust|1
+say Alex|How do you feel now that the sale's actually happening?
+say Ruth|Monday I was delighted. Yesterday I sat in my car for twenty minutes without turning the engine on.
+say Alex|I didn't know that.
+say Ruth|I didn't tell anybody. I'm fine, honestly. I'm not even sure I want it back. I'm just not used to having somewhere else to be.
+say Alex|You can feel all of that. You don't have to pick one.
+say Narrator|She looks at me. Then she reaches for a folded cloth and wipes the glass of the photograph frame.
+say Ruth|I think I'd like this at home.
+go ruth_middle
+scene ruth_reassure|office
+say Alex|It was the sensible thing to do, Mum. You couldn't keep losing money forever.
+say Ruth|No. I know that.
+say Alex|And Dad wouldn't have wanted you working all these hours.
+say Ruth|I'd rather he was here to tell me that himself.
+say Narrator|I stop talking. She reaches for a pile of papers and puts them into the recycling box.
+say Alex|I'm sorry. I didn't mean that to sound like I knew what was best.
+say Ruth|It's all right, love. Pass me that rubber band.
+go ruth_middle
+scene ruth_middle|office
+say Narrator|We fill the keep box with a few things she has actually asked for, and stop accepting the suggestion that everything from the desk "might be useful".
+say Ruth|What am I going to do with thirty-six rulers?
+say Alex|Construct a very inaccurate fence.
+show ruth|neutral|right
+say Ruth|Don't tempt me.
+say Narrator|A book with a torn spine falls from the top shelf. It's a scrapbook of newspaper cuttings, opening notices, complaints, reviews, photographs of the cinema's front at different times of year.
+say Narrator|Near the back I find a small clipping about the Saturday an electrical fault forced them to stop a screening halfway through. Mum had refunded every ticket. Dad bought ice cream from the shop next door for the children who were waiting to be picked up.
+say Alex|I remember that! You were both so cross, and Dad came back with three carrier bags.
+say Ruth|We did have some ridiculous days.
+say Narrator|She settles the book on her lap and looks through two more pages with me. At the bottom there is a postcard which somebody pushed through the letterbox when Dad was ill.
+say Ruth|I've spent more time in this office than anywhere else. But I don't think I want to remember every bit of it.
+say Alex|We can keep the things you like remembering.
+say Ruth|Yes.
+say Narrator|She lifts the stack of posters. At the very bottom is a small red enamel sign which used to hang outside whenever the cinema was open. She turns it over. The paint has come off the back, and somebody has pencilled our family name next to a nail hole.
+say Ruth|Your dad made that bracket. Took him about an hour to get it level.
+say Alex|It was still crooked.
+say Ruth|We didn't mention that.
+say Narrator|The applause from downstairs rattles the glass of the filing cabinet. Mum checks her watch.
+say Ruth|They'll be out at ten. I should go down for a bit. I suppose I ought to stand in the doorway and say goodbye to people.
+say Alex|Only if you want to.
+say Ruth|Part of me does. Part of me wants to go straight home and watch something silly with my feet up.
+say Narrator|There's a whole evening left. The office is nearly empty, and if we finish now, Mum has a real choice about how to spend the rest.
+screen A last evening|Mum has worked here for decades. What would let her finish on her own terms?
+choice Offer to stay beside her at the doors when the audience leaves.|ruth_doors
+choice Offer to close up with Mae so Mum can leave early with you.|ruth_home
+scene ruth_doors|foyer
+add ruth_trust|1
+set ruth_final|doors
+say Alex|Why don't we both go down when the film ends? I'll get the coats and point people to the exits. You can talk to whoever you like, and when you've had enough, we can go.
+say Ruth|Would you?
+say Alex|Yes. You can even tell me to leave you alone for a bit.
+say Narrator|She laughs. We finish the boxes, carry them into the foyer and leave them by the door. Mum changes into a jacket which she says has proper pockets.
+say Ruth|Don't let anybody get a photograph of me with that popcorn machine. I should like to have one decent last photograph.
+say Alex|Understood.
+when-num ruth_trust|ge|2|ruth_secret
+go ruth_goodbye
+scene ruth_home|office
+add ruth_trust|1
+set ruth_final|home
+say Alex|We could ask Mae to lock up tonight. Kiran has the courtyard in hand. If that's all right with them, I can take you home whenever you want.
+say Ruth|There's still a lot to do.
+say Alex|The boxes are finished. We can get the last of the rubbish in the morning. I'm staying the night anyway.
+say Narrator|Mum calls Mae. They talk for a while about the alarms, the keys and who has the little notebook with the closing checklist. When Mum hangs up, she looks surprised.
+say Ruth|She says I should have gone home an hour ago.
+say Alex|Shall we?
+say Ruth|Let's just put the photograph in the car first.
+when-num ruth_trust|ge|2|ruth_secret
+go ruth_morning
+scene ruth_secret|photograph
+set unlock_first_day|yes
+say Narrator|While we put the boxes in the car, Mum takes the framed photograph out of the keep box. She holds it quite close, as though there are details in the picture she has never noticed.
+say Ruth|You know, on our first morning we were both terrified. It was just going to be the two of us. We bought enough sweets for the entire town and then your dad dropped the float down the back of the counter.
+say Alex|Did you get it out again?
+say Ruth|In the end. We gave somebody change in pennies for a whole ten-pound note.
+say Narrator|She points at a mark on Dad's sleeve.
+say Ruth|He'd been painting the entrance, and there was no time to change before they took the picture.
+say Alex|I never heard that story.
+say Ruth|There are loads you haven't heard.
+say Narrator|We sit on the edge of the boot and she tells me about the first film, and the first time somebody complained about the seats, and the morning she found out she was going to have me. I don't try to remember every word. I just listen.
+when ruth_final|doors|ruth_goodbye
+go ruth_morning
+scene ruth_goodbye|nightstreet
+hide ruth
+theme classic
+transition dissolve|600
+set ending|at_the_door
+set unlock_at_the_door|yes
+say Narrator|The film ends at ten past ten. We open both doors to the street. Mum stands at one and I stand at the other.
+say Narrator|People come out at different speeds. Some want a photograph with the sign. Some shake Mum's hand. A woman in a wheelchair calls her by her maiden name, and for the next five minutes they talk about the school they went to together.
+show ruth|neutral|right
+say Ruth|Right. I'm going to say goodnight to the rest of them.
+say Narrator|She waits until the last few customers have collected their coats. Then she goes back inside, looks up at the empty balcony and turns off the switch at the end of the counter.
+say Ruth|There.
+say Narrator|She takes my hand on the way out. We don't say anything until we reach the car.
+say Ruth|Fancy chips?
+say Alex|Always.
+say Narrator|We drive past the cinema one more time and put the radio on.
+end
+scene ruth_morning|kitchen
+hide ruth
+theme classic
+transition fade|700
+set ending|breakfast
+set unlock_breakfast|yes
+say Narrator|At eight thirty we're home. Mum has kicked off her shoes, and I have found a very old quiz show on the television. The framed photograph is already on the sideboard.
+show ruth|neutral|right
+say Ruth|This is quite nice.
+say Alex|You don't sound entirely convinced.
+say Ruth|I'm not quite used to it yet.
+say Narrator|We watch television for a little longer. Just after eleven Mae texts to say the doors are locked. I show Mum the message and she smiles.
+say Narrator|In the morning I find her in the kitchen with a frying pan on the hob. Through the window, the garden is shining after the rain.
+say Ruth|Want eggs? I've got absolutely nowhere to be.
+say Alex|Yes, please.
+say Narrator|We eat breakfast at the table. Usually I'm up early on a Sunday to catch my train. Today I change my ticket. There are plenty of later trains, and she hasn't finished her coffee.
+end

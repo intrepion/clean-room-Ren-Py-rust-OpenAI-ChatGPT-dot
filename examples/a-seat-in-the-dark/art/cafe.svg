@@ -1,0 +1,55 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 360" width="640" height="360">
+<rect x="0" y="0" width="640" height="360" fill="#d0a88d" />
+<rect x="0" y="251" width="640" height="109" fill="#8c665d" />
+<rect x="0" y="0" width="640" height="30" fill="#634447" />
+<rect x="245" y="48" width="348" height="165" fill="#ede0c4" />
+<rect x="20" y="49" width="178" height="175" fill="#645b5c" />
+<rect x="29" y="58" width="160" height="157" fill="#8eaea9" />
+<path d="M109 58L109 215" fill="none" stroke="#544a50" stroke-width="6" stroke-linecap="round"/>
+<path d="M29 137L189 137" fill="none" stroke="#544a50" stroke-width="6" stroke-linecap="round"/>
+<rect x="0" y="226" width="640" height="13" fill="#af7c62" />
+<rect x="73" y="208" width="98" height="14" fill="#5a5357" />
+<rect x="97" y="178" width="61" height="31" fill="#34404d" rx="5"/>
+<circle cx="151" cy="195" r="7" fill="#e4bd81" />
+<path d="M158 188L592 48V213L158 200Z" fill="#fff1b6" opacity=".13"/>
+<text x="418" y="131" fill="#9d6859" font-size="18" font-family="serif" text-anchor="middle">SUNDAY FILM CLUB</text>
+<rect x="216" y="250" width="49" height="27" fill="#b87a67" rx="6"/>
+<path d="M219 277L219 305" fill="none" stroke="#65484a" stroke-width="4" stroke-linecap="round"/>
+<path d="M262 277L262 305" fill="none" stroke="#65484a" stroke-width="4" stroke-linecap="round"/>
+<rect x="290" y="250" width="49" height="27" fill="#b87a67" rx="6"/>
+<path d="M293 277L293 305" fill="none" stroke="#65484a" stroke-width="4" stroke-linecap="round"/>
+<path d="M336 277L336 305" fill="none" stroke="#65484a" stroke-width="4" stroke-linecap="round"/>
+<rect x="364" y="250" width="49" height="27" fill="#b87a67" rx="6"/>
+<path d="M367 277L367 305" fill="none" stroke="#65484a" stroke-width="4" stroke-linecap="round"/>
+<path d="M410 277L410 305" fill="none" stroke="#65484a" stroke-width="4" stroke-linecap="round"/>
+<rect x="438" y="250" width="49" height="27" fill="#b87a67" rx="6"/>
+<path d="M441 277L441 305" fill="none" stroke="#65484a" stroke-width="4" stroke-linecap="round"/>
+<path d="M484 277L484 305" fill="none" stroke="#65484a" stroke-width="4" stroke-linecap="round"/>
+<rect x="512" y="250" width="49" height="27" fill="#b87a67" rx="6"/>
+<path d="M515 277L515 305" fill="none" stroke="#65484a" stroke-width="4" stroke-linecap="round"/>
+<path d="M558 277L558 305" fill="none" stroke="#65484a" stroke-width="4" stroke-linecap="round"/>
+<rect x="586" y="250" width="49" height="27" fill="#b87a67" rx="6"/>
+<path d="M589 277L589 305" fill="none" stroke="#65484a" stroke-width="4" stroke-linecap="round"/>
+<path d="M632 277L632 305" fill="none" stroke="#65484a" stroke-width="4" stroke-linecap="round"/>
+<rect x="156" y="297" width="49" height="27" fill="#b87a67" rx="6"/>
+<path d="M159 324L159 352" fill="none" stroke="#65484a" stroke-width="4" stroke-linecap="round"/>
+<path d="M202 324L202 352" fill="none" stroke="#65484a" stroke-width="4" stroke-linecap="round"/>
+<rect x="230" y="297" width="49" height="27" fill="#b87a67" rx="6"/>
+<path d="M233 324L233 352" fill="none" stroke="#65484a" stroke-width="4" stroke-linecap="round"/>
+<path d="M276 324L276 352" fill="none" stroke="#65484a" stroke-width="4" stroke-linecap="round"/>
+<rect x="304" y="297" width="49" height="27" fill="#b87a67" rx="6"/>
+<path d="M307 324L307 352" fill="none" stroke="#65484a" stroke-width="4" stroke-linecap="round"/>
+<path d="M350 324L350 352" fill="none" stroke="#65484a" stroke-width="4" stroke-linecap="round"/>
+<rect x="378" y="297" width="49" height="27" fill="#b87a67" rx="6"/>
+<path d="M381 324L381 352" fill="none" stroke="#65484a" stroke-width="4" stroke-linecap="round"/>
+<path d="M424 324L424 352" fill="none" stroke="#65484a" stroke-width="4" stroke-linecap="round"/>
+<rect x="452" y="297" width="49" height="27" fill="#b87a67" rx="6"/>
+<path d="M455 324L455 352" fill="none" stroke="#65484a" stroke-width="4" stroke-linecap="round"/>
+<path d="M498 324L498 352" fill="none" stroke="#65484a" stroke-width="4" stroke-linecap="round"/>
+<rect x="526" y="297" width="49" height="27" fill="#b87a67" rx="6"/>
+<path d="M529 324L529 352" fill="none" stroke="#65484a" stroke-width="4" stroke-linecap="round"/>
+<path d="M572 324L572 352" fill="none" stroke="#65484a" stroke-width="4" stroke-linecap="round"/>
+<rect x="600" y="297" width="49" height="27" fill="#b87a67" rx="6"/>
+<path d="M603 324L603 352" fill="none" stroke="#65484a" stroke-width="4" stroke-linecap="round"/>
+<path d="M646 324L646 352" fill="none" stroke="#65484a" stroke-width="4" stroke-linecap="round"/>
+</svg>
