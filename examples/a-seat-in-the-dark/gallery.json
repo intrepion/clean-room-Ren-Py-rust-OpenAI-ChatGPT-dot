@@ -1,0 +1,11 @@
+[
+  {"id":"spare_chair","title":"The spare chair","description":"Mae finds an old notebook beneath a familiar cushion.","background":"booth","unlock":"unlock_spare_chair","scene":"mae_secret"},
+  {"id":"last_reel","title":"The last reel","description":"An audience recognises itself in five minutes of ordinary life.","background":"screening","unlock":"unlock_last_reel","scene":"mae_screen"},
+  {"id":"two_copies","title":"Two copies","description":"Some memories are best kept for the people in them.","background":"nightstreet","unlock":"unlock_two_copies","scene":"mae_private"},
+  {"id":"same_table","title":"The same table","description":"A quiet conversation under the courtyard lights.","background":"lanterns","unlock":"unlock_same_table","scene":"kiran_secret"},
+  {"id":"one_more_sunday","title":"One more Sunday","description":"A much smaller screen begins a different tradition.","background":"cafe","unlock":"unlock_one_more_sunday","scene":"kiran_cafe"},
+  {"id":"things_we_remember","title":"Things we remember","description":"A collection of handwritten stories finds a home.","background":"lanterns","unlock":"unlock_things_we_remember","scene":"kiran_book"},
+  {"id":"first_day","title":"The first day","description":"A photograph brings an old story back to life.","background":"photograph","unlock":"unlock_first_day","scene":"ruth_secret"},
+  {"id":"at_the_door","title":"At the door","description":"Ruth says goodbye in her own way.","background":"nightstreet","unlock":"unlock_at_the_door","scene":"ruth_goodbye"},
+  {"id":"breakfast","title":"Breakfast","description":"For the first time in a long while, there is nowhere else to be.","background":"kitchen","unlock":"unlock_breakfast","scene":"ruth_morning"}
+]

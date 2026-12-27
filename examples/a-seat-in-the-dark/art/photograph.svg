@@ -1,0 +1,29 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 360" width="640" height="360">
+<rect x="0" y="0" width="640" height="360" fill="#c09a79" />
+<rect x="0" y="263" width="640" height="97" fill="#936d5b" />
+<g transform="translate(101 31) rotate(-4 220 133)">
+<rect x="-10" y="-10" width="460" height="286" fill="#583e47" rx="3"/>
+<rect x="0" y="0" width="440" height="266" fill="#f0dfbb" />
+<rect x="13" y="13" width="414" height="216" fill="#b59a85" />
+<rect x="13" y="13" width="414" height="51" fill="#775b60" />
+<rect x="24" y="20" width="391" height="35" fill="#c7ad8f" />
+<text x="220" y="45" fill="#784751" font-size="22" font-family="serif" text-anchor="middle">R I A L T O</text>
+<rect x="95" y="83" width="250" height="143" fill="#6c5c62" />
+<path d="M133 229V163Q147 142 180 143Q213 142 227 163V229Z" fill="#526b76" />
+<circle cx="180" cy="119" r="28" fill="#d0a684" />
+<path d="M153 123Q136 83 172 85Q210 77 208 121L192 103L166 107Z" fill="#493b43" />
+<circle cx="171" cy="119" r="2" fill="#5c4745" />
+<circle cx="189" cy="119" r="2" fill="#5c4745" />
+<path d="M171 132Q180 140 189 132" fill="none" stroke="#805650" stroke-width="2"/>
+<path d="M225 229V163Q239 142 272 143Q305 142 319 163V229Z" fill="#925959" />
+<circle cx="272" cy="119" r="28" fill="#d0a684" />
+<path d="M245 123Q228 83 264 85Q302 77 300 121L284 103L258 107Z" fill="#715043" />
+<circle cx="263" cy="119" r="2" fill="#5c4745" />
+<circle cx="281" cy="119" r="2" fill="#5c4745" />
+<path d="M263 132Q272 140 281 132" fill="none" stroke="#805650" stroke-width="2"/>
+<text x="220" y="249" fill="#807064" font-size="12" font-family="serif" text-anchor="middle" font-style="italic">First morning, 1991</text>
+</g>
+<path d="M0 317H640V360H0Z" fill="#5e434c" />
+<rect x="391" y="297" width="187" height="46" fill="#8e3f48" rx="8"/>
+<text x="482" y="327" fill="#eacaa5" font-size="21" font-family="serif" text-anchor="middle" letter-spacing="3">OPEN</text>
+</svg>

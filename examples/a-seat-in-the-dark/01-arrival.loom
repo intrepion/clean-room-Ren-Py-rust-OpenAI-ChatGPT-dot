@@ -1,0 +1,62 @@
+# A SEAT IN THE DARK
+# Original interactive fiction by Storyloom.
+scene start|facade
+theme midnight
+set mae_trust|0
+set kiran_trust|0
+set ruth_trust|0
+set ending|unresolved
+transition fade|650
+screen A Seat in the Dark|One last Saturday at the Rialto. Three people want very different things from the evening.
+choice Go inside|arrival
+scene arrival|facade
+say Narrator|I almost walk past the Rialto. The little red bulbs above the entrance haven't been working since the summer, and without them the building looks like an ordinary shop somebody forgot to open.
+say Narrator|A sheet of printer paper is taped to the glass. Last screening, tonight at eight. Underneath, in my mother's handwriting: Yes, we still have popcorn.
+say Narrator|She has run this cinema since before I was born. Next Tuesday she hands over the keys to the new owners. They've bought the building, not the business. It will be a furniture showroom by spring.
+say Narrator|I moved away eight years ago. I send her messages on Sundays and visit at Christmas, and every year the ceiling in the foyer seems a little lower. Tonight I have come with an empty suitcase. Mum is planning to fill it with things she thinks belong to me.
+show ruth|neutral|right
+say Ruth|Alex! Oh, good. Grab the door, would you? The bottom hinge is going.
+say Alex|Hi, Mum. Nice to see you too.
+show ruth|neutral|right
+say Ruth|Come here, then.
+say Narrator|She smells of coffee and hand cream. We hug around the cardboard box she's carrying.
+say Alex|How long have you been at this?
+say Ruth|Packing? A fortnight. Actually making progress? About twenty minutes.
+say Alex|I'm here until tomorrow. Let me help.
+say Ruth|You say that now. Wait till you see the cupboard under the stairs.
+go foyer
+scene foyer|foyer
+transition slide|400
+say Narrator|Inside, the air is warm where the popcorn machine is running. Someone has polished the brass door handles, but the patches of carpet under the entrance mats are a much brighter red than the rest.
+say Narrator|The posters along the wall have been taken down. I can see little pencil marks next to each empty frame. Mum used to measure them with a ruler. My job, aged nine, was to stand back and tell her when they looked straight.
+show mae|neutral|left
+say Mae|Look who's finally come to pay their outstanding library debt.
+say Alex|Mae! I was nine. It was a DVD and you said I could take it home.
+say Mae|I did. And then I waited patiently for fifteen years.
+say Alex|It was a very good film.
+say Narrator|Mae puts a set of keys on the counter. She has cut her hair short, and there are reading glasses hooked over the collar of her jacket. She used to let me sit in the projection booth as long as I didn't touch anything that was moving.
+say Mae|It's good to see you. Listen, if you've got a minute later, I could use a second pair of hands. I'm putting our little staff reel on before the film. It's been sitting in a drawer for ages.
+say Ruth|You're putting what on?
+say Mae|The reel I told you about on Thursday.
+say Ruth|Thursday was three weeks ago in my head. Fine. Just don't make me go on a microphone.
+show kiran|neutral|center
+say Kiran|Sorry! Is anyone in charge of the front doors?
+say Ruth|You're looking at her.
+say Kiran|The café had six folding tables left over from their fair. I've borrowed them, but the owner wants them back by midnight. We can set them out in the courtyard for the people who couldn't get tickets.
+say Ruth|Oh. That's lovely of you, Kiran. But the gate catches, and the bins have to go somewhere, and I haven't got—
+say Kiran|I've got it. Really. I don't want you doing anything else tonight.
+say Narrator|Kiran was two years ahead of me at school. For a spell we were inseparable. Then I left town, and the conversations became birthday messages and likes on photographs of each other's kitchens. It is surprisingly awkward to meet somebody whose dog you recognise but have never met in person.
+say Kiran|Alex. Hey.
+say Alex|Hey. A lot has happened since that coffee we kept trying to arrange.
+say Kiran|I was just about to say the same thing. I suppose we have some hours left.
+say Narrator|Mum checks the clock. Half past six. She nudges a box behind the counter with one foot.
+say Ruth|I've promised the new owners an empty office by tomorrow. There are films and things upstairs, and I don't know what most of them are anymore. I was going to sort through them during the screening.
+say Alex|We could do that together.
+say Ruth|Maybe. I'd feel terrible keeping you away from the whole thing.
+say Narrator|She means it. But she has been opening and closing the Rialto on her own for years. I can't tell if she would rather have some company tonight or some peace.
+hide mae
+hide kiran
+screen How to spend the evening|The doors open soon. Mae needs help with the film, Kiran has plans for the courtyard, and Mum has one office left to empty.
+choice Go upstairs with Mae.|mae_begin
+choice Help Kiran outside.|kiran_begin
+choice Stay with Mum.|ruth_begin

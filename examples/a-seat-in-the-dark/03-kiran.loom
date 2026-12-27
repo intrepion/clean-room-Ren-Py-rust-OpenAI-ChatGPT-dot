@@ -1,0 +1,146 @@
+# The courtyard route. Friendship can begin again, but it isn't a prize.
+scene kiran_begin|courtyard
+hide ruth
+show kiran|neutral|right
+transition fade|500
+say Narrator|The courtyard is mostly used for storing bins. Kiran has dragged them under the stairs and managed to find enough clean paving stones for two long tables.
+say Kiran|Don't laugh. It's going to look better when I've put the lights up.
+say Alex|I'm not laughing. I can't believe somebody has actually got that gate open.
+say Kiran|I used to come through it when I was sneaking in to see films after school. I've had practice.
+say Alex|You used to do that?
+say Kiran|How do you think I always knew what happened in the films I hadn't paid for?
+say Narrator|We find a bag of paper lanterns in the café's old boxes. They are all slightly crushed. The lights are on a single long string, and two of the bulbs have fallen out.
+say Alex|So what's the plan?
+say Kiran|Tea, chairs, music from someone's phone if they bring it. There are only eighty seats inside. More than eighty people remember the Rialto.
+say Narrator|There's an envelope on the table. Kiran has written a notice on the back: Your cinema memories, in your own words. A small pile of blank cards is clipped to it.
+say Alex|Are we taking statements?
+say Kiran|Not exactly. I thought we could collect some memories. No names unless they want to write them down. Maybe the library would keep them. Or I could put a little exhibition together later.
+say Alex|That's a good idea.
+say Kiran|It's a last-minute good idea.
+say Narrator|We work for a few minutes without talking. Kiran hands me the tape before I ask for it. I remember that we were rather good at doing this sort of thing together, if the sort of thing involved lifting furniture.
+say Kiran|Did you ever get that job you were applying for when you left?
+say Alex|I did, actually. I moved twice after that. I've been in the same flat for about five years.
+say Kiran|That's a long time.
+say Alex|I suppose it is.
+say Narrator|I ask Kiran about work, family, the dog. The dog is called Puzzle and apparently has very strong opinions about the postman. We laugh. Then there is a pause.
+say Kiran|I thought I'd come and see you a couple of years ago. There was a conference near your place.
+say Alex|You should have!
+say Kiran|I texted. You were having a terrible month.
+say Narrator|I vaguely remember it. I also remember thinking I could reply properly when I was a little less tired. I never did.
+screen An old friend|Kiran hasn't said it accusingly, which somehow makes it worse.
+choice Apologise for letting the friendship slip.|kiran_apology
+choice Offer to make a visit happen soon.|kiran_visit
+scene kiran_apology|courtyard
+add kiran_trust|1
+say Alex|I'm sorry. I remember that message. I thought I'd get back to you, and then I didn't. I did that a lot after I moved.
+say Kiran|I didn't expect you to be available all the time. I think after a while I just stopped asking.
+say Alex|I know. I missed talking to you.
+say Kiran|I missed you too.
+say Narrator|We both give the lights a little more attention than they need. Then Kiran holds a bulb out to me.
+say Kiran|Can you screw this one in? It's got a wonky thread.
+say Alex|Yep.
+say Narrator|I feel a little less awkward about the silence this time.
+go kiran_guests
+scene kiran_visit|courtyard
+say Alex|We should pick a weekend. You'd like the place I've got now. There are some really good bakeries around the corner.
+say Kiran|Probably. Let's see.
+say Alex|I'll send you some dates.
+say Kiran|Okay.
+say Narrator|It is the obvious thing to say. I can tell it wasn't quite the thing Kiran needed to hear. Still, they hand me the other end of the lights, and we keep working.
+go kiran_guests
+scene kiran_guests|courtyard
+say Narrator|At seven a woman with a red umbrella comes through the gate. She thought there might be a spare ticket. There isn't. Kiran finds her a chair and a cup.
+say Woman|My husband took me here when we were both seventeen. We saw this absolutely dreadful pirate picture, and I remember every minute of it.
+say Kiran|Would you like to write that down?
+say Woman|Only if you promise you won't put it in the paper. He told his mum we went to the church social.
+say Narrator|A few minutes later there are seven people around the table. Somebody brings a tin of homemade biscuits. Somebody else's small daughter draws a picture of the cinema with a swimming pool on the roof.
+say Alex|That would have solved a lot of the heating problems, wouldn't it?
+say Kiran|That's exactly the sort of forward-thinking design we've been lacking.
+say Narrator|A young man writes a card, crosses out two lines and asks for another. We don't look until he has finished. He writes that the Rialto was the first place he took himself to after moving out of his parents' house.
+say Narrator|The cards begin to cover the table. They aren't a petition. Some are about films, some are about people, and some are about being warm for two or three hours on a bad day.
+say Kiran|See, this is what gets me. Everybody keeps saying we've got a bigger cinema now. As if it's all about the number of screens.
+say Alex|Maybe some of this could still happen somewhere else.
+say Kiran|That's what I keep telling myself.
+say Narrator|The café owner turns up to lend us another kettle. She reads two of the cards and asks Kiran whether the little group could use her back room for a film night next month.
+say Kiran|Really? That room holds about twenty-five people.
+say Cafe owner|Twenty-six if I don't let anybody bring the big armchair.
+say Alex|You could try it once. See who comes.
+say Kiran|I could.
+say Narrator|Kiran catches my eye. I think they would love to try. But they are already the person who organises the street fair, the group chat and the volunteer rota at the library.
+say Kiran|I don't want another thing where everybody says they'll help, and then I spend Sunday stacking chairs by myself.
+say Alex|Fair.
+say Narrator|The cards rustle in the breeze. The cinema crowd inside the building has started to cheer about something. For a moment nobody at the tables says much.
+screen What comes after tonight?|The café offer is small and voluntary. Kiran needs more than a vague promise of help.
+choice Volunteer for the first film night, with a date and a job.|kiran_commit
+choice Keep tonight special; offer to help preserve the memories without starting another event.|kiran_memories
+scene kiran_commit|courtyard
+add kiran_trust|1
+set kiran_final|cafe
+say Alex|I'm here for a long weekend next month. Could we pick the Sunday? I'll take care of tickets and chairs. You can choose a film, if you feel like it.
+say Kiran|You'd come all the way back for that?
+say Alex|I'll book my train while we're still standing here. If the date doesn't work, tell me before I buy it.
+say Narrator|Kiran doesn't immediately say yes. They check their calendar, ask the café owner about the room and argue gently with her about how many chairs will fit.
+say Kiran|All right. One night. We can ask people if they want another one afterwards.
+say Alex|One night.
+say Narrator|I put the date in my phone. It's a small promise, but this time there is a place and a clock attached to it.
+when-num kiran_trust|ge|2|kiran_secret
+go kiran_cafe
+scene kiran_memories|courtyard
+add kiran_trust|1
+set kiran_final|book
+say Alex|You don't have to start a new cinema because this one's closing. Maybe we just ask the library if they'll keep these. I'll help type them up, and we can send people a copy if they leave an address.
+say Kiran|That sounds manageable.
+say Alex|Ask them what they want done with their own card first. I'd hate to put a private memory in a book without asking.
+say Kiran|Of course.
+say Narrator|They make three little trays, one for memories the library can share, one for memories that can be kept privately, and one for people who just want to take the card home.
+say Kiran|I'm so relieved I don't have to be a committee chairman tonight.
+say Alex|You are, however, chairman of biscuits.
+say Kiran|A position I have long coveted.
+when-num kiran_trust|ge|2|kiran_secret
+go kiran_book
+scene kiran_secret|lanterns
+set unlock_same_table|yes
+say Narrator|While the film is playing, Kiran fetches two mugs. We take our tea to the far table under the string of lights. Somebody has dropped a coat there, but nobody comes back for it.
+say Kiran|You remember the old benches by the playground?
+say Alex|The ones with the weirdly high backs?
+say Kiran|We decided we'd have a café there when we were adults. Serve cake for fifty pence and let everyone draw on the tables.
+say Alex|I wanted to sell books as well.
+say Kiran|It was going to be a terrible business.
+say Narrator|I laugh, then stop. I hadn't thought about that summer in years.
+say Alex|I hope you didn't think I left because I didn't care about anybody here.
+say Kiran|No. I thought you needed to leave. I just wanted there to be a bit of room for me afterwards.
+say Alex|I'd like there to be.
+say Narrator|They nod. There is no grand reconciliation, just a quiet stretch of evening with somebody I know much better than I thought I did.
+when kiran_final|cafe|kiran_cafe
+go kiran_book
+scene kiran_cafe|cafe
+hide kiran
+transition dissolve|600
+theme rose
+set ending|one_more_sunday
+set unlock_one_more_sunday|yes
+say Narrator|Four weeks later, I'm back. The café smells of toasted bread. I've made a row of twenty-six little squares on a sheet of paper and sold exactly twenty-four tickets.
+show kiran|smile|right
+say Kiran|We may need that big armchair after all.
+say Alex|Not on my watch.
+say Narrator|We move the tables, count the chairs, and set out a bowl of sweets in paper cups. At half past six a woman with a red umbrella comes in and introduces herself to the café owner as somebody who used to attend the Rialto.
+say Narrator|Kiran puts the tiny projector on a pile of books. I turn off the ceiling lights. Around me, people shift their chairs into a shape that will work.
+say Narrator|It's not the cinema. It doesn't have to be.
+say Kiran|Ready?
+say Alex|Ready.
+say Narrator|The room goes quiet as the picture comes up on the white wall.
+end
+scene kiran_book|lanterns
+hide kiran
+transition fade|650
+theme midnight
+set ending|things_we_remember
+set unlock_things_we_remember|yes
+say Narrator|When the last guest leaves, Kiran and I sort the cards. There are only nineteen that the writers have agreed to share. We wrap them with a piece of string and put the rest into envelopes.
+say Narrator|A week later, the library offers us a shelf for the cards and a telephone number for someone who can record local people's stories. Mum and Mae each send a memory of their own.
+show kiran|smile|right
+say Kiran|It's funny. We thought the place wasn't going to leave much behind.
+say Alex|It turns out quite a lot of people have taken it home.
+say Narrator|I get a photo of Kiran's dog sitting beside the printed booklet, trying to get his nose into the pages.
+say Narrator|I send a photo back from my kitchen. Then I put the kettle on and call Kiran, because for once I have remembered that you don't have to have something important to say.
+end

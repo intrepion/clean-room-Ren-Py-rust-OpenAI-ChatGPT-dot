@@ -1,0 +1,147 @@
+# The booth route. Mae's trust is affected by both decisions.
+scene mae_begin|booth
+hide ruth
+show mae|neutral|right
+transition fade|500
+say Narrator|I follow Mae upstairs. The familiar sound of the projector's cooling fan brings me back to being twelve, curled up on the spare chair with strict instructions to keep my knees away from the equipment.
+say Alex|You kept the chair.
+say Mae|Of course. That cushion is the best thing in the building.
+say Alex|I remember being able to see over the ledge when I stood on it.
+say Mae|I remember your mother catching us.
+say Narrator|On the workbench there are two round film cans and a stack of photographs. One film was shot during the summer the cinema celebrated its fortieth birthday. The other was a collection of ordinary moments filmed by Mae over the years.
+say Mae|The anniversary reel is already loaded. But I brought this as well. We used to call it the Tuesday reel because I filmed bits of it when nothing else was happening.
+say Alex|What's on it?
+say Mae|People queuing. The window cleaner. Ruth dancing with a broom. A pigeon that got into auditorium two.
+say Alex|Please tell me the pigeon paid.
+say Mae|Full price. No concessions.
+say Narrator|She takes a tiny photograph from under the stack. A teenage girl is squinting into the camera, halfway through tying a bow tie.
+say Alex|That's you.
+say Mae|First week. Your mum said I had to look respectable because people were going to be entrusting me with their evenings.
+say Alex|I don't think I've ever seen you in a bow tie.
+say Mae|And you never shall again.
+say Narrator|She smiles, but when she puts the picture down she folds her hands over it. I remember her saying once that she hated weddings because people were always taking stock of the years.
+say Mae|I really thought I would be here until I retired. I didn't even put my name down when the big cinema opened across town. Never imagined I'd have to start again at fifty-six.
+say Alex|Are you looking for another job?
+say Mae|Not yet.
+say Narrator|The fan hums. There is no good answer to that, and I can feel myself searching for a reassuring one anyway.
+screen Mae waits for an answer|She has let me see how much the closure hurts.
+choice Ask what she'd miss most about this place.|mae_listen
+choice Tell her you'd put in a good word somewhere else.|mae_fix
+scene mae_listen|booth
+add mae_trust|1
+say Alex|The place wasn't easy to work in. You must have had some terrible evenings here. What will you actually miss?
+say Mae|Oh, the last few minutes before the audience comes out. I could take my headphones off and hear everyone through the floor, laughing or crying at exactly the same thing. You don't hear that in the booth of one of those big places. Too many walls.
+say Alex|You made something happen down there.
+say Mae|Sometimes. Other nights I just sat here eating a sandwich and running a perfectly ordinary film. That was good, too.
+say Narrator|She looks back at the photograph. When she speaks again, she doesn't put on her joking voice.
+say Mae|Thank you for asking.
+go mae_middle
+scene mae_fix|booth
+say Alex|I know a couple of people who work at film festivals. If you want, I can ask around.
+say Mae|That's kind of you. I'm not sure I know what I want yet.
+say Alex|No pressure. I just didn't want you to feel you were stuck.
+say Mae|I know. Everybody wants me to have a plan. I wish they could wait a little.
+say Narrator|I nod. She is looking at the clock now, so I leave the photograph where it is.
+go mae_middle
+scene mae_middle|booth
+say Narrator|Mae shows me a digital copy of the Tuesday reel on her laptop. We sit through the first minute in silence.
+say Narrator|There is a woman in a coat by the ticket window, lifting up her toddler so he can see the sweets. A rainstorm has turned the pavement silver. A boy in an oversized uniform tries to pour himself a paper cup of water without putting down a bag of popcorn.
+say Alex|Oh, for heaven's sake. That's me.
+show mae|smile|right
+say Mae|I thought you might remember that shift.
+say Alex|I got fired.
+say Mae|You were eleven. You couldn't be fired. You did have to mop up the entire foyer, though.
+say Narrator|The image changes. Mum is sitting in the second row of the empty cinema, eating lunch out of a little tub. I am not in the shot, but I hear my voice asking whether I can bring a friend to the afternoon screening.
+say Narrator|She's younger than I am now. Her shoes are off, one foot tucked under her, and she looks up and laughs at something Mae says behind the camera.
+say Alex|Have you shown her this?
+say Mae|No. She knows what most of it is. She asked me not to make a fuss tonight.
+say Alex|We can't put it on if she doesn't want it.
+say Mae|Absolutely. I wasn't going to show it without asking her. The anniversary reel is fine. She approved that ages ago.
+say Narrator|I check my phone. Seven fifteen. Someone downstairs opens a fire door and the sound of conversation rises through the stairwell.
+say Mae|The Tuesday reel has always been my favourite. It's not glossy, but when those people come in tonight, I bet they'll recognise their own lives. Part of me wants to ask Ruth one more time.
+say Alex|Would you be upset if she said no?
+say Mae|I'd be disappointed. That's my problem, not hers.
+say Narrator|I think about the evening she filmed. Mum was very good at seeming happy when people were looking. Tonight, of all nights, she ought to have a choice.
+screen One last film|We can respect Mum's decision while deciding whether to ask about Mae's private reel.
+choice Offer to ask Mum together, with no pressure.|mae_ask
+choice Keep the anniversary film and give Mae the private copy.|mae_keep
+scene mae_ask|foyer
+add mae_trust|1
+set mae_final|screen
+hide mae
+show ruth|neutral|right
+say Narrator|We find Mum tearing tickets into little strips at the counter. Mae takes her aside, and I wait a few steps away until Mum waves me over.
+say Mae|There is a little bit of footage I always liked. I wondered if you might want to see it with us tonight. You can say no. We have the other reel ready.
+say Ruth|How long is it?
+say Mae|Five minutes. I can show you first.
+say Narrator|Mum watches the video on Mae's phone with the volume low. I see her blink when she recognises the toddler at the sweets counter.
+say Ruth|Oh, look at his lovely little face. Is that the woman who brought him every Wednesday?
+say Mae|That's her.
+say Ruth|Well, then. As long as my hair looks all right.
+say Alex|You can change your mind.
+say Ruth|I know. Leave it in, then. Let's have a bit of ourselves on the screen for once.
+say Narrator|Mum puts her hand on Mae's arm. They go back to work before either has time to make a big thing of it.
+hide ruth
+show mae|smile|right
+when-num mae_trust|ge|2|mae_secret
+go mae_screen
+scene mae_keep|booth
+add mae_trust|1
+set mae_final|keep
+say Alex|Put the anniversary reel on tonight. Why don't we make copies of this one for you and Mum? She can decide when she wants to watch it.
+say Mae|That might be nicer, actually. I don't really want another two hundred people watching me watch myself.
+say Alex|There'll be time for five quiet minutes later on.
+say Mae|You have turned into a sensible person. When did that happen?
+say Alex|Quite recently.
+say Narrator|She labels a small flash drive and slips it into her jacket. The second goes into an envelope with Mum's name written on the front.
+when-num mae_trust|ge|2|mae_secret
+go mae_private
+scene mae_secret|booth
+set unlock_spare_chair|yes
+say Narrator|Before we leave the booth, Mae catches my sleeve.
+say Mae|Wait. I found something for you.
+say Narrator|She lifts the cushion from the spare chair. Under it is a small notebook with worn blue covers. At the top of the first page, in purple felt pen, I have written ALEX'S FILM REVIEWS. There are four reviews. One begins with three exclamation marks.
+say Alex|You kept this?
+say Mae|I kept finding it under things. I was going to give it back when you came for Christmas one year, and then another year, and then you were an adult.
+say Alex|It was probably the start of a very promising career.
+say Mae|Absolutely. You gave a film six stars out of five because there was a horse in it.
+say Narrator|I page through the book slowly. The last page is blank except for a tiny black star which I must have drawn while waiting for the film to finish.
+say Alex|I wish I'd kept coming upstairs.
+say Mae|You had other things to do. That's all right.
+say Narrator|She pushes the chair toward me. We sit for a moment, and then I put the little notebook into my bag.
+when mae_final|screen|mae_screen
+go mae_private
+scene mae_screen|screening
+hide mae
+theme midnight
+transition dissolve|700
+set ending|last_reel
+set unlock_last_reel|yes
+say Narrator|I go downstairs when the main feature is about to begin. Mum is near the emergency exit, leaning against the wall. The house lights go down, the audience settles, and the Tuesday reel starts.
+say Narrator|People recognise themselves gradually. A man two rows in front makes a little noise of surprise, and his partner laughs. Somebody behind me says, very softly, That's my dad.
+say Narrator|The footage of the toddler appears. Then Mum dancing with a broom, apparently to a song nobody can hear. The whole audience laughs. She covers her face briefly, but I can see she is smiling.
+say Narrator|The image fades. Nobody claps until the screen goes white. Then the sound fills the room.
+say Narrator|When I go back up to the booth after the screening, Mae is dismantling a paper cup. She says she heard all of it.
+show mae|smile|right
+say Mae|Best sound in the world.
+say Alex|It was.
+say Mae|I don't know what I'm doing next. But I'll remember this.
+say Narrator|We lock up the booth. I can hear the last group of people talking in the foyer beneath us. I let Mae take the keys.
+end
+scene mae_private|nightstreet
+hide mae
+theme midnight
+transition fade|700
+set ending|two_copies
+set unlock_two_copies|yes
+say Narrator|The anniversary film goes on. I watch it from the door. Afterwards Mae goes upstairs to finish the evening's work, and I spend the next two hours helping Mum behind the counter.
+say Narrator|Just after eleven Mae comes down with the two envelopes. She tells Mum what's inside. Mum puts hers in her coat pocket before she can get distracted by another customer.
+show ruth|neutral|left
+say Ruth|We'll watch it at home. Nobody asking me for salt, nobody needing the toilet key.
+show mae|neutral|right
+say Mae|I'll bring biscuits.
+say Narrator|Outside, the old lights blink once and go out. In the reflection of the glass I see Mum and Mae standing side by side. I understand, finally, that not everything precious needs an audience.
+say Alex|Can I come?
+say Ruth|Of course you can.
+say Narrator|Mae holds the door while I fetch my coat. She waits beside me until Mum has finished checking all the locks. The three of us walk to the car together.
+end
