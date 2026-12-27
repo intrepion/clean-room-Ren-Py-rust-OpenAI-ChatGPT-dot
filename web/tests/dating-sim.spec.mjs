@@ -68,8 +68,8 @@ test('A Place at the Table: schedule, relationship, real matching game, mood aud
  expect(cues.sound.has('chime')).toBe(true);
  expect(cues.voice.has('pleased')).toBe(true);
  await page.locator('#gallery-panel summary').click();
- await expect(page.locator('#gallery-status')).not.toContainText('0 of');
- const gallery=await page.locator('#gallery-status').textContent();
+ await expect(page.locator('#gallery-status')).toHaveText('1 of 7 memories unlocked.');
+ await expect(page.getByRole('button',{name:'Replay Lunch, not work',exact:true})).toBeVisible();
  await page.getByRole('button',{name:'Save to Slot 2',exact:true}).click();
  await expect(page.locator('#slot-status')).toHaveText('Slot 2 saved on this device.');
  await context.setOffline(true);await page.reload();
@@ -82,7 +82,13 @@ test('A Place at the Table: schedule, relationship, real matching game, mood aud
  await choice(page,'Take your own time',cues);
  await finish(page,cues);
  await page.locator('#gallery-panel summary').click();
- await expect(page.locator('#gallery-status')).not.toHaveText(gallery);
+ await expect(page.locator('#gallery-status')).toHaveText('2 of 7 memories unlocked.');
+ await expect(page.getByRole('button',{name:'Replay There will be more Saturdays',exact:true})).toBeVisible();
+ await page.getByRole('button',{name:'Replay Lunch, not work',exact:true}).click();
+ await expect(page.locator('#replay-banner')).toBeVisible();
+ await expect(stage(page)).toHaveAttribute('data-scene','teo_date');
+ await page.locator('#return-from-replay').click();
+ await expect(stage(page)).toHaveAttribute('data-scene','solo_end');
  await page.getByRole('button',{name:'Load Slot 2',exact:true}).click();
  await expect(page.locator('#speaker')).toHaveText('THE END');
  await expect(stage(page)).toHaveAttribute('data-scene','teo_date');
