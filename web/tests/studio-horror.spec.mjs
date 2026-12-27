@@ -1,0 +1,37 @@
+import {test,expect} from '@playwright/test';
+import {readFile} from 'node:fs/promises';
+
+test('Studio loads The Quiet Floor as a separate editable portable project',async({page})=>{
+ test.setTimeout(90000);
+ await page.goto('./samples/the-quiet-floor/');
+ await expect(page.getByRole('button',{name:'Clock in for the first night',exact:true})).toBeVisible();
+ await page.locator('#save').click();
+ await expect(page.locator('#notice')).toContainText('Saved');
+ const prior=await page.evaluate(()=>JSON.stringify(Object.entries(localStorage).sort()));
+ const response=await page.request.get('./generated/the-quiet-floor.json');
+ expect(response.ok()).toBe(true);
+ const original=await response.json();
+ await page.goto('./studio/');
+ await expect(page.locator('#studio-main')).toHaveAttribute('aria-busy','false');
+ await expect(page.locator('#studio-sample option[value="the-quiet-floor"]')).toHaveCount(1);
+ page.on('dialog',d=>d.accept());
+ await page.locator('#studio-sample').selectOption('the-quiet-floor');
+ await page.locator('#studio-load-sample').click();
+ await expect(page.locator('#studio-status')).toContainText('Sample loaded into Studio');
+ await expect(page.locator('#studio-title')).toHaveValue(original.title);
+ expect(await page.locator('#studio-scene-select option').count()).toBeGreaterThan(10);
+ await page.locator('#studio-title').fill('Private rehearsal');
+ await page.locator('#studio-save-title').click();
+ await expect(page.locator('#studio-status')).toContainText('Project title saved.');
+ const download=page.waitForEvent('download');
+ await page.locator('#studio-export').click();
+ const actual=JSON.parse(await readFile(await (await download).path(),'utf8'));
+ expect(actual.title).toBe('Private rehearsal');
+ expect(actual.files).toEqual(original.files);
+ expect(actual.gallery).toEqual(original.gallery);
+ const key=a=>a.kind+'|'+a.id+'|'+a.pose;
+ expect([...actual.assets].sort((a,b)=>key(a).localeCompare(key(b)))).toEqual([...original.assets].sort((a,b)=>key(a).localeCompare(key(b))));
+ await page.locator('#studio-preview-start').click();
+ await expect(page.locator('#studio-preview-status')).toContainText('Preview ready');
+ expect(await page.evaluate(()=>JSON.stringify(Object.entries(localStorage).sort()))).toEqual(prior);
+});
