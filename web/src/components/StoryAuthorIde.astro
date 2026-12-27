@@ -1,0 +1,73 @@
+<details id="author-ide">
+  <summary>Draft preview and debugger</summary>
+  <p class="hint">A private test run of your draft, separate from the playing story and all saves. The preview renders the settled scene, dialogue and choices without playing media.</p>
+  <div class="editor-actions"><button id="ide-start" disabled>Start draft preview</button><button id="ide-close" disabled>Close preview</button></div>
+  <label class="ide-check"><input id="ide-hot-reload" type="checkbox" disabled /> Hot reload preview after edits (restarts the test run)</label>
+  <p id="ide-status" role="status" class="notice">Waiting for the draft.</p>
+  <div id="ide-preview" hidden>
+    <div id="ide-stage" class="ide-stage" aria-label="Editable scene preview">
+      <img id="ide-background-image" alt="" hidden />
+      <span id="ide-background-name" class="ide-bg-label"></span>
+      <div class="ide-slots" id="ide-slots"></div>
+    </div>
+    <p id="ide-location" class="hint"></p>
+    <p id="ide-speaker" class="eyebrow"></p>
+    <p id="ide-line"></p>
+    <div id="ide-choices" class="editor-actions"></div>
+    <div class="editor-actions">
+      <button id="ide-step">Step dialogue</button><button id="ide-back">Step back</button><button id="ide-continue">Continue to next breakpoint or choice</button><button id="ide-pause" disabled>Pause</button>
+    </div>
+    <div class="editor-actions"><button id="ide-source">Reveal current source</button><button id="ide-breakpoint">Toggle breakpoint here</button></div>
+    <label for="ide-breakpoint-line">Breakpoint at source location</label>
+    <select id="ide-breakpoint-file"></select>
+    <input id="ide-breakpoint-line" inputmode="numeric" type="number" min="1" step="1" value="1" />
+    <button id="ide-add-breakpoint">Add/remove line breakpoint</button>
+    <ul id="ide-breakpoints"></ul>
+    <details><summary>Current variables</summary><dl id="ide-variables"></dl></details>
+    <details id="ide-stage-editor">
+      <summary>Edit scene stage</summary>
+      <p class="hint">These controls insert ordinary Storyloom commands before this interaction, or change the scene background. Slot buttons on the preview select a position. Changes affect only the draft.</p>
+      <label for="ide-background">Background asset</label>
+      <select id="ide-background"></select><button id="ide-apply-background">Change scene background</button>
+      <label for="ide-sprite">Sprite asset and pose</label>
+      <select id="ide-sprite"></select>
+      <label for="ide-slot">Position</label>
+      <select id="ide-slot"><option>left</option><option selected>center</option><option>right</option></select>
+      <div class="ide-transform">
+        <label for="ide-x">X offset (%)<input id="ide-x" type="number" value="0" min="-100" max="100" step="1" /></label>
+        <label for="ide-y">Y offset (%)<input id="ide-y" type="number" value="0" min="-100" max="100" step="1" /></label>
+        <label for="ide-scale">Scale (%)<input id="ide-scale" type="number" value="100" min="25" max="200" step="1" /></label>
+        <label for="ide-opacity">Opacity (%)<input id="ide-opacity" type="number" value="100" min="0" max="100" step="1" /></label>
+      </div>
+      <div class="editor-actions"><button id="ide-apply-sprite">Place and transform sprite</button><button id="ide-hide-sprite">Hide sprite in selected slot</button></div>
+    </details>
+    <details><summary>Asset inventory</summary><p class="hint">References are extracted from validated script, including conditional scenes and rig definitions. A missing mapping can be intentional (built-in artwork or a separately installed media library).</p>
+      <label for="ide-asset-search">Filter by asset name, kind, or status</label><input id="ide-asset-search" type="search" />
+      <p id="ide-asset-summary" class="hint"></p><ul id="ide-assets"></ul>
+    </details>
+  </div>
+  <details id="ide-route-tools">
+    <summary>Automated route test</summary>
+    <p class="hint">Run actual choices in a disposable runtime. Limited to 128 interactions per path, 512 tested transitions and 64 pending branches. A limit means incomplete, never passing. No player state or draft is changed.</p>
+    <div class="editor-actions"><button id="ide-test-routes" disabled>Test draft routes</button><button id="ide-cancel-routes" disabled>Cancel route test</button></div>
+    <p id="ide-route-status" class="notice" role="status"></p><ul id="ide-route-results"></ul>
+  </details>
+</details>
+<style>
+#author-ide{min-width:0;overflow-wrap:anywhere}
+#author-ide input:not([type=checkbox]),#author-ide select{width:100%;font:inherit;background:#0d212b;color:var(--ink);border:1px solid #607774;border-radius:.4rem;padding:.6rem}
+.ide-check{display:flex;align-items:center;gap:.7rem}
+.ide-stage{position:relative;isolation:isolate;border:1px solid #607774;overflow:hidden;min-height:210px;border-radius:.7rem;background:linear-gradient(#2d515b,#15262e);display:flex;align-items:flex-end}
+#ide-background-image{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;z-index:-1}
+.ide-bg-label{position:absolute;left:.5rem;top:.5rem;padding:.25rem .5rem;background:#14252fe0;border-radius:.3rem;font-size:.75rem}
+.ide-slots{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:.25rem;align-items:end;width:100%;min-width:0;padding:.4rem}
+.ide-slots :global(button){position:relative;overflow:hidden;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;min-width:0;min-height:145px;padding:.25rem;background:#10242d66;border:1px dashed #abbeb9;font-size:.75rem;overflow-wrap:anywhere}
+.ide-slots :global(button[aria-pressed=true]){border:2px solid var(--paper);background:#10242d99}
+.ide-slots :global(img){position:absolute;width:100%;height:78%;bottom:1.5rem;object-fit:contain;object-position:bottom;pointer-events:none}
+.ide-slots :global(span){z-index:1;background:#10242dbe;border-radius:.25rem;padding:.2rem .35rem}
+.ide-transform{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.5rem}
+#ide-assets,#ide-route-results,#ide-breakpoints{max-height:15rem;overflow:auto;padding-left:1.3rem}
+#ide-assets :global(li),#ide-breakpoints :global(li){margin:.5rem 0}
+#ide-variables :global(dt){font-weight:600;color:var(--paper)}
+#ide-variables :global(dd){margin:.3rem 0 .6rem}
+</style>

@@ -101,6 +101,13 @@ fn id(s: &str) -> Result<(), Error> {
     }
 }
 impl RigLibrary {
+    pub(super) fn layer_assets(&self) -> impl Iterator<Item = (&str, &str)> {
+        self.0.values().flat_map(|rig| {
+            rig.layers
+                .iter()
+                .map(|layer| (layer.character.as_str(), layer.pose.as_str()))
+        })
+    }
     pub(super) fn get(&self, name: &str) -> Result<&Rig, Error> {
         self.0.get(name).ok_or_else(|| error("unknown rig"))
     }

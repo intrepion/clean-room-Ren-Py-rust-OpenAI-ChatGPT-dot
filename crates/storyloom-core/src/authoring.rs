@@ -1,5 +1,5 @@
 //! Read-only structural analysis. This deliberately does not simulate conditions.
-use super::{Command, Story};
+use super::{Command, Story, UiKind};
 use std::collections::{BTreeMap, BTreeSet, VecDeque};
 use std::fmt::Write;
 
@@ -20,6 +20,44 @@ struct Edge<'a> {
 }
 
 impl Story {
+    /// Stable, deduplicated asset references from validated source. All scene
+    /// and conditional references count; a declaration need not be reachable.
+    /// Rig declarations count even if no route displays their layers.
+    pub fn author_asset_wire(&self) -> String {
+        let mut refs = BTreeSet::new();
+        for scene in self.scenes.values() {
+            refs.insert(("background", scene.bg.as_str(), ""));
+            for command in &scene.commands {
+                match command {
+                    Command::Show(_, sprite) => {
+                        refs.insert(("sprite", sprite.character.as_str(), sprite.pose.as_str()));
+                    }
+                    Command::Play(_, asset) => {
+                        refs.insert(("audio", asset.as_str(), ""));
+                    }
+                    Command::Video(cue) => {
+                        refs.insert(("video", cue.asset.as_str(), ""));
+                        refs.insert(("background", cue.poster.as_str(), ""));
+                    }
+                    Command::Widget(widget) | Command::WidgetIf(_, _, widget) => {
+                        if let UiKind::Image(asset) = &widget.kind {
+                            refs.insert(("background", asset.as_str(), ""));
+                        }
+                    }
+                    _ => {}
+                }
+            }
+        }
+        for (character, pose) in self.rig_library.layer_assets() {
+            refs.insert(("sprite", character, pose));
+        }
+        let mut output = String::new();
+        for (kind, id, pose) in refs {
+            writeln!(output, "{kind}\t{id}\t{pose}").expect("writing to String cannot fail");
+        }
+        output
+    }
+
     /// Bounded wire summary of parser-validated scene routes and translatable text.
     /// Potential reachability includes every choice, conditional and unconditional
     /// jump. An unreachable scene has no structural path from start. A reachable
@@ -174,5 +212,43 @@ mod tests {
         let report = Story::parse(source).unwrap().authoring_wire();
         assert!(report.contains("S\tnext\troom\t7\t1\t1"));
         assert!(!report.contains("hidden"));
+    }
+}
+
+#[cfg(test)]
+mod ide_tests {
+    use super::*;
+    use crate::{Action, Engine};
+
+    #[test]
+    fn exact_preview_lines_across_jump_choice_and_rollback() {
+        let story = Story::parse("# Origin\nscene start|room\nset n|yes\nsay A|First\nchoice Go|end\nchoice Other|end\nscene end|hall\nshow A|smile|left\nsay A|Last\nend").unwrap();
+        let mut engine = Engine::new(story).unwrap();
+        assert_eq!(engine.interaction_source_lines(), (2, 4));
+        engine.apply(Action::Advance).unwrap();
+        assert_eq!(engine.interaction_source_lines(), (2, 5));
+        engine.apply(Action::Choose(1)).unwrap();
+        assert_eq!(engine.interaction_source_lines(), (7, 9));
+        engine.apply(Action::Advance).unwrap();
+        assert_eq!(engine.interaction_source_lines(), (7, 10));
+        engine.rollback().unwrap();
+        assert_eq!(engine.interaction_source_lines(), (7, 9));
+    }
+
+    #[test]
+    fn asset_references_include_rigs_conditional_widgets_and_unreachable_scenes() {
+        let story = Story::parse("rig doll|1|1\nrig-layer doll|body|A|base|0|0|200|200\nscene start|room\nshow A|smile|left\nplay music|theme\nplay voice|greeting\nvideo clip|poster|Caption|once\nui column\nwidget image|picture|map|Map\nwidget-if n|yes|image|extra|portrait|Portrait\nwidget label|caption|Text\nsay A|Hi\nend\nscene orphan|hall\nplay sound|chime\nend").unwrap();
+        assert_eq!(
+            story.author_asset_wire(),
+            "audio\tchime\t\naudio\tgreeting\t\naudio\ttheme\t\nbackground\thall\t\nbackground\tmap\t\nbackground\tportrait\t\nbackground\tposter\t\nbackground\troom\t\nsprite\tA\tbase\nsprite\tA\tsmile\nvideo\tclip\t\n"
+        );
+    }
+
+    #[cfg(feature = "scripting")]
+    #[test]
+    fn preview_lines_skip_multiline_script_body() {
+        let source = "scene start|room\nscript-begin\nvars.n = 1;\nscript-end\nsay A|Hi\nend";
+        let engine = Engine::new(Story::parse(source).unwrap()).unwrap();
+        assert_eq!(engine.interaction_source_lines(), (1, 5));
     }
 }
