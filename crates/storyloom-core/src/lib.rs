@@ -362,6 +362,7 @@ struct Scene {
     line: usize,
     bg: String,
     commands: Vec<Command>,
+    command_lines: Vec<usize>,
 }
 #[derive(Debug, Clone)]
 pub struct Story {
@@ -490,6 +491,7 @@ impl Story {
                             line: index + 1,
                             bg: bg.into(),
                             commands: Vec::new(),
+                            command_lines: Vec::new(),
                         },
                     );
                     current = Some(id.into());
@@ -515,6 +517,7 @@ impl Story {
                         return Err(error("command after terminator"));
                     }
                     scene.commands.push(Command::Choices(vec![choice]));
+                    scene.command_lines.push(index + 1);
                     return Ok(());
                 }
                 if scene.commands.last().is_some_and(terminal) {
@@ -684,6 +687,7 @@ impl Story {
                     _ => return Err(error("unknown or invalid command")),
                 };
                 scene.commands.push(command);
+                scene.command_lines.push(index + 1);
                 Ok(())
             })();
             result.map_err(|e| error(format!("line {}: {e}", index + 1)))?;
@@ -1062,6 +1066,13 @@ impl Engine {
     /// Exact settled interaction position, independent of locale and visual background.
     pub fn interaction_position(&self) -> (&str, usize) {
         (&self.state.scene, self.state.pc)
+    }
+    /// Parser line numbers for the current scene header and settled interaction.
+    /// A grouped choice reports its first choice line. This is author metadata,
+    /// never an instruction cursor for automatic commands or a saved identifier.
+    pub fn interaction_source_lines(&self) -> (usize, usize) {
+        let scene = &self.story.scenes[&self.state.scene];
+        (scene.line, scene.command_lines[self.state.pc])
     }
     pub fn background(&self) -> &str {
         &self.story.scenes[&self.state.scene].bg

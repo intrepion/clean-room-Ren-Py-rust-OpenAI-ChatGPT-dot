@@ -256,6 +256,19 @@ impl Bridge {
                 self.output = format!("{scene}\t{pc}").into_bytes();
                 return Ok(());
             }
+            26 => {
+                let engine = self.engine.as_ref().ok_or("no story loaded")?;
+                let (scene, _) = engine.interaction_position();
+                let (header, line) = engine.interaction_source_lines();
+                self.output = format!("{scene}\t{header}\t{line}").into_bytes();
+                return Ok(());
+            }
+            27 => {
+                let source = std::str::from_utf8(&self.input).map_err(|e| e.to_string())?;
+                let story = Story::parse(source).map_err(|e| e.to_string())?;
+                self.output = story.author_asset_wire().into_bytes();
+                return Ok(());
+            }
             _ => return Err("unknown operation".into()),
         }
         self.render()
@@ -644,4 +657,28 @@ fn stable_interaction_position_distinguishes_identical_text_and_backgrounds() {
     b.execute(3, 0).unwrap();
     b.execute(25, 0).unwrap();
     assert_eq!(b.output, b"start\t1");
+}
+
+#[cfg(test)]
+mod author_ide_tests {
+    use super::*;
+    #[test]
+    fn debug_lines_and_asset_report_are_read_only() {
+        let mut b = Bridge::default();
+        assert!(b.execute(26, 0).is_err());
+        b.input = b"scene start|room\nsay A|Hi\nend".to_vec();
+        b.execute(0, 0).unwrap();
+        b.execute(4, 0).unwrap();
+        let save = b.output.clone();
+        b.execute(26, 0).unwrap();
+        assert_eq!(b.output, b"start\t1\t2");
+        b.execute(27, 0).unwrap();
+        assert_eq!(b.output, b"background\troom\t\n");
+        b.input = b"bad source".to_vec();
+        assert!(b.execute(27, 0).is_err());
+        b.input = vec![255];
+        assert!(b.execute(27, 0).is_err());
+        b.execute(4, 0).unwrap();
+        assert_eq!(b.output, save);
+    }
 }
