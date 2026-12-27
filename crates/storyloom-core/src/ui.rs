@@ -146,6 +146,9 @@ fn choice_index(s: &str) -> Result<usize, Error> {
     Ok(n - 1)
 }
 impl UiWidget {
+    pub(super) fn translatable_label(&self) -> Option<&str> {
+        self.formatted.is_none().then_some(self.text.as_str())
+    }
     pub(super) fn parse(s: &str) -> Result<Self, Error> {
         let (kind, rest) = s
             .split_once('|')
@@ -367,10 +370,13 @@ impl UiScreen {
         Ok(())
     }
     pub(super) fn translatable_labels(&self) -> impl Iterator<Item = &str> {
-        self.widgets
-            .iter()
-            .filter(|w| w.formatted.is_none())
-            .map(|w| w.text.as_str())
+        self.widgets.iter().filter_map(UiWidget::translatable_label)
+    }
+    pub fn image_assets(&self) -> impl Iterator<Item = &str> {
+        self.widgets.iter().filter_map(|widget| match &widget.kind {
+            UiKind::Image(asset) => Some(asset.as_str()),
+            _ => None,
+        })
     }
     fn rect(&self, i: usize) -> UiRect {
         if self.layout == UiLayout::Anchor {
@@ -528,5 +534,21 @@ impl Engine {
             .expect("string write");
         }
         s
+    }
+}
+
+#[cfg(test)]
+mod template_tests {
+    use super::*;
+    #[test]
+    fn all_template_definition_verbs_are_checked() {
+        let mut templates = BTreeMap::new();
+        define_template(&mut templates, "ui-template", "palette|column").unwrap();
+        assert!(
+            define_template(&mut templates, "unknown", "palette|anything")
+                .unwrap_err()
+                .to_string()
+                .contains("invalid template definition")
+        );
     }
 }

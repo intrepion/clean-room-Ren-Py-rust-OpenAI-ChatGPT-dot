@@ -116,7 +116,7 @@ impl Story {
                         text.extend(self.ui_templates[name].translatable_labels());
                     }
                     Command::Widget(widget) | Command::WidgetIf(_, _, widget) => {
-                        text.insert(widget.text.as_str());
+                        text.extend(widget.translatable_label());
                     }
                     Command::Video(video) => {
                         text.insert(video.caption.as_str());
@@ -216,6 +216,22 @@ mod tests {
         assert!(report.contains("T\t48656c6c6f\tes,fr\n"));
         assert!(!report.contains(&format!("T\t{}\t", hex("Unknown key"))));
         assert_eq!(hex("tab\tline"), "746162096c696e65");
+    }
+
+    #[test]
+    fn new_authoring_features_have_call_edges_and_exact_translation_keys() {
+        let source = "ui-template a|column\ntemplate-widget a|image|pic|art|Art\ntemplate-widget a|label-format|hud|Day ${day}\nscene start|room\nsay-format A|Day ${day}\nsay-rich A|Hello [em]friend[/em]\ncall sub\nui-use a\nwidget advance|next|Continue\nwidget label-format|date|Current ${day}\nsay A|Hi\nend\nscene sub|porch\nreturn";
+        let story = Story::parse(source).unwrap();
+        let report = story.authoring_wire();
+        assert!(report.contains("E\tstart\tsub\tcall\t"));
+        assert!(report.contains(&format!("T\t{}\t", hex("Hello friend"))));
+        assert!(report.contains(&format!("T\t{}\t", hex("Art"))));
+        assert!(!report.contains(&hex("Day ${day}")));
+        assert!(!report.contains(&hex("Current ${day}")));
+        assert_eq!(
+            story.ui_templates["a"].image_assets().collect::<Vec<_>>(),
+            vec!["art"]
+        );
     }
 
     #[cfg(feature = "scripting")]

@@ -292,3 +292,14 @@ fn invalid_template_and_embedding_inputs_are_rejected() {
         "formatted UI text exceeds",
     );
 }
+
+#[test]
+fn presentation_api_and_malformed_condition() {
+    let e = engine("scene start|a\ntransition slide\nsay A|Slide\nend");
+    assert_eq!(e.transition().as_str(), "slide");
+    assert_eq!(e.transition().duration_ms(), 300);
+    reject(
+        "scene start|a\nwidget-if flag|yes|bad-widget\nend",
+        "missing widget fields",
+    );
+}
