@@ -1,5 +1,5 @@
 import {test,expect} from '@playwright/test';
-import {readFile} from 'node:fs/promises';
+import {readFile,writeFile} from 'node:fs/promises';
 
 async function open(page){
  await page.goto('./studio/');await expect(page).toHaveTitle('Storyloom Studio');
@@ -35,6 +35,9 @@ test('Studio creates a complete branching novel visually and does not alter the 
  await expect(page.locator('#studio-graph button')).toHaveCount(3);await expect(page.locator('#studio-graph svg > path')).toHaveCount(2);
  await page.locator('#studio-graph button[data-scene=tower]').click();await page.locator('#studio-scene-name').fill('observatory');await page.locator('#studio-rename-scene').click();await saved(page,'Scene renamed');
  await expect(page.locator('#studio-graph button[data-scene=observatory]')).toHaveCount(1);
+ page.once('dialog',dialog=>dialog.accept());
+ await page.locator('#studio-delete-scene').click();await saved(page,'Remove incoming routes or gallery references');
+ await expect(page.locator('#studio-graph button[data-scene=observatory]')).toHaveCount(1);
  await page.locator('#studio-scene-select').selectOption('start');await expect(page.locator('#studio-choice-list select').nth(1)).toHaveValue('observatory');
  await page.locator('#studio-preview-start').click();await expect(page.locator('#studio-preview-line')).toHaveText('Which path should we take?');
  await page.locator('#studio-preview-next').click();await page.locator('#studio-preview-choices button',{hasText:'Explore tower'}).click();await expect(page.locator('#studio-preview-line')).toHaveText('The tower is quiet.');
@@ -44,7 +47,7 @@ test('Studio creates a complete branching novel visually and does not alter the 
  await page.reload();await expect(page.locator('#studio-title')).toHaveValue('The Garden Door');await expect(page.locator('#studio-graph button')).toHaveCount(3);
  expect(await page.evaluate(()=>({save:localStorage.getItem('storyloom-v1-save'),draft:localStorage.getItem('storyloom-v1-draft')}))).toEqual(previous);
 });
-test('Studio stage drag placement, accessible controls and audio cues produce real script and preview',async({page})=>{
+test('Studio stage drag placement, accessible controls and audio cues produce real script and preview',async({page},testInfo)=>{
  await open(page);await line(page,'Narrator','The room wakes.');
  const png=await page.evaluate(()=>{const c=document.createElement('canvas');c.width=8;c.height=8;const ctx=c.getContext('2d');ctx.fillStyle='#8bdfc4';ctx.fillRect(0,0,8,8);return c.toDataURL('image/png').split(',')[1]});
  const image={name:'test.png',mimeType:'image/png',buffer:Buffer.from(png,'base64')};
@@ -67,6 +70,14 @@ test('Studio stage drag placement, accessible controls and audio cues produce re
  const project=await exportProject(page),source=project.files.map(f=>f.source).join('\n');expect(source).toMatch(/show aria\|neutral\|right\ntransform aria\|0\|0\|120\|60/);expect(source).toContain('play music|quiet');
  await page.locator('#studio-beat').selectOption('1');await page.locator('#studio-stop-audio').click();await saved(page,'Stop cue added');
  await expect(page.locator('#studio-timeline')).toContainText('Stop');
+ const finalProject=await exportProject(page);
+ const fixture=testInfo.outputPath('portable-studio-fixture.json');await writeFile(fixture,JSON.stringify(finalProject));
+ await testInfo.attach('portable-studio-fixture',{path:fixture,contentType:'application/json'});
+ await page.reload();await expect(page.locator('#studio-status')).toContainText('saved locally');
+ expect(await exportProject(page)).toEqual(finalProject);
+ await page.locator('#studio-preview-start').click();await expect(page.locator('#studio-preview-line')).toHaveText('The room wakes.');
+ await page.locator('#studio-preview-audio').check();await expect(page.locator('#studio-preview-music')).toHaveAttribute('data-asset','quiet');
+ await page.locator('#studio-preview-next').click();await expect(page.locator('#studio-preview-music')).not.toHaveAttribute('data-asset','quiet');
  await page.setViewportSize({width:390,height:844});expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
 });
 test('Studio imports existing multi-file portable projects losslessly and invalid edits keep the last valid draft',async({page})=>{
