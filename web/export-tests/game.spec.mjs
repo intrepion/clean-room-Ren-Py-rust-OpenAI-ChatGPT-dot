@@ -11,6 +11,7 @@ test('standalone game is isolated, literal text safe, translated, saved and offl
  await expect(page.locator('#line')).toContainText('</script><script>globalThis.storyloomInjected=true</script>');
  expect(await page.evaluate(()=>globalThis.storyloomInjected)).toBeUndefined();
  await expect(page.getByText('Edit story script')).toBeHidden();
+ await expect(page.getByRole('link',{name:'Open Storyloom Studio →'})).toHaveCount(0);
  await expect(page.getByText('Inspect playing story')).toBeHidden();
  await expect(page.locator('#run')).toBeDisabled();
  await page.evaluate(()=>{localStorage.setItem('storyloom-v1-draft','external draft');localStorage.setItem('storyloom-v1-save','external save')});
@@ -53,5 +54,8 @@ test('export manifest covers every exact produced file and excludes the demo',as
  expect(files).not.toContain('generated/sample.loom');
  expect(files).not.toContain('generated/winter-signal.json');
  expect(files).not.toContain('samples/winter-signal/index.html');
+ expect(files).not.toContain('generated/the-quiet-floor.json');
+ expect(files).not.toContain('samples/the-quiet-floor/index.html');
+ expect(files).not.toContain('studio/index.html');
  for(const file of files)expect(createHash('sha256').update(await readFile(join(root,file))).digest('hex')).toBe(manifest.files[file]);
 });

@@ -184,6 +184,14 @@ jobs:
           STORYLOOM_TABLE_EXPORT: '1'
           STORYLOOM_BASE: /table/
           STORYLOOM_OUT_DIR: ${{ github.workspace }}/target/exported-table
+      - run: node examples/the-quiet-floor/build-project.mjs target/horror-export.json
+      - run: python3 scripts/export-web-game.py --project target/horror-export.json --out target/exported-horror --base /horror/
+      - run: npx playwright test -c playwright-export.config.mjs -g 'The Quiet Floor'
+        working-directory: web
+        env:
+          STORYLOOM_HORROR_EXPORT: '1'
+          STORYLOOM_BASE: /horror/
+          STORYLOOM_OUT_DIR: ${{ github.workspace }}/target/exported-horror
       - run: wc -c web/dist/generated/runtime.wasm web/dist/generated/runtime-script.wasm
       - uses: actions/upload-pages-artifact@184611a949513b20f61dfa428290541c8711cfdf # v5.0.1
         if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
