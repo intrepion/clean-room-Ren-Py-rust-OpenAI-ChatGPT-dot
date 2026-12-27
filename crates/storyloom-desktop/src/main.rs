@@ -899,7 +899,10 @@ fn render_smoke(mut host: Host, walk: bool) -> Result<(), String> {
         let mut video_changes = 0;
         let mut authored = 0;
         let mut last = None;
-        for step in 0..256 {
+        // Longer authored adventures exceed the original 256-interaction smoke
+        // fixture. Keep a finite bound while checking every rendered frame.
+        const MAX_REPLAY_INTERACTIONS: usize = 320;
+        for step in 0..MAX_REPLAY_INTERACTIONS {
             let frame = offscreen_hash(&mut renderer, &host, 960, 540)?;
             if frame.1 < 10000 {
                 return Err("blank adventure frame".into());
@@ -991,7 +994,9 @@ fn render_smoke(mut host: Host, walk: bool) -> Result<(), String> {
             host.dispatch(command, Path::new("unused"))?;
             last = Some(command);
         }
-        return Err("adventure did not end in 256 interactions".into());
+        return Err(format!(
+            "adventure did not end in {MAX_REPLAY_INTERACTIONS} interactions"
+        ));
     }
     let first = offscreen_hash(&mut renderer, &host, 960, 540)?;
     host.dispatch(Command::Advance, Path::new("unused"))?;
