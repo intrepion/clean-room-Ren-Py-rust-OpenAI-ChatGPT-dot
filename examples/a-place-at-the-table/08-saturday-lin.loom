@@ -1,0 +1,107 @@
+scene lin_day2|studio
+set second_shift|lin
+add lin|1
+play music|quiet
+show lin|neutral|right
+transition fade|500
+when first_shift|lin|lin_again
+say Lin|Ah, a new recruit. Are you willing to get paint on one of your fingers?
+say Rowan|Only one?
+say Lin|Very ambitious. I like it.
+go lin_day2_middle
+scene lin_again|studio
+show lin|smile|right
+say Lin|I hung our garland up. It has survived the night.
+say Rowan|My first installation.
+say Lin|I should have written that on the wall.
+go lin_day2_middle
+scene lin_day2_middle|studio
+say Narrator|The workshop table has disappeared under little scraps of coloured card. Lin has cut thirty circles, thirty squares and a whole collection of shapes that look like leaves. The idea is to mark the ends of the long tables so people can find their way around.
+say Lin|It's nice when things have a little system to them, but I don't want it to feel like an exam. People have got to be able to sit wherever they like.
+say Rowan|Maybe only use the shapes at the ends. It could be a little map, without the need for assigned places.
+say Lin|Exactly.
+say Narrator|They have painted a few boards with soft cream edges and put them on the windowsill to dry. One says welcome. Another is blank apart from a crooked red stripe. They hand me a pencil and ask if I'd like to do something with it.
+say Rowan|I'm really not much good at lettering.
+say Lin|Try something anyway. I'll help if you want.
+say Narrator|I sketch a little cup. It looks almost exactly like a bucket with a handle. Lin draws two tiny steam lines above it. Now I can see what it is.
+say Lin|See? That'll do.
+say Narrator|I remember spending Saturdays with my dad when I was a kid. He would put newspaper down on the old kitchen table and let me ruin whatever I was doing. Afterwards he always said the result looked wonderful, even when the only thing we had made was a large brown puddle.
+say Rowan|My dad used to do stuff like this when I was little.
+say Lin|Do you see him much?
+say Rowan|Not as much as I'd like. He's good, though. He's got a little dog, and I think about ninety percent of our phone calls are updates about that dog.
+say Lin|Sounds perfect.
+say Narrator|They smile and carry on drawing. There is a curious ease to being with someone who is concentrating on a task. We can talk when something occurs to us and be quiet when it doesn't.
+say Lin|I was going to go to the small gallery in town after this. They've got an exhibition of drawings of birds. I know that's quite a specific invitation.
+say Rowan|I don't think I've ever been to that gallery.
+say Lin|Well, it's good. The person behind the desk will tell you a lot about the birds even if all you say is hello.
+screen Break time|Lin has invited you to visit a small exhibition after the shift.
+choice That sounds lovely. I'd like to go.|lin_gallery
+choice Another time, if that's all right.|lin_rest
+scene lin_gallery|studio
+add lin|1
+set lin_gallery|yes
+show lin|smile|right
+say Rowan|That sounds lovely. I'd like to go.
+say Lin|Good. It doesn't take long. Then there's a place down the road that does nice tea.
+say Rowan|I'm sold.
+go lin_day2_game
+scene lin_rest|studio
+set lin_gallery|no
+say Rowan|I think I'll head home and do a few things, actually. Another time?
+say Lin|Of course. It's on for a month. Don't rush.
+go lin_day2_game
+scene lin_day2_game|studio
+play music|busy
+screen Wayfinding · 1 of 2|A simple placement puzzle. The entrance table has a circle, the middle table a square, and the far table a leaf. Which way should a visitor go to find the leaf?
+ui anchor
+ui-style #413b49|#fff2dd|#edae92|100
+widget label|map|Entrance → CIRCLE · SQUARE · LEAF
+place map|0|0|1000|250
+widget hotspot|near|2|Entrance · circle
+place near|0|300|460|650
+widget hotspot|far|1|Far end · leaf
+place far|540|300|460|650
+choice Go past both tables|lin_day2_good
+choice Stop at the entrance|lin_day2_bad
+scene lin_day2_good|studio
+add prep|1
+play sound|chime
+say Lin|Exactly. It'll make sense when it's laid out.
+go lin_day2_game2
+scene lin_day2_bad|studio
+say Lin|That's the circle table. The leaf is at the far end.
+say Rowan|Ah. Right.
+go lin_day2_game2
+scene lin_day2_game2|studio
+screen Wayfinding · 2 of 2|A place card needs a shape plus its matching label. The card for the middle table has a square. Choose the correct word.
+ui grid|2
+ui-style #413b49|#fff2dd|#edae92|100
+widget slider|card|1|2|Select the label
+choice Square|lin_day2_good2
+choice Leaf|lin_day2_bad2
+scene lin_day2_good2|studio
+add prep|1
+play sound|chime
+say Lin|Very clear. People can read the words even if the colours are difficult to distinguish.
+go lin_saturday_finish
+scene lin_day2_bad2|studio
+say Lin|That's for the far table. Let's put square on this one.
+say Rowan|Done.
+go lin_saturday_finish
+scene lin_saturday_finish|studio
+play music|quiet
+when lin_gallery|yes|lin_outing
+say Narrator|I help Lin prop the last board upright. They hand me a little rolled-up sketch of the cup I painted and tell me I ought to keep the original too when the supper's over.
+hide lin
+go saturday_evening
+scene lin_outing|cafe
+show lin|smile|right
+say Narrator|We spend half an hour looking at drawings of birds in the gallery, then sit at a small café table with two mugs of tea. Lin has a picture of a magpie on their phone which has apparently been visiting the workshop regularly.
+say Rowan|Did you name it?
+say Lin|Not yet. I feel it's a rather formal bird.
+say Rowan|Professor, then.
+play voice|pleased
+say Lin|Mm. Professor Magpie. Lovely.
+say Narrator|We laugh and order a second pot. It is getting dark by the time Lin stands up and says they had better go home. I find myself wishing the tea had lasted longer.
+hide lin
+go saturday_evening

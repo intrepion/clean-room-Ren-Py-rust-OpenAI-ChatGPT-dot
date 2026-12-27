@@ -1,0 +1,85 @@
+scene teo_day1|kitchen
+set first_shift|teo
+add teo|1
+play music|quiet
+transition fade|500
+show teo|neutral|right
+say Narrator|Teo gives me a clean apron and a bowl of lemons. The hall kitchen is just wide enough for two people to pass one another if both turn sideways.
+say Teo|Things you should know. This table wobbles, that tap sprays you if you turn it too far, and the large oven light only works when it's in a good mood.
+say Rowan|Should we introduce ourselves to it?
+say Teo|I've tried. Very standoffish.
+say Narrator|He shows me the list of dishes, which is considerably shorter than the list of people who have offered to bring something. The idea is to make three simple starters and let everybody else supply the main dishes. He has agreed to do the coordination, which means he has been receiving messages like I've already made soup for eighty.
+say Rowan|How do you run the bakery every day and still do this?
+say Teo|By not getting much done at home.
+say Rowan|I can relate to that.
+say Teo|The bakery has two staff on Saturdays. I take Sundays off when I can. This is the first year I volunteered to be responsible for the whole thing, though. Usually I bring a loaf of bread and leave before somebody spots me.
+say Narrator|I ask what made him change his mind. He looks for a clean spoon before answering.
+say Teo|The woman who had this job before moved away. She was the first person who came into the bakery when I opened. Asked for a loaf on credit because she had been in such a hurry she'd left her purse at home. I said yes, and the next day she brought me four customers.
+say Rowan|You still keep in touch?
+say Teo|She sends me photographs of the terrible bread she gets where she lives now. I think it's her way of saying hello.
+say Narrator|He passes me the knife with the handle facing me, and we cut up a few lemons while the kettle boils. There is something reassuring about having a task with a clear beginning and end. I no longer have to think of something interesting to say every ten seconds.
+say Teo|I haven't asked. How are you finding the neighbourhood?
+say Rowan|People are nice, I think. I just haven't really worked out how to get to know them yet.
+say Teo|Well, you could come in when the bakery isn't full of people who want four sourdough loaves cut into very small slices.
+say Rowan|Is there a secret time?
+show teo|smile|right
+say Teo|Three in the afternoon. If you see the sign outside, there's a chair. I don't mind people staying.
+say Narrator|I try not to smile too much at that. He shows me how to arrange the lemons around the bowl, and I realise I have cut most of mine in completely different sizes.
+say Rowan|I am prepared to call these rustic.
+say Teo|Professional term.
+say Narrator|We laugh. Then he puts a paper chart on the counter with three simple pantry labels and two delivery times. These are the preparations we need to coordinate today. The labels use only the listed ingredients and no promises about avoiding allergens or cross-contact.
+go teo_game1
+
+scene teo_game1|kitchen
+play music|busy
+screen Kitchen plan · 1 of 2|The starter table needs six bowls. The left tray holds four bowls and the right tray holds two. The loaf tray is for bread only.
+ui grid|2
+ui-style #513b32|#fff4dc|#e8b878|100
+widget label|target|Arrange exactly six bowls on two trays.
+widget choice|six|1|Four on the left + two on the right
+widget choice|four|2|Two on each tray
+choice Four and two|teo_game1_good
+choice Two and two|teo_game1_bad
+scene teo_game1_good|kitchen
+add prep|1
+play sound|chime
+say Teo|That's all six. Brilliant.
+go teo_game2
+scene teo_game1_bad|kitchen
+say Teo|We'd still need room for two more. Let's use all the spaces on the left.
+say Rowan|Got it.
+go teo_game2
+scene teo_game2|kitchen
+screen Kitchen plan · 2 of 2|A delivery is due at eleven. It takes 15 minutes to clear the table and 10 minutes to collect empty crates.
+ui grid|2
+ui-style #513b32|#fff4dc|#e8b878|100
+widget label|time|Start both tasks early enough for 11:00.
+widget choice|early|1|Start at 10:30
+widget choice|late|2|Start at 10:45
+choice Start at 10:30|teo_game2_good
+choice Start at 10:45|teo_game2_bad
+scene teo_game2_good|kitchen
+add prep|1
+play sound|chime
+say Teo|And with five minutes to spare. Time for tea.
+go teo_friday_end
+scene teo_game2_bad|kitchen
+say Teo|We'd be ten minutes late. Let's start earlier and keep things calm.
+say Rowan|Tea after, then.
+go teo_friday_end
+
+scene teo_friday_end|kitchen
+play music|quiet
+show teo|smile|right
+say Narrator|The bread delivery arrives. Teo lifts the crates while I stand at the open door and wave the delivery driver round the table. When we've stacked everything, Teo writes a small note on the chart: all okay so far.
+say Rowan|That looks optimistic.
+say Teo|Compared to yesterday it is positively triumphant.
+say Narrator|He pours me a glass of cold water and puts a little bun on a plate. It's one of the things he tried making for the first time this morning. He says he put orange in the dough, but not enough, and when I bite into it I discover he is very wrong.
+say Rowan|If that's an experiment, I'm looking forward to the finished product.
+play voice|pleased
+say Teo|Mm. Good. We'll keep it, then.
+say Narrator|I wash my hands, hang the apron on the hook and put my jacket back on. Teo lifts a hand in goodbye from the kitchen doorway.
+say Teo|Tomorrow I'm trying a table for Sunday. Hope to see you.
+say Rowan|Yeah. I hope so too.
+hide teo
+go friday_evening

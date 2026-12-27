@@ -1,0 +1,177 @@
+scene amara_final|courtyard
+show amara|neutral|right
+transition fade|400
+say Narrator|I find Amara leaning against the courtyard wall, holding two empty paper cups. The lights have already been taken down from the other end, and her jacket is draped over the chair beside her.
+say Rowan|Can I help with those?
+say Amara|I think I've been looking at them for a full minute without remembering what I'm supposed to do with them.
+say Narrator|I take them to the recycling bin and come back. She lifts her jacket and I sit down on the chair.
+say Amara|That went very nicely, didn't it?
+say Rowan|It did.
+say Amara|I'm going to look at the photographs tomorrow. Tonight I think I just want to have a bath and not be responsible for any more cables.
+say Narrator|We sit quietly. There is a tiny light still on in the hall office. Through the window we can see Teo talking to somebody and Lin making a gesture which appears to be in the shape of a table.
+say Amara|I'm glad you turned up on Friday, Rowan.
+say Rowan|I'm glad I did, too.
+when-num amara|ge|3|amara_ready
+go amara_not_ready
+scene amara_ready|courtyard
+show amara|smile|right
+say Narrator|I have been hoping for another afternoon like yesterday. And she'd asked me to come with her, so perhaps it isn't entirely wishful thinking.
+screen An invitation|How would you like to ask Amara to spend time together?
+choice Ask if she'd like another coffee, as a date.|amara_date
+choice Suggest getting together as friends.|amara_friend
+scene amara_not_ready|courtyard
+say Narrator|I don't know Amara very well yet. I'd like to change that, but for now I think it would be a relief for both of us to keep it simple.
+go amara_friend
+scene amara_date|courtyard
+theme rose
+play music|evening
+set ending|amara_date
+set unlock_amara_date|yes
+show amara|smile|right
+say Rowan|I really enjoyed yesterday. If you're free next week, would you like to get coffee again? As a date, I mean. No pressure if you'd rather not.
+say Narrator|She looks at me with a surprised expression. For half a second, my brain helpfully supplies several possible things to do with my hands.
+play voice|pleased
+say Amara|I'd like that.
+say Rowan|Yeah?
+say Amara|Yes. I actually thought about asking you yesterday, and then I couldn't quite think how to make it sound like I'd be asking you as opposed to issuing you an invitation on behalf of the community hall.
+say Rowan|I'm glad you didn't need a clipboard.
+say Amara|I could put it on one if you'd like. Two o'clock. Coffee. Very low risk.
+say Narrator|I laugh, perhaps with a little more relief than the joke deserves. She checks her phone and we pick next Saturday. It is one of those brief, wonderfully ordinary conversations in which I suddenly realise I have something to look forward to.
+say Amara|I should go home. But I'll text you when I get there.
+say Rowan|I'd like that.
+say Narrator|We walk to the corner together. The pavement is dry and the night is warm enough that neither of us puts on a coat. Amara turns towards her street, then pauses.
+say Amara|Would you mind if I gave you a hug?
+say Rowan|No, please do.
+say Narrator|She does. For the first time in a long while, I walk home thinking about someone new without thinking about anyone I've left behind.
+end
+scene amara_friend|courtyard
+set ending|amara_friend
+set unlock_amara_friend|yes
+show amara|smile|right
+say Rowan|Would you like to get coffee sometime? Just as friends. It would be nice to get to know a few people around here.
+say Amara|I'd love to. I keep meaning to get a little group together to go to a quiz night. My general knowledge is absolutely terrible outside the years 2004 to 2007.
+say Rowan|Between us we could know things for possibly six years.
+say Amara|That's almost a decade.
+say Narrator|We trade numbers if we haven't already. She sends me a picture from earlier in the afternoon: Teo trying to fold a tablecloth in the most complicated way imaginable. It makes me laugh.
+say Amara|Glad you're here.
+say Rowan|Thanks. Me too.
+say Narrator|I take the last two cups to the bin as she goes inside to collect her bag. The hall lights go off a little later. I stop on the street to reply to her message.
+say Narrator|Maybe friendship is a very good kind of beginning, too.
+end
+
+scene teo_final|street
+show teo|neutral|right
+transition fade|400
+say Narrator|Teo is outside the hall with his coat over one arm. He has a small paper bag in his hand, and when I get closer he offers it to me.
+say Teo|We have three rolls left. This is the nicest one.
+say Rowan|You've been remarkably generous with carbohydrates this weekend.
+say Teo|I have a reputation to maintain.
+say Narrator|We start walking up the road. The bakery is on our left, closed and dark. Teo looks at it and then, quite deliberately, keeps walking.
+say Rowan|Not going in?
+say Teo|No. I'm not going in until tomorrow.
+say Narrator|His face changes when he says this. He looks very pleased with himself.
+show teo|smile|right
+say Rowan|You've earnt a day off, I think.
+say Teo|I have. I don't often have them, considering I'm the one who writes the rota.
+say Narrator|We come to the corner. It's only a short distance to my flat and I know he lives a few streets further on.
+when-num teo|ge|3|teo_ready
+go teo_not_ready
+scene teo_ready|street
+say Narrator|I think he's rather wonderful. I enjoyed the walk yesterday, and I'd like to see him again when there are no jobs left to do.
+screen An invitation|How would you like to ask Teo to spend time together?
+choice Ask if he'd like a walk and lunch, as a date.|teo_date
+choice Suggest getting lunch as friends.|teo_friend
+scene teo_not_ready|street
+say Narrator|We haven't spent much time together yet. I'd like to see more of him, but I don't want to make guesses about what he might want.
+go teo_friend
+scene teo_date|riverside
+theme rose
+set ending|teo_date
+set unlock_teo_date|yes
+show teo|smile|right
+say Narrator|At the corner, instead of turning toward home, we walk the short way to the water again.
+say Rowan|I was wondering. Would you like to get lunch next weekend? Then maybe another walk. As a date, if you'd like it to be.
+say Narrator|Teo looks down at his shoes. He doesn't answer immediately, and I am about to say that it's fine if he doesn't want to, when he looks up.
+play voice|pleased
+say Teo|Yes. I would.
+say Rowan|Really?
+say Teo|Really. I just spent half a second trying to remember the last time I went somewhere for lunch without being the person preparing it.
+say Rowan|Then you won't have to bring anything.
+say Teo|That's fairly persuasive.
+say Narrator|We pick a place which neither of us has been to, mostly because it's down a small side street and neither of us has had a good excuse to go looking for it. He promises not to look at the kitchen.
+say Teo|And next Sunday I'll make sure I've genuinely got the afternoon off.
+say Rowan|Good.
+say Narrator|We stop at the bridge. The heron is nowhere in sight, but the water is shining quite beautifully under the street lamps.
+say Narrator|Teo asks whether he can take my hand. I say yes. It is a pleasant, unhurried walk back to the corner, and I have the feeling that we'll have plenty to talk about next weekend.
+end
+scene teo_friend|street
+set ending|teo_friend
+set unlock_teo_friend|yes
+show teo|smile|right
+say Rowan|We should get lunch sometime, if you fancy it. Just as friends.
+say Teo|I'd like that. There's a place near the bridge where they do a very good salad. I know, a terrible thing for a baker to admit.
+say Rowan|I'll try not to tell the other bakers.
+say Teo|Thank you. My professional standing may depend on it.
+say Narrator|He puts the bread into my hands and gives me his number. We choose a day which is not one of his busiest mornings. I tell him I won't expect a bun every time I see him.
+say Teo|That's very kind. Although I make no promises that I won't bring one.
+say Narrator|I wave as he walks away, then cross the road and let myself into my building. My kitchen has become recognisably my own, and now I have someone I can invite into it someday.
+end
+
+scene lin_final|studio
+show lin|neutral|right
+transition fade|400
+say Narrator|Lin is standing on the low step next to the studio wall, detaching the final length of paper garland. I hold the box for them.
+say Lin|Thank you. I've been trying to do this without dropping the whole thing into the recycling.
+say Rowan|Saving it for another year?
+say Lin|Bits of it. Most of it can go. I just like this part.
+say Narrator|They point to a tiny painted cup on one of the pieces of paper. I recognise my drawing, and the two little steam lines they've added.
+say Lin|Here. It should go on your fridge, too.
+say Rowan|I'm going to need a larger fridge.
+show lin|smile|right
+say Lin|Good problem to have.
+say Narrator|We fold up the last of the fabric. Lin turns off the studio light, then turns it on again because I have left my bag hanging on a hook behind the door.
+say Lin|I hope you like it round here.
+say Rowan|I'm starting to.
+when-num lin|ge|3|lin_ready
+go lin_not_ready
+scene lin_ready|studio
+say Narrator|I liked the afternoon at the gallery more than I thought I would. Part of it was the drawings, and most of it was being there with Lin. I'd like another day like that, only this time I would like them to know why.
+screen An invitation|How would you like to ask Lin to spend time together?
+choice Ask if they'd like to visit another exhibition, as a date.|lin_date
+choice Suggest another gallery trip as friends.|lin_friend
+scene lin_not_ready|studio
+say Narrator|I would like to know Lin a little better. It seems sensible to start with another afternoon doing something we both like.
+go lin_friend
+scene lin_date|courtyard
+theme rose
+set ending|lin_date
+set unlock_lin_date|yes
+show lin|smile|right
+say Narrator|We step into the courtyard where it's beginning to get dark. Lin has their bag over one shoulder, and there is still a little bit of the yellow paint from Friday on the strap.
+say Rowan|You know that exhibition we went to yesterday? I had a really good time. Would you like to find another one next weekend? As a date, if you're interested.
+say Narrator|They stop and look at me. There is an instantaneous little smile which I catch before they say anything.
+play voice|pleased
+say Lin|Yes. I think I would.
+say Rowan|Good. That's good.
+say Lin|I was going to ask you something very similar. Only I hadn't got as far as being clear about the date part.
+say Rowan|I nearly didn't get as far as that part either.
+say Narrator|They laugh and go through their phone. We find an exhibition at a community centre on the other side of town. It looks interesting, and if it isn't, there is a park nearby.
+say Lin|Then we could draw in the park if you want. No skill required.
+say Rowan|Very good. I'll bring the bucket-with-a-handle brand of drawing.
+say Lin|I'm delighted.
+say Narrator|We walk out through the gate. At the corner Lin asks if they can take my hand. I let them, and we walk together for a small part of the street before going our separate ways.
+say Narrator|I put the cup drawing on the fridge next to the fox. Now I have something to look forward to that I would never have expected when I opened my letterbox on Friday.
+end
+scene lin_friend|studio
+set ending|lin_friend
+set unlock_lin_friend|yes
+show lin|smile|right
+say Rowan|If you fancy going to another exhibition sometime, I'd love to go along as a friend.
+say Lin|Of course. A few of us go sketching in the park once a month. Nothing organised, just people sitting around on the grass. It's nice. I could tell you when the next one is.
+say Rowan|I'd really like that.
+say Narrator|They find an old business card in their pocket and write their mobile number on the back. There's a fox printed on the corner.
+say Lin|I'm beginning to think I've got a thing about foxes.
+say Rowan|I think they've got a thing about you.
+say Narrator|We laugh. When we leave the studio, I hold the door while Lin turns the key. They give me a friendly wave and set off toward the bus stop.
+say Narrator|I look forward to the next drawing, and to the next time we have a reason to sit somewhere together.
+end

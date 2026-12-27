@@ -1,0 +1,99 @@
+scene saturday_evening|apartment
+theme midnight
+play music|evening
+transition dissolve|500
+say Narrator|On Saturday night I finally empty the last box. It contains a frying pan, a very old diary and a pair of curtains from the other flat which are a little too wide for this one.
+call kettle_at_home
+say Narrator|The diary is from the year I moved away from home. I flip through it while I wait for the kettle to boil. One of the entries consists of three lines about a sandwich and an argument with the internet provider. And then, on the reverse, I've written: Went for a walk with Clare. It was nice. Should do that again.
+say-rich Narrator|I can still remember Clare's old coat. [em]Very little[/em] else about the walk. But I remember the whole feeling of that period: having time to decide what to do, and people to do things with, and no sense that I was falling behind on some invisible schedule.
+say Narrator|I don't want to turn into the twenty-year-old who wrote that diary. I rather like some things about being thirty. I can afford curtains of the correct width. I can say no to invitations. And when I make a mistake, I'm better at not deciding it is evidence of everything wrong with me.
+say Narrator|I do want the feeling back, though. The feeling of being in the middle of something that might be a beginning.
+say Narrator|Before bed I look at the plant. It appears to have produced a leaf in the last few days. In fairness, it may have done it specifically to prove me wrong.
+say Rowan|Well done, plant.
+say Narrator|I water it a little, then open the windows to let some cool air in. Tomorrow there'll be fifty or sixty people at the hall. I know three of them well enough now that I can say hello without wondering if they'll remember me.
+stop music
+go sunday_arrival
+
+scene sunday_arrival|hall
+set day|3
+theme classic
+play music|morning
+transition fade|550
+say Narrator|On Sunday the rain has cleared. Somebody is carrying flowers into the hall while I walk up the street, and a man I met yesterday is trying to get a long table through the entrance without taking the door off its hinges.
+say Rowan|Do you want a hand?
+say Man|Oh, yes please. I was beginning to run out of things to say about this door.
+say Narrator|We turn the table on its side, and it goes through immediately. He introduces himself as Martin. He lives two doors up from me, and works at the library. I file that away for later.
+show amara|neutral|left
+show teo|neutral|center
+show lin|neutral|right
+say Amara|Good morning. I hesitate to say it, but we are approximately ready.
+say Teo|Please don't say approximately ready around the oven. It can hear you.
+say Lin|Well, I am more than approximately ready. I've put up the last garland.
+say Narrator|They all look a little worn out. Lin has a strip of tape on one elbow and Amara is balancing her laptop on a stack of folded tablecloths. Teo has put the kettle on. It turns out they have left a real job for me after all.
+hide amara
+hide teo
+hide lin
+when-num prep|ge|3|sunday_smooth
+go sunday_help
+scene sunday_smooth|hall
+set prep_result|ready
+play sound|chime
+say Narrator|The preparations from the last two mornings are in their proper places. We check the labels, the audio notes and the chairs. The people who worked on the other jobs have done a good job, too. There is enough time for all four of us to stop and have tea before anybody comes in.
+say Rowan|We actually did it.
+say Lin|We're not going to tell anyone that. They'll ask us to do it again.
+say Amara|Oh, they're absolutely going to ask us to do it again.
+say Narrator|We laugh. Then I help unfold three tablecloths, and we put the flowers in little jars.
+go sunday_service
+scene sunday_help|hall
+set prep_result|helped
+play music|busy
+say Narrator|The last-minute jobs are making a little pile. Two of the chairs need moving, somebody has brought a tablecloth that doesn't quite reach, and there's a missing label on a bag of bread. Lin and I get the tablecloth sorted while Teo looks for a spare label.
+say Rowan|Sorry things aren't a bit more together.
+say Amara|Don't be. It's a village hall, not an orchestra. We were always going to have to move a chair.
+say Narrator|Ten minutes later, the chairs are in their places. Teo has found a pen that works, and Amara has got the opening audio ready. The flowers go into their little jars just in time.
+go sunday_service
+
+scene sunday_service|hall
+play music|evening
+say Narrator|The first guests come in at three. We start with two long tables on one side and a quieter corner near the windows. There is a moment when everybody arrives at once, and then everyone discovers that there is enough room.
+say Narrator|Someone hands me a plate. A little girl says she'd like to sit next to the painted leaf, and I help her find it. Her grandfather asks if she could have another pencil. The hall is gradually filling up with the sound of people getting comfortable.
+say Narrator|A woman from the garden courtyard waves. We meet some of the volunteers from the other shifts, including a young man who has donated a surprisingly large number of napkins. He says his mother asked him to clear out a cupboard. I tell him he may have saved us three trips to the shop.
+say Narrator|Amara plays the first set of recorded stories. People turn their heads towards the little speaker until they hear a familiar voice. When Mr Patel starts laughing, several people at the end of the long table laugh along with him.
+say Narrator|Teo comes out of the kitchen balancing three empty trays. Someone scoots a chair aside for him. Lin is helping two children make a little paper bird out of one of the spare place cards.
+say Narrator|I take a seat at the quiet table with Martin from the library and the older woman who lent the chairs. Her name is Penny. She tells me the story of the first person who ran the café on the corner. Thirty years ago, apparently, it was a shop where you could buy shoes and packets of sweets in much the same transaction.
+say Narrator|I eat a wonderful dish somebody brought in a green bowl. I can't remember what it is called, so I ask the person sitting next to me. She tells me and then asks whether I want to come to number nine next week to learn how she makes it.
+say Rowan|Yes. I'd like that.
+say Narrator|I write the address on a scrap of paper even though I know exactly where number nine is.
+say Narrator|As the afternoon becomes evening, the light in the windows changes. People fetch coats, carry their own dishes to the kitchen, fold chairs and start the slow process of saying goodbye.
+say Narrator|It's not a dramatic occasion. In a month, perhaps nobody will remember precisely where they were sitting. But I think people will remember they were welcome.
+say Narrator|And I think that's worth making a beginning out of.
+go sunday_choice
+
+scene sunday_choice|courtyard
+theme rose
+play music|evening
+say Narrator|There's a little time left before the four of us leave. I can see Amara leaning against the courtyard wall with two empty cups. Teo is putting on his coat at the kitchen door. Lin has one last garland to take down.
+say Narrator|I could keep someone company for a little longer. Or I could leave while the evening is still good and make another plan for myself.
+screen After the supper|Who would you like to spend the end of the evening with?
+ui column
+ui-style #513a41|#fff3dc|#eab981|100
+widget choice|amara|1|Find Amara in the courtyard
+widget choice|teo|2|Walk home with Teo
+widget choice|lin|3|Help Lin finish up
+widget choice|solo|4|Take your own time
+choice Find Amara in the courtyard|amara_final
+choice Walk home with Teo|teo_final
+choice Help Lin finish up|lin_final
+choice Take your own time|solo_end
+
+scene solo_end|street
+set ending|own_time
+set unlock_own_time|yes
+transition dissolve|650
+say Narrator|I help carry one stack of plates back to the kitchen, then find my jacket and say goodbye. Amara gives me a wave from the courtyard, Teo asks if I want to take home a roll, and Lin tells me the fox is waiting on my fridge.
+say Narrator|I don't ask anybody for a date. I don't feel as though I've missed my opportunity by not doing so. I have only just arrived here, and people are starting to know me.
+say Narrator|Outside the hall, the street is mostly quiet. Several of the windows in the row are glowing. The bakery's dark except for the little sign with the wheat stems.
+say Narrator|I go home, sit at the kitchen table with a glass of water, and put all the new plans in my calendar. Penny's invitation. Martin's suggestion of a book group. The hall's next volunteer morning.
+say Narrator|Then I open the window. I can hear somebody wheeling their bicycle into the yard, and the sound of someone laughing around the corner.
+say Narrator|There will be more Saturdays. I am not in a hurry.
+end

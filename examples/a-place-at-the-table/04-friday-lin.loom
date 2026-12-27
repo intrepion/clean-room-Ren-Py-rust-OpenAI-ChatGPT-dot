@@ -1,0 +1,86 @@
+scene lin_day1|studio
+set first_shift|lin
+add lin|1
+play music|quiet
+transition fade|500
+show lin|neutral|right
+say Narrator|Lin's temporary workshop is the little room behind the hall. It smells of paper, wood and the kind of paint we used at school. There are photographs of gardens on the wall and a very old radio which doesn't work unless somebody puts a book on top of it.
+say Lin|Watch your step. I've covered the floor in old newspapers. If you stand still long enough you'll probably become part of the design.
+say Rowan|So we're making decorations?
+say Lin|We're making enough tables look intentional that nobody notices we have three completely different colours of chair.
+say Narrator|On the desk are three lengths of coloured cloth, each the width of a chair back. Lin explains the idea. Long paper garlands on one side, simple fabric ties on the chair backs, and a little table for people to draw something if they feel like it.
+say Lin|I teach drawing two evenings a week. The adults are usually much more nervous than the kids. Put a pencil in front of anyone over the age of twenty and they tell you they're terrible at drawing before they've even picked it up.
+say Rowan|I'm probably one of those people.
+show lin|smile|right
+say Lin|Well, you're not taking my class. You're helping me make a very affordable table look attractive.
+say Narrator|They hand me a pencil and a piece of paper. We sketch three different ways to fold the garlands, and I discover Lin has no interest in how well I can draw. They care whether I can understand what I meant when I look at the drawing five minutes later.
+say Rowan|Does this make any sense to you?
+say Lin|Yes. That's a loop, and that's the part we tuck under. Lovely. No need to put shadows on it.
+say Narrator|I look at their own work. They have drawn a little row of windows, each a different shape. One of the windows has a cat looking out.
+say Rowan|Is that your cat?
+say Lin|That's my imaginary cat. I travel too much to have a real one. My neighbour has four, though, so I'm very well supplied with cats.
+say Rowan|Where do you travel?
+say Lin|Mostly to see my parents. They're on the coast. And I take the odd job painting a shopfront or making something for a theatre. Last month I painted a fake wall to look like the side of a very expensive house. Then I helped the stage crew take it down.
+say Rowan|That sounds a bit sad.
+say Lin|Sometimes. Mostly it means I get to do another one next month. I quite like that.
+say Narrator|They sit on the edge of the desk and show me a photograph of the wall. There is a tiny fox painted underneath one of the windows, where the audience would never notice it.
+say Rowan|You put those things in your work?
+say Lin|Not usually. That one was for one of the crew. She'd been having a horrible week and I wanted her to have something to find.
+say Narrator|They fold the photograph back into their notebook. I notice, for the first time, that the room is completely quiet except for a little clock on the windowsill.
+say Rowan|This is really nice. I haven't done anything with my hands in ages.
+say Lin|Good. Let's see if we can make some paper behave.
+go lin_game1
+
+scene lin_game1|studio
+play music|busy
+screen Garland workshop · 1 of 2|The first garland repeats a three-part pattern. Coral, cream, mint, coral, cream… choose the sixth strip.
+ui grid|2
+ui-style #413b49|#fff2dd|#edae92|100
+widget label|pattern|CORAL · CREAM · MINT · CORAL · CREAM · ?
+widget choice|mint|1|Mint
+widget choice|coral|2|Coral
+choice Mint|lin_game1_good
+choice Coral|lin_game1_bad
+scene lin_game1_good|studio
+add prep|1
+play sound|chime
+say Lin|Exactly. Good eye.
+go lin_game2
+scene lin_game1_bad|studio
+say Lin|Coral comes next time round. Mint completes this little group.
+say Rowan|Ah. I got ahead of it.
+go lin_game2
+scene lin_game2|studio
+screen Garland workshop · 2 of 2|The paper strip is divided into six squares. One fold uses two squares. How many folds fit before the end?
+ui grid|2
+ui-style #413b49|#fff2dd|#edae92|100
+widget label|paper|Six squares · two squares per fold
+widget choice|three|1|Three
+widget choice|four|2|Four
+choice Three folds|lin_game2_good
+choice Four folds|lin_game2_bad
+scene lin_game2_good|studio
+add prep|1
+play sound|chime
+say Lin|Three good folds. That's one strand finished.
+go lin_friday_end
+scene lin_game2_bad|studio
+say Lin|The fourth would need a bit more paper. Three is plenty.
+say Rowan|Three it is.
+go lin_friday_end
+scene lin_friday_end|studio
+play music|quiet
+show lin|smile|right
+play sound|paper
+say Narrator|We string the finished garland against the wall, where it curves a little too low in the middle. Lin stands back, squints at it, then moves one end a thumb's width higher.
+say Lin|There.
+say Rowan|Are you going to notice every time somebody moves a chair on Sunday?
+say Lin|Almost certainly. But I've learnt to let it go.
+say Narrator|They give me the tiniest offcut of mint paper. On the back is a fox drawn with one continuous line.
+say Lin|For your very first garland.
+say Rowan|I'll put it on my fridge.
+play voice|pleased
+say Lin|Mm. Good home for it.
+say Narrator|I help carry the boxes into the cupboard. Tomorrow Lin plans to finish the long table and set up little place cards. It's the sort of work I had never thought to volunteer for, and now I am wondering whether I could do it again.
+hide lin
+go friday_evening

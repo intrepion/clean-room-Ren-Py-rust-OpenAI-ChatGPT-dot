@@ -1,0 +1,36 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="640" height="360" viewBox="0 0 640 360">
+<rect x="0" y="0" width="640" height="360" fill="#d6b8a5" />
+<rect x="0" y="237" width="640" height="123" fill="#9d928d" />
+<rect x="0" y="0" width="640" height="43" fill="#987d83" />
+<rect x="18" y="56" width="308" height="169" fill="#655864" rx="5"/>
+<rect x="23" y="61" width="298" height="159" fill="#b5ceca" />
+<path d="M172.0 61L172.0 220" fill="none" stroke="#e4c9ad" stroke-width="4" stroke-linecap="round"/>
+<path d="M23 140.5L321 140.5" fill="none" stroke="#e4c9ad" stroke-width="4" stroke-linecap="round"/>
+<path d="M28 214L66 146L120 173L174 121L315 214Z" fill="#94ada6" />
+<rect x="351" y="89" width="243" height="118" fill="#9e8a81" />
+<rect x="360" y="98" width="225" height="100" fill="#f1d7b5" />
+<text x="472" y="141" fill="#916a72" font-size="21" font-family="serif" text-anchor="middle">TEA &amp; CAKE</text>
+<text x="472" y="164" fill="#a08278" font-size="11" font-family="serif" text-anchor="middle">TAKE YOUR TIME</text>
+<ellipse cx="166" cy="257" rx="72" ry="22" fill="#cda48a" />
+<rect x="161" y="269" width="10" height="73" fill="#84706f" />
+<ellipse cx="150" cy="253" rx="21" ry="8" fill="#f4e0c3" />
+<path d="M138 251L149 239L162 250Z" fill="#ba7e84" />
+<rect x="189" y="238" width="18" height="20" fill="#788b8b" rx="4"/>
+<ellipse cx="355" cy="273" rx="72" ry="22" fill="#cda48a" />
+<rect x="350" y="285" width="10" height="73" fill="#84706f" />
+<ellipse cx="339" cy="269" rx="21" ry="8" fill="#f4e0c3" />
+<path d="M327 267L338 255L351 266Z" fill="#ba7e84" />
+<rect x="378" y="254" width="18" height="20" fill="#788b8b" rx="4"/>
+<ellipse cx="528" cy="245" rx="72" ry="22" fill="#cda48a" />
+<rect x="523" y="257" width="10" height="73" fill="#84706f" />
+<ellipse cx="512" cy="241" rx="21" ry="8" fill="#f4e0c3" />
+<path d="M500 239L511 227L524 238Z" fill="#ba7e84" />
+<rect x="551" y="226" width="18" height="20" fill="#788b8b" rx="4"/>
+<g transform="translate(586 230) scale(0.8)">
+<path d="M-20 0H20L14 32H-14Z" fill="#bf806f" />
+<path d="M0 0Q-32-49-53-43Q-38-8 0-2Z" fill="#649580" />
+<path d="M0 0Q-2-58 23-68Q32-34 2-2Z" fill="#4f8275" />
+<path d="M0 0Q25-39 50-24Q27 2 0 0Z" fill="#91ad81" />
+<path d="M0 0L17 -59" fill="none" stroke="#467461" stroke-width="2" stroke-linecap="round"/>
+</g>
+</svg>
