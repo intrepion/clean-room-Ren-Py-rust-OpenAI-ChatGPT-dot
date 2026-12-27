@@ -6,6 +6,17 @@ An original clean-room visual novel engine inspired by the experience of creatin
 
 Storyloom starts with a small deterministic Rust interpreter and an offline-first browser player. Write dialogue and branching choices across multiple ordered source files, validate scripts with file/line diagnostics, inspect story metadata and variables, export/import project and checkpoint JSON, and save or roll back without overwriting your draft. Stage characters in three slots with pose and transition hints, map your own bounded PNG artwork to backgrounds and sprites, and choose a reading speed or revisit dialogue history.
 
+## Replayable sample: A Seat in the Dark
+
+**[Play A Seat in the Dark](https://intrepion.github.io/clean-room-Ren-Py-rust-OpenAI-ChatGPT-dot/samples/a-seat-in-the-dark/).** On the last evening of a neighbourhood cinema, choose whose story to follow: a projectionist, an old friend or your mother. Three genuinely divergent routes, six endings and nine unlockable memories, with original art and an estimated 8–13 minutes per playthrough; the twelve paths are exhaustively tested. The gallery opens after playing each corresponding scene and lets you revisit it without changing your current playthrough.
+
+### Player and author workbench
+
+- Save six independent playthroughs in the browser, plus quick save and optional autosave; the original default save remains. The save list shows the scene, text, time and available thumbnail. Auto advance and skip-read never choose for you.
+- Gallery memories persist independently of saves and rollback within the exact published revision. A replay returns to your active story, without changing saves or profile.
+- The author workbench has independent local project snapshots, asset previews, a Rust-validated scene map, unreachable-scene diagnostics, source navigation, and translation extraction. See [authoring analysis](docs/adr/0014-authoring-analysis.md).
+- Native desktop: F6 selects a numbered, default, quick or auto slot; F5/F9 save/load; F2/F3 quick-save/load; F8 toggles autosave. Mobile has a save-slot menu in addition to automatic resume. Browser gallery, read-skip and auto-advance are not yet implemented in native UI; cross-revision profile/save migration is not supported. See [player profile design](docs/adr/0015-player-profiles.md).
+
 ## Full-length sample: The Winter Signal
 
 An original winter railway mystery in four chapters. Ada Vale returns to a

@@ -1,6 +1,7 @@
 import { execFileSync } from 'node:child_process';
 import {buildProject} from '../../examples/winter-signal/build-project.mjs';
 import {buildBundle} from '../../examples/tide-archive/build-bundle.mjs';
+import {buildProject as buildSeat} from '../../examples/a-seat-in-the-dark/build-project.mjs';
 import { mkdir, copyFile, rm, writeFile, readFile } from 'node:fs/promises';
 execFileSync('cargo', ['build','--locked','--release','--target','wasm32-unknown-unknown','-p','storyloom-wasm','--no-default-features'], {cwd:'..',stdio:'inherit'});
 await mkdir('public/generated',{recursive:true});
@@ -12,5 +13,6 @@ await copyFile('../examples/glass-lantern-stage.loom','public/generated/sample.l
 // Only the public workbench build includes the original full-length sample.
 const winter='public/generated/winter-signal.json';
 const tide='public/generated/tide-archive.slb';
-if(process.env.STORYLOOM_GAME){await rm(winter,{force:true});await rm(tide,{force:true});}
-else {await writeFile(winter,buildProject());await writeFile(tide,buildBundle());}
+const seat='public/generated/a-seat-in-the-dark.json';
+if(process.env.STORYLOOM_GAME){await rm(winter,{force:true});await rm(tide,{force:true});await rm(seat,{force:true});}
+else {await writeFile(winter,buildProject());await writeFile(tide,buildBundle());await writeFile(seat,buildSeat());}

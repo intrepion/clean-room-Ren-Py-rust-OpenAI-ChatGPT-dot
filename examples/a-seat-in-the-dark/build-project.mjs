@@ -43,7 +43,7 @@ export function buildProject(){
   const authored=[...source.matchAll(/^set unlock_([a-z0-9_]+)\|yes$/gm)].map(m=>m[1]);
   if(authored.length!==ids.size||authored.some(id=>!ids.has(id)))throw Error('Unmapped gallery unlock');
   const payload=Buffer.from(JSON.stringify({format:'storyloom-project-v3',title:'A Seat in the Dark',
-    files,activeFile:files[0].name,assets})+'\n','utf8');
+    files,activeFile:files[0].name,assets,gallery:declared})+'\n','utf8');
   if(payload.length>4*1024*1024)throw Error('Project exceeds portable limit');
   return payload;
 }
