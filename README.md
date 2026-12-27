@@ -6,6 +6,24 @@ An original clean-room visual novel engine inspired by the experience of creatin
 
 Storyloom starts with a small deterministic Rust interpreter and an offline-first browser player. Write dialogue and branching choices across multiple ordered source files, validate scripts with file/line diagnostics, inspect story metadata and variables, export/import project and checkpoint JSON, and save or roll back without overwriting your draft. Stage characters in three slots with pose and transition hints, map your own bounded PNG artwork to backgrounds and sprites, and choose a reading speed or revisit dialogue history.
 
+## Interactive authoring and reusable storytelling
+
+The author IDE opens an isolated, validated draft preview. Step, roll back,
+set source-line or scene breakpoints, and opt in to hot reload; preview
+state never replaces a saved playthrough. Visually edit stage positions,
+inspect asset references and missing mappings, and explore bounded routes
+to find endings or runtime errors. See
+[ADR 0016](docs/adr/0016-author-ide.md).
+
+Authors can define characters once, format text from story variables, call
+reusable scenes and return to the original scene, and create reusable
+nested UI layouts. Novel pages, speech bubbles and inline emphasis are
+browser presentation modes; portable native players display the equivalent
+plain dialogue. Interactive hotspots, typed-answer puzzles and drag-to-target
+matching use normal journaled choices, with click/keyboard alternatives
+and equivalent native choice controls. See
+[ADR 0017](docs/adr/0017-reusable-dialogue-ui.md) for syntax and limits.
+
 ## Replayable sample: A Seat in the Dark
 
 **[Play A Seat in the Dark](https://intrepion.github.io/clean-room-Ren-Py-rust-OpenAI-ChatGPT-dot/samples/a-seat-in-the-dark/).** On the last evening of a neighbourhood cinema, choose whose story to follow: a projectionist, an old friend or your mother. Three genuinely divergent routes, six endings and nine unlockable memories, with original art and an estimated 8–13 minutes per playthrough; the twelve paths are exhaustively tested. The gallery opens after playing each corresponding scene and lets you revisit it without changing your current playthrough.
