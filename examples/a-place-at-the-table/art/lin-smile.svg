@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="240" height="400" viewBox="0 0 240 400">
+<ellipse cx="120" cy="392" rx="94" ry="8" fill="#594856" opacity=".25"/>
+<path d="M21 394L37 290Q49 250 94 228H146Q194 250 207 290L219 394Z" fill="#b37e86" />
+<path d="M93 228L120 253L148 228L162 394H80Z" fill="#e6c8ad" />
+<path d="M57 110Q48 61 85 40Q147 10 183 62L186 193L165 215H63Z" fill="#847461" />
+<path d="M95 180H145V235Q120 254 95 235Z" fill="#c99985" />
+<path d="M71 102Q76 72 118 69Q161 72 169 103L164 166Q153 196 120 205Q86 195 76 166Z" fill="#c99985" />
+<ellipse cx="72" cy="139" rx="8" ry="8" fill="#c99985" />
+<ellipse cx="168" cy="139" rx="8" ry="8" fill="#c99985" />
+<path d="M64 116Q49 77 71 56Q110 23 147 43Q184 58 182 100L167 91L144 64Q116 106 76 100Z" fill="#847461" />
+<path d="M60 145Q54 175 71 197L83 191L80 147Z" fill="#847461" />
+<ellipse cx="167" cy="151" rx="4" ry="4" fill="#ddbe88" />
+<path d="M86 118Q98 112 109 119M130 119Q142 113 154 119" fill="none" stroke="#59434b" stroke-width="3" stroke-linecap="round"/>
+<ellipse cx="98" cy="132" rx="4.6" ry="5.4" fill="#362f3d" />
+<ellipse cx="142" cy="132" rx="4.6" ry="5.4" fill="#362f3d" />
+<ellipse cx="100" cy="130" rx="1.5" ry="1.5" fill="#f6dfbe" />
+<ellipse cx="144" cy="130" rx="1.5" ry="1.5" fill="#f6dfbe" />
+<path d="M118 137L114 153L124 153" fill="none" stroke="#9c7468" stroke-width="2.4" stroke-linecap="round"/>
+<path d="M106 165Q120 179 134 165" fill="none" stroke="#844c52" stroke-width="3.4" stroke-linecap="round"/>
+<rect x="83" y="121" width="31" height="23" fill="none" stroke="#675968" stroke-width="2.5" rx="5"/>
+<rect x="126" y="121" width="31" height="23" fill="none" stroke="#675968" stroke-width="2.5" rx="5"/>
+<path d="M114 130L126 130" fill="none" stroke="#675968" stroke-width="2.5" stroke-linecap="round"/>
+<path d="M58 255L89 240L78 274L60 272Z" fill="#e4a17b" />
+<path d="M49 305L49 389" fill="none" stroke="#695966" stroke-width="2" stroke-linecap="round"/>
+<path d="M191 305L191 389" fill="none" stroke="#695966" stroke-width="2" stroke-linecap="round"/>
+</svg>

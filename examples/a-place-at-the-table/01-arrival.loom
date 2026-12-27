@@ -1,0 +1,101 @@
+# A PLACE AT THE TABLE
+# Day one. Rowan, Amara, Teo and Lin are adults in their late twenties/thirties.
+character rowan|Rowan
+character amara|Amara
+character teo|Teo
+character lin|Lin
+
+ui-template schedule_notes|column
+template-widget schedule_notes|label-format|date|Day ${day} · Saturday
+template-widget schedule_notes|progress|amara|amara|3|Time with Amara
+template-widget schedule_notes|progress|teo|teo|3|Time with Teo
+template-widget schedule_notes|progress|lin|lin|3|Time with Lin
+ui-template saturday_card|anchor
+template-style saturday_card|#513a41|#fff3dc|#eab981|100
+template-embed saturday_card|schedule_notes|notes|0|0|1000|520
+template-widget saturday_card|choice|amara|1|Edit the messages with Amara
+template-place saturday_card|amara|0|520|1000|160
+template-widget saturday_card|choice|teo|2|Set the table with Teo
+template-place saturday_card|teo|0|680|1000|160
+template-widget saturday_card|choice|lin|3|Make place cards with Lin
+template-place saturday_card|lin|0|840|1000|160
+
+scene start|street
+theme rose
+set day|1
+set amara|0
+set teo|0
+set lin|0
+set prep|0
+set ending|unresolved
+play music|morning
+screen A Place at the Table|Three days in a neighborhood finding its feet. Make time for people, discover a shared interest, and decide what you want after the festival.
+choice Begin on Friday morning|arrival
+
+scene arrival|apartment
+theme classic
+transition fade|550
+dialogue-mode novel
+say Narrator|I have been living on Foxglove Street for six weeks, which is long enough to have a favourite coffee shop but not long enough for anyone there to know my name.
+say Narrator|The new flat is smaller than the one I left with my ex. My desk is a kitchen table, and my best houseplant is surviving a rather serious disagreement with the light in the window. But I can hear birds in the morning. I can open the window without somebody's car alarm going off. It is beginning to feel like a place of my own.
+page-break
+say Narrator|Today is the first Friday I've taken off since I moved. I'd planned to spend it sorting the last three boxes. Instead there's a handwritten note in the letterbox from the community hall. The annual Foxglove Street supper is on Sunday. Volunteers needed. Any skills welcome, especially the ability to lift a fairly light table.
+dialogue-mode standard
+speak rowan|Well, I can certainly lift half a table.
+play sound|knock
+say Narrator|I grab my jacket, put the plant on the windowsill and leave before I can talk myself out of it.
+go meet
+
+scene meet|hall
+transition slide|400
+say Narrator|The hall is a converted laundrette with a high ceiling and slightly uneven floorboards. Someone has written FRIDAY on a chalkboard and drawn three crooked stars underneath. There is a kettle on every available surface.
+show amara|neutral|left
+dialogue-mode bubble
+speak amara|Hi! Are you here to volunteer, or have I left the door to the café open again?
+say Rowan|Volunteer. I'm Rowan. I live just up the street.
+show amara|smile|left
+say Amara|Great. Amara. The woman with the list. Nobody asked me to be the woman with the list, but you can see how things have developed.
+play voice|pleased
+dialogue-mode standard
+say Narrator|She offers me a pen attached to a piece of string. I sign my name and she finds me a chair while she explains the weekend.
+say Amara|We've got forty people signed up for Sunday, which means we're planning for sixty. Teo's doing food, Lin's sorting the decorations, and I'm trying to collect little audio messages from the neighbours. Nothing fancy, just people talking about their favourite meals.
+say Rowan|Are you a presenter?
+say Amara|On the local radio. Tuesday mornings, when people are mostly still asleep. I can tell you the exact kinds of music that sound too loud at seven twenty.
+show teo|neutral|center
+say Teo|And I can tell you that the hall's oven has a dial which appears to be entirely decorative.
+say Amara|Rowan, this is Teo. He runs the bakery round the corner.
+say Rowan|You make the almond pastries.
+show teo|smile|center
+say Teo|I do. Now I'm nervous that this is an intervention.
+say Rowan|Not at all. I was going to ask if there was any chance of another batch after eleven.
+say Teo|Possibly. Depends if my morning gets any less interesting.
+say Narrator|He has flour on the edge of one sleeve and a pencil behind his ear. He goes back to measuring the narrow space between the sink and the table.
+show lin|neutral|right
+say Lin|Who put a table against the fire exit?
+say Amara|Not me.
+say Teo|Also not me.
+say Lin|Well, I've certainly never seen that table before in my life.
+say Narrator|Lin sets down a roll of fabric and looks at the three of us. There's a small patch of yellow paint on their cheek.
+say Lin|I'm Lin. And you must be the person they haven't talked into doing five things yet.
+say Rowan|Just the one so far.
+show lin|smile|right
+say Lin|Good. Try to keep it that way.
+say Narrator|Amara explains the jobs again, in a little less of a rush. I have one free shift today and another tomorrow. On Sunday everyone comes together for the supper. I can choose whom to help on each day. Nobody expects me to be there from morning to night.
+say Narrator|That's a relief. I have spent too many weekends saying yes to things so that people would like me. I would like to actually enjoy this one.
+hide amara
+hide teo
+hide lin
+go friday_schedule
+
+scene friday_schedule|hall
+play music|morning
+screen Friday schedule|Choose one shift. Saturday will offer another chance to spend time with someone.
+ui column
+ui-style #513a41|#fff3dc|#eab981|100
+widget label|agenda|FRIDAY · 10 AM — 1 PM
+widget choice|amara|1|Help Amara collect voices
+widget choice|teo|2|Help Teo prepare the kitchen
+widget choice|lin|3|Help Lin design the decorations
+choice Help Amara collect voices|amara_day1
+choice Help Teo prepare the kitchen|teo_day1
+choice Help Lin design the decorations|lin_day1

@@ -1,0 +1,110 @@
+scene amara_day2|garden
+set second_shift|amara
+add amara|1
+show amara|neutral|right
+play music|quiet
+transition fade|500
+when first_shift|amara|amara_again
+say Amara|Look who came to be an honorary radio person. Have you ever edited audio?
+say Rowan|I've trimmed a phone recording.
+say Amara|Perfect. I won't make you read a user manual.
+go amara_day2_middle
+scene amara_again|garden
+say Amara|I was hoping I might get my assistant back.
+say Rowan|I have been practising my very serious nod.
+show amara|smile|right
+say Amara|Oh, good. That's the most important bit.
+go amara_day2_middle
+scene amara_day2_middle|garden
+say Narrator|Amara has moved indoors to the courtyard shelter, where the rain makes a quiet ticking sound on the plastic roof. Her laptop is on a folding table. Yesterday it had three short recordings on it. Today there are eighteen.
+say Amara|People came back after we finished. Somebody recorded a whole story into her phone, and another person emailed me something that starts in the middle of a sentence.
+say Rowan|You've been doing this all morning?
+say Amara|Since half past eight. But I can stop. I promised myself I would get home before dinner.
+say Narrator|She scrolls down the list of filenames. Some are dated, some have names, and one is called NEW REALLY FINAL ACTUAL FINAL.
+say Rowan|Professional file management.
+say Amara|Don't even start.
+say Narrator|We listen to a funny little story about a man who tried to make a birthday cake and ended up with what he describes as two bricks with icing in between. Amara has also recorded an account of the first Foxglove supper, when they couldn't get the heating working and somebody wore their coat the whole time.
+say Rowan|These are lovely.
+say Amara|That's the really nice part. You give people ten minutes, and sometimes it's the first ten minutes they've had to tell a particular story in twenty years.
+say Narrator|She closes the audio player and presses her fingers into her temples. I push the jug of water toward her.
+say Amara|Sorry. I've had a bit of a week. My sister's just moved out of our flat, and I've been trying to decide whether I want to stay there on my own.
+say Rowan|Oh.
+say Amara|We're absolutely fine, by the way. She's moved in with her girlfriend. I just didn't realise how often I was doing things because another person was there to do them with me.
+say Narrator|I know that feeling. I know the peculiar moment when you put the second cup back in the cupboard and wonder why it is such a difficult thing to do.
+say Rowan|How's it been?
+say Amara|Quiet. Some nights I love it. Some nights I send my sister a photo of what I'm having for dinner, and she sends one back.
+say Narrator|She smiles at her own account of this very modest form of communication.
+say Amara|I was going to get coffee after we're done. I thought I might ask if you wanted to come, if you're not busy.
+screen Break time|Amara has asked if you'd like to get coffee together after the shift.
+choice I'd like that. Let's do it.|amara_coffee
+choice Thank you, but I need some time to myself this afternoon.|amara_rest
+scene amara_coffee|garden
+add amara|1
+set amara_coffee|yes
+show amara|smile|right
+say Rowan|That would be really nice.
+say Amara|Good. There is a place where we can sit in a window and quietly judge people's umbrellas.
+say Rowan|An excellent Saturday plan.
+go amara_day2_game
+scene amara_rest|garden
+set amara_coffee|no
+say Rowan|Thanks. I think I'm going to have a quiet afternoon, if that's all right.
+say Amara|Of course. You can have another one on Sunday if you like.
+say Narrator|I am glad I can say no without having to invent a reason.
+go amara_day2_game
+
+scene amara_day2_game|garden
+play music|busy
+screen Sunday audio · 1 of 2|The opening mix must start with a bell, then the narrator, then the approved story. Choose an order.
+ui grid|2
+ui-style #383346|#fff5e6|#ebbb85|100
+widget label|order|Start signal → introduction → story
+widget choice|right|1|Bell · narration · story
+widget choice|wrong|2|Story · bell · narration
+choice Bell, narration, story|amara_day2_good
+choice Story, bell, narration|amara_day2_bad
+scene amara_day2_good|garden
+add prep|1
+play sound|chime
+say Amara|Exactly. A gentle little introduction.
+go amara_day2_game2
+scene amara_day2_bad|garden
+say Amara|The story should come after we've introduced it. Let's swap those first two bits.
+say Rowan|Right.
+go amara_day2_game2
+scene amara_day2_game2|garden
+screen Sunday audio · 2 of 2|The first slot holds exactly 30 seconds. The story is 20 seconds long. Select or type the required introduction length.
+ui anchor
+ui-style #383346|#fff5e6|#ebbb85|100
+widget label|time|30-second slot · 20-second story · ?-second introduction
+place time|0|0|1000|260
+widget entry|opening|1|2|Introduction length in seconds
+place opening|0|260|1000|740
+choice 10|amara_day2_good2
+choice 15|amara_day2_bad2
+scene amara_day2_good2|garden
+add prep|1
+play sound|chime
+say Rowan|Thirty seconds. There we are.
+say Amara|Lovely.
+go amara_saturday_finish
+scene amara_day2_bad2|garden
+say Amara|That would play for thirty-five. I'll use the shorter introduction so we don't cut off anybody's story.
+say Rowan|All right.
+go amara_saturday_finish
+scene amara_saturday_finish|garden
+play music|quiet
+when amara_coffee|yes|amara_cafe
+say Narrator|When we close the laptop it is nearly one. Amara waves me off, and I make my way home through the last of the rain. I'm glad I chose to spend some time with her, even if I don't have it in me to spend the whole afternoon out.
+hide amara
+go saturday_evening
+scene amara_cafe|cafe
+show amara|smile|right
+say Narrator|The window seat at the café looks across a bicycle rack and the wet pavement. Amara gets a tiny cake which turns out to be an enormous cake when it leaves the counter.
+say Amara|We can share this if you want.
+say Rowan|Very selfless of you.
+say Amara|It's alright. I'm still going to eat most of it.
+say Narrator|She tells me about a record shop in her old city and I tell her about the ridiculous picture I hung at home. We sit by the window until the streets are dry.
+say Narrator|I realise over the course of the afternoon that I want to talk to her again, and that this thought is not frightening.
+hide amara
+go saturday_evening

@@ -1,0 +1,9 @@
+[
+ {"id":"amara_date","title":"Coffee for two","description":"A quiet invitation to meet again, without a clipboard.","background":"courtyard","unlock":"unlock_amara_date","scene":"amara_date"},
+ {"id":"amara_friend","title":"Six years of trivia","description":"Amara and Rowan make a plan to try a quiz night.","background":"courtyard","unlock":"unlock_amara_friend","scene":"amara_friend"},
+ {"id":"teo_date","title":"Lunch, not work","description":"A walk to the bridge and a plan for next Sunday.","background":"riverside","unlock":"unlock_teo_date","scene":"teo_date"},
+ {"id":"teo_friend","title":"Something to eat","description":"A new friend, a paper bag and a lunch to look forward to.","background":"street","unlock":"unlock_teo_friend","scene":"teo_friend"},
+ {"id":"lin_date","title":"A second exhibition","description":"Two people make time for art and a little more.","background":"courtyard","unlock":"unlock_lin_date","scene":"lin_date"},
+ {"id":"lin_friend","title":"Drawing in the park","description":"An invitation to draw, with no skill required.","background":"studio","unlock":"unlock_lin_friend","scene":"lin_friend"},
+ {"id":"own_time","title":"There will be more Saturdays","description":"A quiet evening and a community you're beginning to call home.","background":"street","unlock":"unlock_own_time","scene":"solo_end"}
+]

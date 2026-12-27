@@ -1,0 +1,35 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="640" height="360" viewBox="0 0 640 360">
+<rect x="0" y="0" width="640" height="360" fill="#e8d1bb" />
+<rect x="0" y="244" width="640" height="116" fill="#b69b8d" />
+<path d="M0 244H640V360H0Z" fill="#c4a48b" />
+<path d="M0 267L640 267" fill="none" stroke="#ae907d" stroke-width="1" stroke-linecap="round"/>
+<path d="M0 298L640 298" fill="none" stroke="#ae907d" stroke-width="1" stroke-linecap="round"/>
+<path d="M0 335L640 335" fill="none" stroke="#ae907d" stroke-width="1" stroke-linecap="round"/>
+<rect x="53" y="39" width="219" height="168" fill="#655864" rx="5"/>
+<rect x="58" y="44" width="209" height="158" fill="#b6d3c8" />
+<path d="M162.5 44L162.5 202" fill="none" stroke="#e4c9ad" stroke-width="4" stroke-linecap="round"/>
+<path d="M58 123.0L267 123.0" fill="none" stroke="#e4c9ad" stroke-width="4" stroke-linecap="round"/>
+<path d="M63 184L129 103L262 201Z" fill="#d7e0c2" opacity=".65"/>
+<rect x="47" y="198" width="237" height="10" fill="#917b71" />
+<rect x="359" y="59" width="100" height="83" fill="#816e78" />
+<rect x="365" y="65" width="88" height="71" fill="#dfbb9e" />
+<ellipse cx="417" cy="93" rx="12" ry="12" fill="#edddbb" />
+<path d="M366 134L398 99L433 134Z" fill="#8f9f94" />
+<rect x="488" y="191" width="91" height="70" fill="#c59d79" />
+<rect x="482" y="183" width="103" height="14" fill="#d4b08a" />
+<text x="530" y="227" fill="#896e63" font-size="13" font-family="serif" text-anchor="middle">BOOKS</text>
+<path d="M137 284L181 231H422L475 284Z" fill="#a28870" />
+<rect x="137" y="284" width="338" height="9" fill="#7e6b62" />
+<path d="M156 291L156 352" fill="none" stroke="#74665f" stroke-width="7" stroke-linecap="round"/>
+<path d="M455 291L455 352" fill="none" stroke="#74665f" stroke-width="7" stroke-linecap="round"/>
+<rect x="207" y="245" width="92" height="34" fill="#617b82" rx="3"/>
+<rect x="214" y="250" width="78" height="22" fill="#bad2c4" />
+<rect x="374" y="258" width="21" height="19" fill="#dfb899" rx="3"/>
+<g transform="translate(235 165) scale(0.75)">
+<path d="M-20 0H20L14 32H-14Z" fill="#bf806f" />
+<path d="M0 0Q-32-49-53-43Q-38-8 0-2Z" fill="#649580" />
+<path d="M0 0Q-2-58 23-68Q32-34 2-2Z" fill="#4f8275" />
+<path d="M0 0Q25-39 50-24Q27 2 0 0Z" fill="#91ad81" />
+<path d="M0 0L17 -59" fill="none" stroke="#467461" stroke-width="2" stroke-linecap="round"/>
+</g>
+</svg>

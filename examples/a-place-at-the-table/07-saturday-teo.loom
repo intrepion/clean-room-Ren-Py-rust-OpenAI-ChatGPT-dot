@@ -1,0 +1,107 @@
+scene teo_day2|kitchen
+set second_shift|teo
+add teo|1
+play music|quiet
+show teo|neutral|right
+transition fade|500
+when first_shift|teo|teo_again
+say Teo|Hello. I hope you haven't come expecting a working dishwasher.
+say Rowan|I brought no such expectations.
+say Teo|Excellent. I think you'll enjoy yourself.
+go teo_day2_middle
+scene teo_again|kitchen
+show teo|smile|right
+say Teo|My number one logistics expert. I'm relieved.
+say Rowan|The bowls and I were a very good team.
+go teo_day2_middle
+scene teo_day2_middle|kitchen
+say Narrator|The kitchen has acquired an extra table overnight. On it is a row of fabric bags containing a considerable quantity of bread. Teo's staff have dropped them off on the way to work.
+say Teo|I'm going to turn the little room next door into a place where people can pick out something to start with. The main supper is further along, so they don't all have to arrive at the same table at the same time.
+say Rowan|Good idea. It can be awkward at those things when you don't know anybody. Everyone's standing in a line and you don't know where to put yourself afterwards.
+say Teo|Exactly. I want there to be a few chairs. People ought to be able to eat without being interviewed about which house they live in.
+say Narrator|He hands me the labels and I make a little pile of them with the corresponding bowls. We work for a while. At the end of the list, there is a spare piece of card and absolutely nothing written on it.
+say Rowan|What's this for?
+say Teo|Something for later, probably. I'm trying to get a little better at not planning the entire future in the same notebook.
+say Narrator|He turns it over to show me a sketch of a bicycle. He uses the back of any scrap of paper that happens to be around.
+say Rowan|You draw.
+say Teo|Very badly. I've got a picture of my nephew at home that looks like a very small detective.
+say Rowan|Is he supposed to be a detective?
+say Teo|He's supposed to be a dinosaur.
+say Narrator|We laugh, perhaps a little too loudly. Someone passing the door asks if we're all right and Teo goes to ask if they need anything.
+say Narrator|He is good with people, quietly good. It had not occurred to me that he might also be shy, until I notice the way he looks at the floor when I compliment the bakery's sign.
+say Rowan|Do you have much time for things outside work?
+say Teo|I go for walks. I visit my sister. There's a little path by the water; I go there when the shop's closed. Last week I made a cake entirely because I wanted one.
+say Rowan|Revolutionary.
+say Teo|It wasn't even a terribly good cake. It didn't bother me.
+say Narrator|We finish pulling the spare chairs out from under the table. Teo asks whether I'd like to go for a walk when the shift is over. He says the rain will have stopped by then if the weather forecast can be trusted.
+screen Break time|Teo has invited you for a walk after the shift.
+choice Yes, I'd really like to go.|teo_walk
+choice I'll head home after this, but thanks for asking.|teo_rest
+scene teo_walk|kitchen
+add teo|1
+set teo_walk|yes
+show teo|smile|right
+say Rowan|I'd like that. I haven't been down to the water yet.
+say Teo|It's only ten minutes. There's a bridge where you can see the herons.
+say Rowan|Sounds good.
+go teo_day2_game
+scene teo_rest|kitchen
+set teo_walk|no
+say Rowan|I think I need to go home after the shift. I'm still learning how much I can do in a weekend.
+say Teo|Well, you'll know where the path is another time. No problem.
+go teo_day2_game
+scene teo_day2_game|kitchen
+play music|busy
+screen Sunday table · 1 of 2|Teo has eight chairs. Four are reserved for the quiet table, and four are free for visitors. Place the reserved chairs first.
+ui grid|2
+ui-style #513b32|#fff4dc|#e8b878|100
+widget label|chairs|8 chairs total · quiet table needs 4
+widget choice|right|1|Four at the quiet table and four by the window
+widget choice|wrong|2|Six by the window and two at the quiet table
+choice Four quiet, four window|teo_day2_good
+choice Two quiet, six window|teo_day2_bad
+scene teo_day2_good|kitchen
+add prep|1
+play sound|chime
+say Teo|That's the arrangement. Good.
+go teo_day2_game2
+scene teo_day2_bad|kitchen
+say Teo|The quiet corner needs a couple more chairs. We'll balance them out.
+say Rowan|You're right.
+go teo_day2_game2
+scene teo_day2_game2|kitchen
+screen Sunday table · 2 of 2|Plain rolls are in the blue basket. Lemon slices are in the yellow bowl. Place the label for the rolls on the correct container.
+ui anchor
+ui-style #513b32|#fff4dc|#e8b878|100
+widget label|clue|Match the roll label to its container.
+place clue|0|0|1000|220
+widget match|labels|1|2|Rolls
+place labels|0|220|1000|780
+choice Blue basket|teo_day2_good2
+choice Yellow bowl|teo_day2_bad2
+scene teo_day2_good2|kitchen
+add prep|1
+play sound|chime
+say Teo|Great. No more mysterious food.
+go teo_saturday_finish
+scene teo_day2_bad2|kitchen
+say Teo|Other way round. Blue basket, rolls.
+say Rowan|There we go.
+go teo_saturday_finish
+scene teo_saturday_finish|kitchen
+play music|quiet
+when teo_walk|yes|teo_water
+say Narrator|Teo wraps a spare roll in paper for me. On the way home I stop outside the bakery to look at the sign properly. A tiny wheat stem sits next to each letter. He had said he painted the whole thing himself.
+hide teo
+go saturday_evening
+scene teo_water|riverside
+show teo|smile|right
+say Narrator|The path is still wet. We stand at the bridge and watch a heron decide that nothing in the entire stream is worth moving for.
+say Teo|I admire its commitment.
+say Rowan|I could learn something from it.
+say Narrator|We walk slowly. Teo tells me about the time he got spectacularly lost in a country he was visiting and ended up at a birthday party. I tell him about the town where I grew up. We're both a little cold by the time he points me toward home.
+play voice|pleased
+say Teo|I'm glad you came.
+say Rowan|Me too.
+hide teo
+go saturday_evening

@@ -1,0 +1,84 @@
+scene amara_day1|garden
+set first_shift|amara
+add amara|1
+play music|quiet
+show amara|neutral|right
+transition fade|500
+say Narrator|Amara hands me a pair of large headphones and asks me not to let the cable trail through the flowerbeds. We are meeting three people in the little courtyard behind the hall. A folding table, two chairs, the recorder, and a jug of water. Apparently that is enough to make radio.
+say Amara|The trick is to make people forget there's a microphone. And then remember it when you need them to speak a little louder.
+say Rowan|Sounds like a delicate balance.
+say Amara|It is. My first proper interview was with a man who ran a pigeon club. I spent twenty minutes asking him about racing before he explained that his pigeons were ornamental.
+say Rowan|Twenty minutes?
+show amara|smile|right
+say Amara|He was very patient. The pigeons were beautiful.
+say Narrator|She checks the levels, moves the microphone stand and sends me after the water glasses. We finish setting up just as an older man comes through the gate.
+say Mr Patel|I was told to bring a recipe. I haven't written it down. It's all in here.
+say Narrator|He taps the side of his head.
+say Amara|That's perfect. We're asking people about the meals they remember, rather than collecting recipes. Would you like to begin with something you ate growing up?
+say Mr Patel|Ah. My brother, he used to steal the crisp bits from the pan before dinner. I would tell my mother and she'd make me wait outside, because I was the one who was making noise.
+say Narrator|Amara laughs. He talks for five minutes about his brother, the enormous lunches they used to eat, and why he can't quite make the recipe the way his mother did. She asks if he is comfortable with us playing a short piece on Sunday. He nods.
+say Narrator|When he leaves, she sets the recorder on the table and stretches her arms up over her head.
+say Rowan|You're very good at that.
+say Amara|Sometimes. I like it when someone starts with a recipe and ends up telling you who they loved.
+say Rowan|I can see why.
+say Amara|I used to do a lot more news. I was running to things all day and trying to get three interviews before the producer called. It took me a while to notice I was always glad to be home afterwards, and rarely glad to be at work.
+say Rowan|So you changed jobs?
+say Amara|Changed cities, actually. My sister was here. She gave me her spare room and a cupboard full of very peculiar herbal tea.
+say Narrator|She pours water into our glasses. I realise she has managed to ask me quite a few things about myself without saying anything like Tell me about yourself. We have talked about where I lived, my dreadful plant and whether or not I know how to keep a basil plant alive.
+say Amara|Do you miss where you used to live?
+say Rowan|Some bits. I miss being able to walk into the pub and know who'll be there. I don't miss feeling as though I had to keep being the person they expected.
+play voice|thoughtful
+say Amara|Mm. I think I know what you mean.
+say Narrator|We sit for a moment, listening to the pigeons on the roof and the traffic coming to a stop at the lights. It is nice to have told someone that and not immediately been asked for the rest of the story.
+go amara_game1
+
+scene amara_game1|garden
+play music|busy
+screen Listening room · 1 of 2|A short editing puzzle. Mr Patel wants the sound of his childhood kitchen, not a polished advertisement. He approved the story about his brother.
+ui grid|2
+ui-style #383346|#fff5e6|#ebbb85|100
+widget label|brief|Keep his approved story in his own words.
+widget choice|story|1|Keep the crisp-bits anecdote and his laugh
+widget choice|promo|2|Replace the story with a catchy event announcement
+choice Keep his anecdote and laugh|amara_game1_good
+choice Replace the anecdote with an announcement|amara_game1_bad
+scene amara_game1_good|garden
+add prep|1
+play sound|chime
+say Amara|That's the part I liked, too. Keep the little pause before he starts laughing.
+go amara_game2
+scene amara_game1_bad|garden
+say Amara|We could make an announcement separately. I'd rather keep Mr Patel's story the way he told it.
+say Rowan|Right. The point is the story.
+go amara_game2
+scene amara_game2|garden
+screen Listening room · 2 of 2|Build a complete 20-second segment. The approved story is 14 seconds. A recorded kitchen sound is 6 seconds and the event announcement is 15 seconds.
+ui grid|2
+ui-style #383346|#fff5e6|#ebbb85|100
+widget label|duration|Target 20 seconds maximum
+widget choice|kitchen|1|14-second story + 6-second kitchen sound
+widget choice|announce|2|14-second story + 15-second announcement
+choice 14 seconds plus 6 seconds|amara_game2_good
+choice 14 seconds plus 15 seconds|amara_game2_bad
+scene amara_game2_good|garden
+add prep|1
+play sound|chime
+say Rowan|Twenty seconds exactly.
+say Amara|Perfect. Now I owe you a coffee.
+go amara_friday_end
+scene amara_game2_bad|garden
+say Amara|That's twenty-nine, and all we have room for is twenty. We'll leave the announcement for the next clip.
+say Rowan|That makes sense.
+go amara_friday_end
+
+scene amara_friday_end|garden
+play music|quiet
+show amara|smile|right
+say Narrator|The next interview is with a woman who remembers making chips in an unfortunate brown saucepan. We don't need to edit that one together, but Amara lets me stay for it. By the time we've packed the cables away, the volunteer shift has gone.
+say Amara|Are you coming tomorrow?
+say Rowan|I was planning to.
+say Amara|I'm putting the messages together in the morning. The other two will tell you their work is much more exciting.
+say Rowan|I won't believe a word they say.
+say Amara|Terrific. Now go and have your afternoon.
+hide amara
+go friday_evening

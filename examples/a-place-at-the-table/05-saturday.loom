@@ -1,0 +1,62 @@
+scene friday_evening|apartment
+theme midnight
+play music|evening
+transition dissolve|500
+say Narrator|I get home just after one. There is a sunbeam on the kitchen floor, and the plant is leaning towards it at an angle that looks vaguely accusatory.
+call kettle_at_home
+say Narrator|I put a glass under the tap. For a long time I've organised my free days around seeing how much I could get done. The old flat always needed something fixed, and I worked late to avoid coming home to an argument I could practically hear before I opened the door.
+say Narrator|The breakup was last year. Nothing dramatic happened at the end. We were both tired. On Tuesday we had a conversation in the kitchen, and on Friday I was sleeping on my friend's sofa and the two of us were politely sending each other lists of furniture.
+say Narrator|People keep asking whether I'm ready to start dating again. I don't know how one is supposed to know that. I know that I'm ready to spend a Saturday doing a thing I like with someone nice. That will be enough for now.
+say Narrator|I find a leftover sandwich, open one of the boxes and finally hang a picture on the wall. It is a print from a little exhibition I went to when I was twenty-three. My ex hadn't particularly liked it. I had wrapped it in a towel and packed it at the bottom of the suitcase.
+say Narrator|It looks good here. I spend an unreasonable amount of time moving it a few millimetres to the left and then back again.
+say Narrator|At half past five I walk down to the corner shop for milk. The street is full of the sound of people getting home from work, and the bakery has put a little sign in the window thanking everyone for the Sunday supper donations.
+say Narrator|Outside the community hall I see an older woman trying to prop two folding chairs against the wall. I help her get them inside. She says she lives at number nine and has been bringing her spare chairs to the supper ever since the hall opened.
+say Woman|You must be the new person.
+say Rowan|I suppose I am.
+say Woman|Well, you look as though you've been here before.
+say Narrator|She means she recognises me from this morning. I nevertheless take it as a compliment.
+say Narrator|The hall is locked for the evening. I go home with the milk and a little bag of sweets I hadn't intended to buy.
+say Narrator|Before bed I straighten the picture one more time. I leave my phone charging on the kitchen table. Tomorrow I can choose another shift. It feels a little like knowing there's a friend at the other end of an ordinary day.
+stop music
+go saturday_morning
+
+scene kettle_at_home|apartment
+play sound|kettle
+say Narrator|I put the kettle on. While it boils, the flat is quiet enough to hear the birds outside.
+return
+
+scene saturday_morning|street
+set day|2
+theme classic
+play music|morning
+transition fade|550
+say Narrator|It rains on Saturday morning. Not hard, just enough to make everything appear a little more saturated: the green of the leaves, the orange awnings of the shops, the red paint on the hall door.
+say Narrator|There is a chalk arrow outside the bakery which says HOT THINGS THIS WAY. I buy two rolls and bring them to the hall.
+show amara|neutral|left
+show lin|neutral|right
+say Amara|You're back. We have been informed by an authoritative source that the folding tables are going to be delivered at some point between now and the end of civilisation.
+say Lin|The authoritative source is the man from the van. He seemed very confident about both parts of that estimate.
+show teo|neutral|center
+say Teo|If they aren't here by noon, I'm putting food on people's knees.
+say Rowan|I brought rolls.
+show teo|smile|center
+say Teo|Well. Everything's better now.
+say Narrator|We share them by the counter. Amara asks Lin about the garland, and Lin asks Teo whether he has any empty jars for drawing pencils. Teo asks if anybody knows where the plug for the kettle has gone. We all look down.
+say Rowan|Under the table.
+play sound|kettle
+say Narrator|He retrieves it and the three people I met yesterday look at one another with the air of a team which has won a very small game.
+say Amara|We're making a day of this, aren't we?
+say Lin|It looks like it, yes.
+say Narrator|I like the way they work together. They're not a perfectly matched group, but they know how to disagree about where to put a chair without making it a referendum on the friendship.
+say Narrator|After breakfast, Amara says she will be in the courtyard making the final audio selections. Teo has reserved the kitchen for his test table, and Lin is setting out Sunday's place cards. Any of them could use a hand.
+say Narrator|I have time to join one person. If I go back to the same job, I'll get to hear more about them. If not, there is a whole other corner of the neighbourhood to explore.
+hide amara
+hide teo
+hide lin
+go saturday_schedule
+scene saturday_schedule|hall
+screen Saturday schedule|Choose one more shift. The relationship notes show the time you've spent together, not anyone's feelings or promises.
+ui-use saturday_card
+choice Edit the messages with Amara|amara_day2
+choice Set the table with Teo|teo_day2
+choice Make place cards with Lin|lin_day2
