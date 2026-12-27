@@ -24,7 +24,7 @@ The seven additional work areas target useful production features, not complete 
 
 ## Replayability and the dating-sim production milestone
 
-A Seat in the Dark exercises independent save slots, persistent screened
+A Seat in the Dark exercises independent save slots, persistent unlockable
 gallery memories, and multiple routes. A Place at the Table extends that
 coverage with a three-day schedule, meaningful time-spent relationship
 variables, reusable scenes and panels, interactive tasks, mood-based audio,
