@@ -106,7 +106,7 @@ const gameJson = game ? JSON.stringify(game).replace(/</g, '\\u003c') : '';
       <div class="stage-shade"></div>
       <div class="scene-label" id="scene-label">THE GLASS LANTERN · HARBOR</div>
       <div id="dialogue" class="dialogue" aria-live="polite">
-        <span id="speaker" class="speaker" dir="auto">Storyloom</span><p id="line" aria-hidden="true">Starting the story…</p><p id="speech-announcement" class="sr-only" dir="auto">Starting the story…</p>
+        <div id="novel-page" class="novel-page" hidden></div><span id="speaker" class="speaker" dir="auto">Storyloom</span><p id="line" aria-hidden="true">Starting the story…</p><p id="speech-announcement" class="sr-only" dir="auto">Starting the story…</p>
         <div id="choices" class="choices"></div><div id="authored-ui" class="authored-ui" hidden aria-label="Authored controls"></div>
         <button id="next" class="primary" disabled>Continue <span aria-hidden="true">→</span></button>
       </div>
@@ -183,10 +183,22 @@ const gameJson = game ? JSON.stringify(game).replace(/</g, '\\u003c') : '';
 @media(max-width:600px){.authored-ui{height:auto!important;display:flex;flex-direction:column;gap:.5rem}.authored-ui .ui-widget{position:static;width:100%!important;height:auto!important;min-height:44px}.authored-ui img{max-height:160px;align-self:center}}
 .video-panel{margin-top:1rem;border:1px solid #40565a;border-radius:10px;padding:1rem}.video-panel canvas,.video-panel img{width:100%;max-height:32vh;object-fit:contain}.video-panel input{width:100%}
 .rig-layer{position:absolute;inset:0;width:100%;height:100%;z-index:-1;pointer-events:none}.rig-layer[hidden]{display:none}
+[data-dialogue-mode=novel] .dialogue{margin:auto 1.2rem;max-height:calc(100% - 2.4rem);min-height:55%;background:#10242df2}
+.novel-page p{font:clamp(1rem,1.7vw,1.25rem)/1.4 Georgia,serif;overflow-wrap:anywhere;margin:.5rem 0}
+.novel-page strong{color:var(--paper)}
+[data-dialogue-mode=bubble] .dialogue{position:relative;width:min(80%,530px);margin:auto 1rem 1.3rem auto;border-radius:1.3rem}
+[data-dialogue-mode=bubble] .dialogue::after{content:"";position:absolute;right:1.4rem;bottom:-12px;width:18px;height:18px;background:#10242d;transform:rotate(45deg);z-index:-1}
+.authored-ui [data-interaction=hotspot] button{border:2px dashed var(--ui-accent);background:color-mix(in srgb,var(--ui-panel) 60%,transparent)}
+.authored-ui [data-interaction=entry] input{font:inherit;min-width:0;width:100%;padding:.5rem;background:var(--ui-panel);border:1px solid var(--ui-accent);color:var(--ui-ink);border-radius:.3rem}
+.authored-ui [data-interaction=entry] p{font-size:.8em}
+.match-token{border:1px dashed var(--ui-accent);border-radius:.5rem;padding:.6rem;cursor:grab;text-align:center}
+.match-targets{display:grid;grid-template-columns:repeat(auto-fit,minmax(90px,1fr));gap:.4rem}
+@media(max-width:600px){[data-dialogue-mode=novel] .dialogue,[data-dialogue-mode=bubble] .dialogue{margin:.7rem;width:calc(100% - 1.4rem)}}
 </style>
 <script>
 import {slots,writeSlot,readSlot,readSlotSummary,type Slot,type SlotSummary} from "../lib/player-slots";
 import {emptyProfile,readProfile,mergeProfile,readKey,readGallery,unlockedEntries,type Profile,type GalleryEntry} from "../lib/player-profile";
+import {readDialogue,renderLine,renderPage,renderInputPuzzle,renderMatchingPuzzle,type Span} from "../lib/story-presentation";
 import {AuthorTools} from "../lib/authoring";
 import {AuthorIde} from "../lib/author-ide";
 import {StoryVideo} from "../lib/video";
@@ -278,6 +290,7 @@ async function ensureScriptRuntime(source:string,force=false){
  scriptLoading=task();
  try{await scriptLoading;}finally{scriptLoading=null;}
 }
+let lineSpans:Span[]=[];
 function render(output:string,forward=false) {
  const focused=document.activeElement,oldChoices=$('choices'),authored=$('authored-ui');
  const playerFocus=focused===next||focused===back||oldChoices.contains(focused)||authored.contains(focused);
@@ -301,6 +314,10 @@ function render(output:string,forward=false) {
  $('stage').dataset.theme=theme;
  $('stage').dataset.panel=panel;
  $('stage').dataset.scene=scene;
+ const dialogue=readDialogue(call(28));
+ $('stage').dataset.dialogueMode=dialogue.mode;
+ lineSpans=kind==='dialogue'?dialogue.spans:[];
+ renderPage($('novel-page'),dialogue.mode==='novel'?dialogue.paragraphs:[]);
  $('scene-label').textContent='STORYLOOM · '+scene.toUpperCase();
  $('speaker').textContent=kind==='dialogue'?details[0]:kind==='choices'?(title||'YOUR CHOICE'):'THE END';
  setLine(kind==='dialogue'?details[1]:kind==='choices'?(prompt||'What will you do?'):'Your story ends here. You can go back or start again.',kind==='dialogue');
@@ -324,6 +341,7 @@ function renderAuthoredUi(labels:string[]):boolean{
  root.replaceChildren();
  if(!wire){root.hidden=true;choices.hidden=false;panel.style.removeProperty('background-color');panel.style.removeProperty('color');return false;}
  const [header,...rows]=wire.split('\n'),[mode,panelColor,ink,accent,scale]=header.split('|');
+ const interactions=new Map(call(29).split('\n').filter(Boolean).map(row=>{const [id,kind]=row.split('|');return [id,kind];}));
  root.hidden=false;choices.hidden=true;next.hidden=true;
  root.dataset.layout=mode;root.style.setProperty('--ui-panel',panelColor);root.style.setProperty('--ui-ink',ink);root.style.setProperty('--ui-accent',accent);root.style.setProperty('--ui-scale',String(Number(scale)/100));
  panel.style.backgroundColor=panelColor;panel.style.color=ink;
@@ -331,6 +349,7 @@ function renderAuthoredUi(labels:string[]):boolean{
  for(const row of rows){
   const [kind,id,x,y,w,h,text,arg,count,value,max,asset]=row.split('|');
   const wrapper=document.createElement('div');wrapper.className='ui-widget ui-'+kind;wrapper.dataset.widget=id;
+  const interaction=interactions.get(id);if(interaction)wrapper.dataset.interaction=interaction;
   wrapper.style.left=Number(x)/10+'%';wrapper.style.top=Number(y)/10+'%';wrapper.style.width=Number(w)/10+'%';wrapper.style.height=Number(h)/10+'%';
   const button=(label:string,handler:()=>void)=>{const b=document.createElement('button');b.type='button';b.textContent=label;b.dir='auto';b.addEventListener('click',handler);wrapper.append(b);return b;};
   if(kind==='label'){const p=document.createElement('p');p.textContent=text;p.dir='auto';wrapper.append(p);}
@@ -338,6 +357,8 @@ function renderAuthoredUi(labels:string[]):boolean{
   else if(kind==='progress'){const caption=document.createElement('p');caption.textContent=text+' · '+value+'/'+max;caption.dir='auto';const progress=document.createElement('progress');progress.max=Number(max);progress.value=Number(value);progress.setAttribute('aria-label',text);wrapper.append(caption,progress);}
   else if(kind==='choice'){button(text,()=>act(2,Number(arg)));minActionHeight=Math.min(minActionHeight,Number(h));}
   else if(kind==='advance'){const b=button(text,()=>act(1));b.dataset.uiAdvance='true';minActionHeight=Math.min(minActionHeight,Number(h));}
+  else if(kind==='slider'&&interaction==='entry'){renderInputPuzzle(wrapper,id,text,labels,Number(arg),Number(count),choice=>act(2,choice));minActionHeight=Math.min(minActionHeight,Number(h)/3);}
+  else if(kind==='slider'&&interaction==='match'){renderMatchingPuzzle(wrapper,text,labels,Number(arg),Number(count),choice=>act(2,choice));minActionHeight=Math.min(minActionHeight,Number(h)/2);}
   else if(kind==='slider'){
    const label=document.createElement('label');label.textContent=text;label.dir='auto';const input=document.createElement('input');input.type='range';input.min=arg;input.max=String(Number(arg)+Number(count)-1);input.step='1';input.value=arg;
    input.id='ui-slider-'+id;label.htmlFor=input.id;wrapper.append(label,input);
@@ -352,19 +373,19 @@ function renderAuthoredUi(labels:string[]):boolean{
 function cancelTyping(){cancelAnimationFrame(typingFrame);typingFrame=0;typingText=null;}
 function finishTyping(){
  if(typingText===null)return false;
- $('line').textContent=typingText;cancelTyping();return true;
+ renderLine($('line'),typingText,lineSpans);cancelTyping();return true;
 }
 function setLine(text:string,pace:boolean){
  cancelTyping();$('speech-announcement').textContent=text;($('line') as HTMLElement).dir=getComputedStyle($('speech-announcement')).direction;
  const speed=speedSelect.value;
- if(!pace||speed==='instant'||matchMedia('(prefers-reduced-motion: reduce)').matches||text.length>4096){$('line').textContent=text;return;}
+ if(!pace||speed==='instant'||matchMedia('(prefers-reduced-motion: reduce)').matches||text.length>4096){renderLine($('line'),text,lineSpans);return;}
  const letters=Array.from(new Intl.Segmenter(undefined,{granularity:'grapheme'}).segment(text),part=>part.segment);
- if(letters.length<2){$('line').textContent=text;return;}
+ if(letters.length<2){renderLine($('line'),text,lineSpans);return;}
  const step=Math.min(speed==='slow'?65:30,4000/letters.length);
- typingText=text;$('line').textContent=letters[0];const start=performance.now();let shown=1;
+ typingText=text;renderLine($('line'),letters[0],lineSpans);const start=performance.now();let shown=1;
  function tick(time:number){
   const count=Math.min(letters.length,1+Math.floor((time-start)/step));
-  if(count>shown){shown=count;$('line').textContent=letters.slice(0,count).join('');}
+  if(count>shown){shown=count;renderLine($('line'),letters.slice(0,count).join(''),lineSpans);}
   if(count<letters.length)typingFrame=requestAnimationFrame(tick);
   else finishTyping();
  }
