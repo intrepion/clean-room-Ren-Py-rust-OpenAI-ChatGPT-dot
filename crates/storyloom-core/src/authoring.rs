@@ -44,6 +44,11 @@ impl Story {
                             refs.insert(("background", asset.as_str(), ""));
                         }
                     }
+                    Command::UseUi(name) => {
+                        for asset in self.ui_templates[name].image_assets() {
+                            refs.insert(("background", asset, ""));
+                        }
+                    }
                     _ => {}
                 }
             }
@@ -232,6 +237,7 @@ mod tests {
             story.ui_templates["a"].image_assets().collect::<Vec<_>>(),
             vec!["art"]
         );
+        assert!(story.author_asset_wire().contains("background\tart\t\n"));
     }
 
     #[cfg(feature = "scripting")]
