@@ -3,7 +3,7 @@ import { readFileSync, statSync, openSync, readSync, closeSync } from 'node:fs';
 import { createHash } from 'node:crypto';
 const base = import.meta.env.BASE_URL.replace(/\/?$/, '/');
 const scriptRuntimeHash=createHash("sha256").update(readFileSync("public/generated/runtime-script.wasm")).digest("hex");
-const { gamePath, sampleLink = false, sampleDownload = "winter-signal.json" } = Astro.props;
+const { gamePath, sampleLink = false, sampleDownload = "winter-signal.json", gallery = [] } = Astro.props;
 const mediaGame=!!gamePath&&gamePath.endsWith('.slb');
 if (gamePath && (statSync(gamePath).size > (mediaGame?256:4)*1024*1024 || !statSync(gamePath).isFile())) throw new Error('Invalid game project file');
 // Include a bounded static-art preview in media games. Audio and video remain
@@ -50,6 +50,7 @@ const gameJson = game ? JSON.stringify(game).replace(/</g, '\\u003c') : '';
 </head>
 <body data-base={base} data-game={gameId} data-media-revision={mediaGame?gameId:""} data-media-url={mediaGame?base+"generated/"+(sampleLink?sampleDownload:"game.slb"):""} data-script-runtime-hash={scriptRuntimeHash}>
 {game && <script is:inline type="application/json" id="game-project" set:html={gameJson}></script>}
+{gallery.length > 0 && <script is:inline type="application/json" id="game-gallery" set:html={JSON.stringify(gallery).replace(/</g, "\\u003c")}></script>}
 {mediaManifest && <script is:inline type="application/json" id="media-preview" set:html={JSON.stringify(mediaManifest.preview).replace(/</g, "\\u003c")}></script>}
 <header><a class="brand" href={base}><span class="mark" aria-hidden="true">✦</span> {game ? game.title : "Storyloom"}</a><span class="tag">{game ? "A Storyloom game" : "Independent visual novel engine"}</span><span id="offline" class="status">Loading runtime…</span></header>
 <main>
@@ -107,6 +108,17 @@ const gameJson = game ? JSON.stringify(game).replace(/</g, '\\u003c') : '';
       </div>
     </div>
     <nav class="controls" aria-label="Story controls"><button id="back" disabled>↶ Back</button><button id="save" disabled>Save</button><button id="load" disabled>Resume saved playthrough</button><button id="restart" disabled>Restart</button></nav>
+    <nav class="controls" aria-label="Playback controls">
+      <button id="auto-forward" type="button" aria-pressed="false" disabled>Auto advance</button>
+      <button id="skip-read" type="button" aria-pressed="false" disabled>Skip read dialogue</button>
+      <button id="quick-save" type="button" disabled>Quick save</button><button id="quick-load" type="button" disabled>Quick load</button>
+    </nav>
+    <details id="save-slots"><summary>Save slots</summary><p class="hint">Six independent slots, plus quick save and optional autosave. Your original save is still available.</p>
+      <label><input id="autosave" type="checkbox" disabled /> Autosave accepted story actions</label>
+      <div id="slot-list" class="slot-list"></div><p id="slot-status" role="status" class="hint"></p>
+    </details>
+    {gallery.length > 0 && <details id="gallery-panel"><summary>Gallery &amp; memories</summary><p class="hint">Discover scenes by playing different routes. Unlocked scenes stay in your gallery across new games and loads.</p><div id="gallery-list" class="slot-list"></div><p id="gallery-status" role="status" class="hint"></p></details>}
+    <div id="replay-banner" hidden role="status">Replaying a memory. Your saves and progression are unchanged. <button id="return-from-replay" type="button">Return to story</button></div>
     <div class="portable-controls" aria-label="Portable playthrough"><button id="export-checkpoint" disabled>Export checkpoint</button><label class="file-control" for="import-checkpoint">Import checkpoint for current story<input type="file" id="import-checkpoint" accept=".json,application/json" disabled /></label></div>
     <p id="notice" role="status" class="notice"></p>
     <section id="video-panel" class="video-panel" aria-label="Story video" hidden><h2>Archive footage</h2><img id="video-poster" alt="Clip still" hidden /><canvas id="video-canvas" aria-label="Video frame" role="img" hidden></canvas><p id="video-caption"></p><div class="controls"><button id="video-play" disabled>Play video</button><button id="video-skip" disabled>Skip video</button></div><label for="video-seek">Video position</label><input id="video-seek" type="range" min="0" max="0" value="0" step="1" disabled /><p id="video-status" role="status" class="hint"></p></section>
@@ -135,6 +147,7 @@ const gameJson = game ? JSON.stringify(game).replace(/</g, '\\u003c') : '';
 <footer>STORYLOOM / A CLEAN-ROOM RUST PROJECT <span>Original text and vector scenery · No external assets</span></footer>
 <style is:global>
 :root{color-scheme:dark;--ink:#f4ede0;--muted:#9fb1aa;--paper:#eacb90;--panel:#152c32;background:#0b1c24;color:var(--ink);font-family:system-ui,sans-serif}*{box-sizing:border-box}body{margin:0}header,footer{padding:1.2rem clamp(1rem,4vw,4rem);display:flex;gap:1rem;align-items:center;border-bottom:1px solid #30434a}header .brand{font:700 1.6rem Georgia,serif;color:var(--paper);text-decoration:none}.mark{margin-right:.25rem}.tag,.status,footer,.eyebrow,.hint{font-size:.75rem;color:var(--muted);letter-spacing:.04em}.status{margin-left:auto;text-align:right}main{max-width:1550px;margin:auto;padding:clamp(1rem,4vw,4rem);display:grid;grid-template-columns:minmax(0,2.3fr) minmax(250px,1fr);gap:2rem;align-items:start}.player{min-width:0}.stage{position:relative;display:flex;align-items:flex-end;min-height:clamp(380px,49vw,650px);overflow:hidden;border:1px solid #4d6265;border-radius:16px;background:#203841;isolation:isolate}.scenery,.stage-shade{position:absolute;width:100%;height:100%;inset:0;z-index:-1}.custom-background{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;z-index:-1}.custom-sprite{width:100%;height:100%;object-fit:contain;object-position:bottom}.sprite-layer{position:absolute;inset:0;z-index:-1;pointer-events:none;overflow:hidden}.sprite{position:absolute;bottom:0;width:min(42%,320px);height:78%;display:grid;align-items:end;justify-items:center}.sprite svg{width:100%;height:100%;overflow:visible;filter:drop-shadow(0 6px 9px #131f27a0)}.sprite[data-slot=left]{left:4%}.sprite[data-slot=center]{left:50%;transform:translateX(-50%)}.sprite[data-slot=right]{right:4%}.sprite-name{position:absolute;top:4%;font-size:.7rem;letter-spacing:.12em;text-transform:uppercase;color:#f4e8d1;background:#152b32d0;border-radius:1rem;padding:.2rem .55rem;max-width:90%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.sprite:not([data-character=mira]) .coat{fill:#6d6d99}.sprite:not([data-character=mira]) .coat-shadow{fill:#484968}.sprite:not([data-character=mira]) .lapel{fill:#45475d}.sprite:not([data-character=mira]) .scarf{fill:#d5b870}.sprite:not([data-character=mira]) .hair{fill:#41323e}.sprite .mouth-smile,.sprite .mouth-thoughtful,.sprite .eyes-closed{display:none}.sprite[data-pose=smile] .mouth-neutral,.sprite[data-pose=thoughtful] .mouth-neutral,.sprite[data-pose=blink] .eyes-open{display:none}.sprite[data-pose=smile] .mouth-smile,.sprite[data-pose=thoughtful] .mouth-thoughtful,.sprite[data-pose=blink] .eyes-closed{display:block}.stage-shade{background:linear-gradient(0deg,#10222aBB,transparent 75%)}.scene-label{position:absolute;top:1rem;left:1.2rem;color:#e8d9ba;font-size:.68rem;letter-spacing:.18em}.tower-room{display:none}[data-scene=tower] .tower-room{display:block}[data-scene=tower] .pier,[data-scene=tower] .lighthouse{display:none}[data-scene=morning] .sky-top{stop-color:#6590a8}[data-scene=morning] .sky-bottom{stop-color:#f4ca92}[data-scene=morning] .sun{fill:#fff1c5}.dialogue{width:100%;margin:1.2rem;padding:1.25rem 1.5rem;background:#10242deb;border:1px solid #87a39b70;box-shadow:0 12px 40px #071d2870;border-radius:12px;min-height:170px;max-height:80%;overflow:auto}.speaker{color:var(--paper);font-weight:700;text-transform:uppercase;letter-spacing:.12em;font-size:.8rem}#line{font:clamp(1.12rem,2vw,1.5rem)/1.5 Georgia,serif;margin:.75rem 0 1rem;overflow-wrap:anywhere}.choices{display:grid;gap:.6rem}button{font:inherit;cursor:pointer;border:1px solid #607774;border-radius:7px;padding:.65rem 1rem;color:var(--ink);background:#203941;min-height:44px}button:hover:not(:disabled){border-color:var(--paper);background:#314b50}button:focus-visible,a:focus-visible,textarea:focus-visible,input:focus-visible,summary:focus-visible{outline:3px solid var(--paper);outline-offset:3px}button:disabled{opacity:.45;cursor:default}.primary{background:#eacb90;color:#182a30;border-color:#eacb90;font-weight:700}.primary:hover:not(:disabled){background:#ffdfa4}.controls,.editor-actions{display:flex;gap:.6rem;flex-wrap:wrap;margin-top:1rem}.portable-controls{display:flex;flex-wrap:wrap;gap:.6rem;align-items:center;margin-top:.6rem}.file-control{color:var(--paper);margin:0;display:grid;gap:.3rem;max-width:100%;overflow-wrap:anywhere}.file-control input{max-width:100%;font-size:.75rem;color:var(--muted)}#draft-title,#file-name,#file-select,#text-speed,#asset-kind,#asset-id,#asset-pose,#story-language{width:100%;font:inherit;background:#0d212b;color:var(--ink);border:1px solid #607774;padding:.65rem;border-radius:6px}.sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}.history-panel{border:1px solid #32484b;border-radius:10px;padding:1rem;background:var(--panel)}#history-list{max-height:18rem;overflow:auto;padding-left:1.6rem}#history-list li{line-height:1.5;margin:.6rem 0;overflow-wrap:anywhere}.notice{min-height:1.4em;color:var(--paper);font-size:.9rem;overflow-wrap:anywhere}aside{background:var(--panel);border:1px solid #32484b;border-radius:14px;padding:1.5rem}h1{font:normal 2.5rem/1.08 Georgia,serif;margin:.8rem 0;color:var(--paper)}aside p{line-height:1.6}details{border-top:1px solid #40565a;margin-top:1.4rem;padding-top:1rem}summary{cursor:pointer;color:var(--paper);font-weight:600}label{display:block;margin:1rem 0 .5rem;font-size:.85rem}textarea{width:100%;font:13px/1.5 monospace;background:#0d212b;color:var(--ink);border:1px solid #607774;padding:.8rem;border-radius:6px;resize:vertical}a{color:var(--paper)}footer{justify-content:space-between;border-top:1px solid #30434a;border-bottom:0}[hidden]{display:none!important}@media(max-width:800px){main{grid-template-columns:1fr;gap:1rem}.tag{display:none}.stage{min-height:440px}.dialogue{margin:.7rem;padding:1rem}.controls button{flex:1}footer{flex-direction:column;align-items:flex-start}}@media(prefers-reduced-motion:reduce){*{scroll-behavior:auto!important}}
+.slot-list{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:.7rem;margin:1rem 0}.slot-card{border:1px solid #607774;border-radius:9px;padding:.75rem;min-width:0;background:#12262c}.slot-card img{width:100%;height:115px;object-fit:cover;border-radius:5px;margin-bottom:.5rem}.slot-card h3{font-size:1rem;margin:.3rem 0}.slot-card p{font-size:.85rem;overflow-wrap:anywhere;margin:.4rem 0}.slot-card button{margin:.25rem .25rem 0 0;padding:.4rem .65rem}.slot-card[aria-disabled=true]{opacity:.7}#replay-banner{padding:.7rem;margin-top:.7rem;border:1px solid var(--paper);border-radius:7px}
 .sample-card{margin:1.5rem 0;padding:1rem;border:1px solid #64818a;border-radius:10px;background:#14252f}.sample-card h2{font:1.6rem Georgia,serif;color:var(--paper);margin:.5rem 0}.sample-card p{font-size:.92rem}.sample-play,.sample-download{display:block;padding:.6rem 0}.sample-play{font-weight:bold}
 [data-panel=top].stage{align-items:flex-start}
 [data-theme=midnight] .dialogue{--paper:#c5d9ff;--ink:#f2f5ff;background:#101936ef;border-color:#8eacde}
@@ -163,6 +176,8 @@ const gameJson = game ? JSON.stringify(game).replace(/</g, '\\u003c') : '';
 .rig-layer{position:absolute;inset:0;width:100%;height:100%;z-index:-1;pointer-events:none}.rig-layer[hidden]{display:none}
 </style>
 <script>
+import {slots,writeSlot,readSlot,readSlotSummary,type Slot,type SlotSummary} from "../lib/player-slots";
+import {emptyProfile,readProfile,mergeProfile,readKey,readGallery,unlockedEntries,type Profile} from "../lib/player-profile";
 import {StoryVideo} from "../lib/video";
 import {RigCanvas} from "../lib/rig";
 import { StoryAudio, type Channel } from "../lib/audio";
@@ -253,6 +268,7 @@ function render(output:string,forward=false) {
  const focused=document.activeElement,oldChoices=$('choices'),authored=$('authored-ui');
  const playerFocus=focused===next||focused===back||oldChoices.contains(focused)||authored.contains(focused);
  const [kind, scene, rollback, ...details]=output.split('\n');
+ currentView={kind,scene,speaker:kind==='dialogue'?details[0]:'',line:kind==='dialogue'?details[1]:''};
  const [theme,title,prompt,panel]=call(15).split('\n');
  const [locale,...locales]=call(16).split('\n');
  const language=$('story-language') as HTMLSelectElement;
@@ -287,6 +303,7 @@ function render(output:string,forward=false) {
  audio.sync(call(13),activeAssets,forward);
  video.update(call(20),activeAssets,true);
  if(historyPanel.open)updateHistory();
+ if(kind!=='dialogue')stopPlayback();else schedulePlayback();
 }
 function renderAuthoredUi(labels:string[]):boolean{
  const root=$('authored-ui'),panel=$('dialogue'),choices=$('choices'),wire=call(18);
@@ -398,14 +415,26 @@ function updateInspector(){
  if(!groups.V.childElementCount){const li=document.createElement('li');li.textContent='No variables set.';groups.V.append(li);}
 }
 function perform(work:()=>void){try{work();}catch(e){notice.textContent=String(e);}}
-function act(op:number,arg=0){if(op===1&&finishTyping())return;perform(()=>{render(call(op,arg),op===1||op===2||op===6);notice.textContent='';});}
+function act(op:number,arg=0){
+ if(loadingSlot)return;
+ if(op===1&&finishTyping()){schedulePlayback();return;}
+ if(op===3||op===6)stopPlayback();
+ perform(()=>{
+  const previous=currentView,profileId=profileScope(),view=call(op,arg);
+  render(view,op===1||op===2||op===6);notice.textContent='';
+  if(!replayReturn&&(op===1||op===2)){
+   if(op===1&&previous.kind==='dialogue')persistProgress(profileId,[readKey(previous.scene,previous.speaker,previous.line)],[]);
+   captureGalleryUnlocks();if(autosave.checked)queueSlotSave('auto',false);
+  }
+ });
+}
 function replacePlaying(source:string,assets:PlayableAsset[],bundle:MediaBundle|null,view:string,forward=false){
- releaseMedia(activeAssets);active=source;activeAssets=assets;activeMedia=bundle;
+ stopPlayback();releaseMedia(activeAssets);active=source;activeAssets=assets;activeMedia=bundle;
  const exportMedia=$('export-media') as HTMLButtonElement|null;
  if(exportMedia)exportMedia.disabled=!bundle;
  const editMedia=$('edit-media') as HTMLButtonElement|null;if(editMedia)editMedia.disabled=!bundle;
  const mediaStatus=$('media-status');if(mediaStatus)mediaStatus.textContent=bundle?'Verified library opened · '+bundle.assets.length+' assets · '+bundle.revision.slice(0,12):'No library opened.';
- render(view,forward);
+ render(view,forward);if(galleryPanel?.open)refreshGallery();
 }
 function activate(source:string,assets:Asset[]=[]){const view=call(0,0,source);replacePlaying(source,assets.map(a=>({...a})),null,view,true);}
 function mediaProject(bundle:MediaBundle){return readProject(bundle.project);}
@@ -511,6 +540,156 @@ function resume(data:Checkpoint){
  const view=call(9,0,data.source+'\0'+data.save);replacePlaying(data.source,data.assets.map(a=>({...a})),null,view);
 }
 const saveKey='storyloom-v1-save'+(standalone?'-'+gameId:'');
+const slotScope=base+'|'+(gameId||'workbench');
+const autosave=$('autosave') as HTMLInputElement,slotPanel=$('save-slots') as HTMLDetailsElement;
+const galleryPanel=$('gallery-panel') as HTMLDetailsElement|null;
+const gallery=readGallery(JSON.parse($('game-gallery')?.textContent||'[]'));
+let currentView={kind:'',scene:'',speaker:'',line:''};
+let playback:'off'|'auto'|'skip'='off',playTimer=0,loadingSlot=false,replayReturn:unknown=null;
+let saveQueue=Promise.resolve(),slotRenderGeneration=0;
+const pendingUnlocks=new Set<string>();
+const profiles=new Map<string,Profile>();
+function profileScope(){return base+'|profile|'+(gameId||call(4).split(':')[1]);}
+function getProfile(key=profileScope()){
+ if(!profiles.has(key)){try{profiles.set(key,readProfile(localStorage.getItem(key)));}catch{profiles.set(key,emptyProfile());}}
+ return profiles.get(key)!;
+}
+function persistProgress(key:string,seen:string[],unlocked:string[]){
+ let value=getProfile(key);
+ try{const disk=readProfile(localStorage.getItem(key));value=mergeProfile(value,disk.seen,disk.unlocked);}catch{}
+ value=mergeProfile(value,seen,unlocked);profiles.set(key,value);
+ try{localStorage.setItem(key,JSON.stringify(value));}
+ catch{notice.textContent='Progress could not be stored on this device.';}
+}
+function stopPlayback(){
+ if(playTimer)window.clearTimeout(playTimer);playTimer=0;playback='off';
+ $('auto-forward').setAttribute('aria-pressed','false');$('skip-read').setAttribute('aria-pressed','false');
+}
+function schedulePlayback(){
+ if(playTimer)window.clearTimeout(playTimer);playTimer=0;
+ if(playback==='off')return;
+ if(loadingSlot||document.hidden||currentView.kind!=='dialogue'){stopPlayback();return;}
+ if(playback==='skip'&&!getProfile().seen.includes(readKey(currentView.scene,currentView.speaker,currentView.line))){stopPlayback();return;}
+ const delay=playback==='skip'?100:Math.min(12000,Math.max(1400,currentView.line.length*45));
+ playTimer=window.setTimeout(()=>{
+  playTimer=0;
+  if(playback==='off'||document.hidden||loadingSlot||currentView.kind!=='dialogue'){stopPlayback();return;}
+  if(finishTyping()){schedulePlayback();return;}
+  act(1);
+ },delay);
+}
+function togglePlayback(mode:'auto'|'skip'){
+ if(!runtime||loadingSlot)return;
+ if(playback===mode){stopPlayback();return;}
+ stopPlayback();playback=mode;$(mode==='auto'?'auto-forward':'skip-read').setAttribute('aria-pressed','true');schedulePlayback();
+}
+$('auto-forward').addEventListener('click',()=>togglePlayback('auto'));
+$('skip-read').addEventListener('click',()=>togglePlayback('skip'));
+document.addEventListener('visibilitychange',()=>{if(document.hidden)stopPlayback();});
+window.addEventListener('blur',stopPlayback);
+function slotCheckpoint(){
+ // No repeated copies of a published project's assets. Workbench slots preserve
+ // their original portable source/assets and media checkpoints remain compact.
+ return standalone?{format:'storyloom-revision-checkpoint-v1',revision:gameId,save:call(4)}:currentCheckpoint();
+}
+function slotSummary():SlotSummary{
+ const background=$('custom-background') as HTMLImageElement,src=background.getAttribute('src')||'';
+ return {scene:currentView.scene,speaker:currentView.speaker,line:currentView.line.slice(0,160),at:Date.now(),
+  thumbnail:src.startsWith('data:image/png;base64,')&&src.length<=350_000?src:undefined};
+}
+const slotLabel=(slot:Slot)=>slot==='auto'?'Autosave':slot==='quick'?'Quick save':'Slot '+slot;
+function queueSlotSave(slot:Slot,report=true){
+ if(!runtime||loadingSlot||replayReturn)return;
+ const snapshot={checkpoint:slotCheckpoint(),summary:slotSummary()};
+ saveQueue=saveQueue.then(async()=>{
+  await writeSlot(slotScope,slot,snapshot);
+  if(report)$('slot-status').textContent=slotLabel(slot)+' saved on this device.';
+  if(slotPanel.open)void refreshSlots();
+ }).catch(e=>{$('slot-status').textContent='Could not save '+slotLabel(slot)+': '+String(e);notice.textContent=$('slot-status').textContent;});
+}
+async function restoreSlot(slot:Slot){
+ if(!runtime||loadingSlot||replayReturn)return;
+ stopPlayback();loadingSlot=true;
+ try{
+  await saveQueue;const cp=await readSlot(slotScope,slot);
+  if(!cp)throw Error(slotLabel(slot)+' is empty.');
+  await restoreValue(cp);
+  notice.textContent=slotLabel(slot)+' restored.';$('slot-status').textContent=notice.textContent;
+ }catch(e){$('slot-status').textContent=String(e);notice.textContent=String(e);}
+ finally{loadingSlot=false;}
+}
+async function refreshSlots(){
+ const generation=++slotRenderGeneration;
+ try{
+  const list=await Promise.all(slots.map(async slot=>({slot,summary:await readSlotSummary(slotScope,slot)})));
+  if(generation!==slotRenderGeneration)return;
+  const focused=(document.activeElement as HTMLElement)?.dataset.slotAction;
+  const cards=list.map(({slot,summary})=>{
+   const card=document.createElement('article');card.className='slot-card';const title=document.createElement('h3');title.textContent=slotLabel(slot);card.append(title);
+   if(summary?.thumbnail&&/^data:image\/png;base64,[A-Za-z0-9+/=]+$/.test(summary.thumbnail)&&summary.thumbnail.length<=350_000){const img=document.createElement('img');img.alt='Saved scene';img.src=summary.thumbnail;card.append(img);}
+   const detail=document.createElement('p');detail.textContent=summary?summary.scene+(summary.speaker?' · '+summary.speaker:'')+' · '+new Date(summary.at).toLocaleString():'Empty';card.append(detail);
+   if(summary?.line){const text=document.createElement('p');text.textContent=summary.line;card.append(text);}
+   if(slot!=='auto'){const save=document.createElement('button');save.type='button';save.textContent='Save';save.dataset.slotAction=slot+'save';save.setAttribute('aria-label','Save to '+slotLabel(slot));save.disabled=!!replayReturn;save.addEventListener('click',()=>queueSlotSave(slot));card.append(save);}
+   const load=document.createElement('button');load.type='button';load.textContent='Load';load.dataset.slotAction=slot+'load';load.setAttribute('aria-label','Load '+slotLabel(slot));load.disabled=!summary||!!replayReturn;load.addEventListener('click',()=>void restoreSlot(slot));card.append(load);return card;
+  });
+  $('slot-list').replaceChildren(...cards);if(focused)($('slot-list').querySelector('[data-slot-action="'+focused+'"]') as HTMLElement|null)?.focus({preventScroll:true});
+ }catch(e){$('slot-status').textContent='Save slots unavailable: '+String(e);}
+}
+slotPanel.addEventListener('toggle',()=>{if(slotPanel.open&&runtime)void refreshSlots();});
+$('quick-save').addEventListener('click',()=>queueSlotSave('quick'));
+$('quick-load').addEventListener('click',()=>void restoreSlot('quick'));
+autosave.addEventListener('change',()=>{try{localStorage.setItem(slotScope+'|autosave',autosave.checked?'yes':'no');}catch{notice.textContent='Autosave preference could not be saved.';}if(autosave.checked)queueSlotSave('auto',false);});
+function memoryScope(id:string){return slotScope+'|memory|'+id;}
+function captureGalleryUnlocks(){
+ if(!gallery.length)return;
+ const key=profileScope(),profile=getProfile(key);
+ for(const id of unlockedEntries(gallery,call(10))){
+  if(profile.unlocked.includes(id)||pendingUnlocks.has(id))continue;
+  pendingUnlocks.add(id);const snapshot={checkpoint:slotCheckpoint(),summary:slotSummary()};
+  saveQueue=saveQueue.then(async()=>{
+   await writeSlot(memoryScope(id),'quick',snapshot);
+   persistProgress(key,[],[id]);
+   if(galleryPanel?.open)refreshGallery();
+  }).catch(e=>{notice.textContent='Could not save unlocked memory: '+String(e);}).finally(()=>{pendingUnlocks.delete(id);});
+ }
+}
+function refreshGallery(){
+ if(!galleryPanel||!runtime)return;
+ const unlocked=new Set(getProfile().unlocked);
+ const cards=gallery.map((entry,index)=>{
+  const card=document.createElement('article');card.className='slot-card';
+  const title=document.createElement('h3');title.textContent=unlocked.has(entry.id)?entry.title:'Locked memory '+(index+1);card.append(title);
+  if(!unlocked.has(entry.id)){card.setAttribute('aria-disabled','true');const p=document.createElement('p');p.textContent='Explore other routes to discover this scene.';card.append(p);return card;}
+  const art=activeAssets.find(a=>a.kind==='background'&&a.id===entry.background);
+  if(art){const img=document.createElement('img');img.alt=entry.title;setImage(img,art);card.append(img);}
+  const p=document.createElement('p');p.textContent=entry.description;card.append(p);
+  const replay=document.createElement('button');replay.type='button';replay.textContent='Replay memory';replay.setAttribute('aria-label','Replay '+entry.title);replay.disabled=!!replayReturn;
+  replay.addEventListener('click',()=>void openMemory(entry.id));card.append(replay);
+  return card;
+ });
+ $('gallery-list').replaceChildren(...cards);$('gallery-status').textContent=unlocked.size+' of '+gallery.length+' memories unlocked.';
+}
+function setReplayControls(active:boolean){
+ $('replay-banner').hidden=!active;
+ for(const id of ['save','load','quick-save','quick-load','autosave','restart','export-checkpoint','import-checkpoint'])($(id) as HTMLButtonElement|HTMLInputElement).disabled=active;
+ if(slotPanel.open)void refreshSlots();if(galleryPanel?.open)refreshGallery();
+}
+async function openMemory(id:string){
+ if(replayReturn||loadingSlot||!getProfile().unlocked.includes(id))return;
+ stopPlayback();loadingSlot=true;
+ try{
+  await saveQueue;const cp=await readSlot(memoryScope(id),'quick');if(!cp)throw Error('Memory checkpoint unavailable.');
+  replayReturn=slotCheckpoint();await restoreValue(cp);setReplayControls(true);notice.textContent='Memory opened. Return to your story at any time.';
+ }catch(e){replayReturn=null;notice.textContent=String(e);}finally{loadingSlot=false;}
+}
+$('return-from-replay').addEventListener('click',async()=>{
+ if(!replayReturn||loadingSlot)return;
+ stopPlayback();loadingSlot=true;
+ try{await restoreValue(replayReturn);replayReturn=null;setReplayControls(false);notice.textContent='Your playthrough is restored.';}
+ catch(e){notice.textContent=String(e);}finally{loadingSlot=false;}
+});
+galleryPanel?.addEventListener('toggle',()=>{if(galleryPanel.open)refreshGallery();});
+
 async function init(){
  const [wasm,story] = await Promise.all([fetch(base+'generated/runtime.wasm'),standalone?Promise.resolve(null):fetch(base+'generated/sample.loom')]);
  if(!wasm.ok||story&&!story.ok)throw new Error('Runtime assets unavailable.');
@@ -534,6 +713,9 @@ async function init(){
  try{const raw=localStorage.getItem(draftBackupKey);if(raw){const saved=readProject(JSON.parse(raw));await verifyAssets(saved.assets);previousDraft=saved;($('restore-previous-draft') as HTMLButtonElement).disabled=false;}}catch{}
  buttons.slice(2).forEach(b=>b.disabled=false);[ $('import-media'), $('open-media'), $('library-file'), $('build-media') ].forEach(el=>(el as HTMLInputElement|HTMLButtonElement).disabled=false);[script,draftTitle,projectFile,checkpointFile,fileSelect,fileName,assetKind,assetId,assetPose,assetFile].forEach(x=>x.disabled=false);displayFiles();
  }
+ for(const id of ['auto-forward','skip-read','quick-save','quick-load','autosave'])($(id) as HTMLButtonElement|HTMLInputElement).disabled=false;
+ try{autosave.checked=localStorage.getItem(slotScope+'|autosave')==='yes';}catch{}
+ if(galleryPanel?.open)refreshGallery();
  status.textContent='Local runtime ready';
  if('serviceWorker' in navigator){try{await navigator.serviceWorker.register(base+'sw.js',{scope:base});await navigator.serviceWorker.ready;status.textContent=scriptRuntime&&!scriptStored?'Script runtime ready; not cached offline.':'Offline ready';}catch{status.textContent='Local runtime ready';}}
 }
@@ -541,9 +723,14 @@ $('prepare-scripts').addEventListener('click',async()=>{try{await ensureScriptRu
 speedSelect.addEventListener('change',()=>{finishTyping();try{localStorage.setItem(speedKey,speedSelect.value);}catch{notice.textContent='Reading preference could not be saved.';}});
 historyPanel.addEventListener('toggle',()=>{if(runtime&&historyPanel.open)perform(updateHistory);});
 next.addEventListener('click',()=>act(1));back.addEventListener('click',()=>act(3));$('restart').addEventListener('click',()=>act(6));
-$('save').addEventListener('click',()=>perform(()=>{localStorage.setItem(saveKey,JSON.stringify(currentCheckpoint()));notice.textContent='Saved playthrough on this device.';}));
-$('load').addEventListener('click',async()=>{try{
- const raw=localStorage.getItem(saveKey);if(!raw)throw new Error('No saved story yet.');const value=JSON.parse(raw);
+$('save').addEventListener('click',()=>{if(replayReturn||loadingSlot)return;perform(()=>{localStorage.setItem(saveKey,JSON.stringify(currentCheckpoint()));notice.textContent='Saved playthrough on this device.';});});
+async function restoreValue(value:unknown){
+ stopPlayback();
+ if(value&&typeof value==='object'&&'format' in value&&value.format==='storyloom-revision-checkpoint-v1'){
+  const cp=value as {revision?:unknown;save?:unknown};
+  if(!standalone||cp.revision!==gameId||typeof cp.save!=='string'||cp.save.length>SAVE_LIMIT||!/^SL1:[0-9a-f]{16}:[aA-P]*$/.test(cp.save))throw Error('Save belongs to a different game revision.');
+  render(call(5,0,cp.save));return;
+ }
  if(isMediaCheckpoint(value)){
   const cp=readMediaCheckpoint(value);
   if(standalone&&mediaRevision!==cp.revision)throw Error('Checkpoint does not match exported game revision or assets.');
@@ -554,8 +741,12 @@ $('load').addEventListener('click',async()=>{try{
   if(standalone&&(data.source!==active||JSON.stringify(data.assets)!==JSON.stringify(activeAssets)))throw new Error('Checkpoint does not match exported game revision or assets.');
   resume(data);
  }
+}
+$('load').addEventListener('click',async()=>{if(replayReturn||loadingSlot)return;loadingSlot=true;try{
+ const raw=localStorage.getItem(saveKey);if(!raw)throw new Error('No saved story yet.');await restoreValue(JSON.parse(raw));
  notice.textContent=standalone?'Saved playthrough restored.':'Saved playthrough restored; draft unchanged.';
-}catch(e){notice.textContent=String(e);}});
+ }catch(e){notice.textContent=String(e);}finally{loadingSlot=false;}});
+
 script.addEventListener('input',()=>{currentFile().source=script.value;draftPersist();});draftTitle.addEventListener('input',()=>draftPersist());
 fileSelect.addEventListener('change',()=>{activeFile=fileSelect.value;displayFiles();draftPersist();});
 $('add-file').addEventListener('click',()=>draftAction(()=>{if(draftFiles.length>=PROJECT_FILE_COUNT)throw new Error('Project file limit reached.');let i=2;while(draftFiles.some(f=>f.name.toLowerCase()==='scene-'+i+'.loom'))i++;activeFile='scene-'+i+'.loom';draftFiles.push({name:activeFile,source:''});displayFiles();draftPersist();}));
@@ -569,7 +760,7 @@ $('restore-previous-draft').addEventListener('click',()=>draftAction(restorePrev
 $('export-project').addEventListener('click',()=>draftAction(()=>{download('storyloom-project.json',readProject(project()));draftStatus.textContent='Project exported.';}));
 projectFile.addEventListener('change',async()=>{if(standalone)return;try{const parsed=readProject(await readFile(projectFile));await verifyAssets(parsed.assets);replaceDraft(parsed,'Project imported; current playthrough unchanged.');}catch(e){draftStatus.textContent=String(e);}});
 $('export-checkpoint').addEventListener('click',()=>perform(()=>{download('storyloom-checkpoint.json',currentCheckpoint());notice.textContent='Checkpoint exported.';}));
-checkpointFile.addEventListener('change',async()=>{try{
+checkpointFile.addEventListener('change',async()=>{if(replayReturn||loadingSlot)return;try{
  const value=await readFile(checkpointFile);
  if(isMediaCheckpoint(value)){
   const cp=readMediaCheckpoint(value);

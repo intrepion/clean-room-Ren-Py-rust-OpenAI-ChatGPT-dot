@@ -591,7 +591,7 @@ impl Mesh {
                 (14., GOLD, 396.),
             );
         }
-        let layout = Layout::for_engine(host.engine());
+        let layout = Layout::for_host(host);
         let p = layout.panel;
         let (mut panel, mut button, mut accent) = match host.engine().theme() {
             Theme::Classic => ([0.012, 0.032, 0.044, 0.96], [0.07, 0.16, 0.19, 1.], GOLD),
@@ -801,7 +801,7 @@ impl Mesh {
                 ((18. * scale).min((r.h - 10.).max(9.)), ink, r.w - 18.),
             );
         }
-        self.text(atlas, notice, [610., 500.], (15., accent, 330.));
+        self.text(atlas, notice, [740., 500.], (14., accent, 200.));
         self.finish_geometry();
     }
 }

@@ -253,12 +253,20 @@ impl App {
     fn command(&mut self, command: Command) {
         self.notice = match self.host.dispatch(command, &self.save) {
             Ok(()) => {
+                let auto_error = if self.host.autosave_enabled()
+                    && matches!(command, Command::Advance | Command::Choose(_))
+                {
+                    self.host.dispatch(Command::SaveAuto, &self.save).err()
+                } else {
+                    None
+                };
                 if matches!(
                     command,
                     Command::Advance
                         | Command::Choose(_)
                         | Command::Back
                         | Command::Load
+                        | Command::QuickLoad
                         | Command::Restart
                 ) {
                     self.video.reset(&self.host);
@@ -282,13 +290,31 @@ impl App {
                             .sync(self.host.engine().audio(), self.host.assets(), forward)
                     {
                         format!("Audio: {e}")
-                    } else if command == Command::Load {
-                        "Loaded".into()
+                    } else if let Some(e) = auto_error {
+                        format!("Autosave: {e}")
+                    } else if matches!(command, Command::Load | Command::QuickLoad) {
+                        if command == Command::QuickLoad {
+                            "Quick loaded".into()
+                        } else {
+                            format!("{} loaded", self.host.slot_label())
+                        }
                     } else {
                         String::new()
                     }
-                } else if command == Command::Save {
-                    "Saved".into()
+                } else if matches!(command, Command::Save | Command::QuickSave) {
+                    if command == Command::QuickSave {
+                        "Quick saved".into()
+                    } else {
+                        format!("{} saved", self.host.slot_label())
+                    }
+                } else if command == Command::CycleSlot {
+                    self.host.slot_label()
+                } else if command == Command::ToggleAutosave {
+                    if self.host.autosave_enabled() {
+                        "Autosave on".into()
+                    } else {
+                        "Autosave off".into()
+                    }
                 } else {
                     String::new()
                 }
@@ -308,7 +334,11 @@ fn key_command(key: &Key) -> Option<Command> {
     match key {
         Key::Named(NamedKey::Enter | NamedKey::Space) => Some(Command::Advance),
         Key::Named(NamedKey::Backspace) => Some(Command::Back),
+        Key::Named(NamedKey::F2) => Some(Command::QuickSave),
+        Key::Named(NamedKey::F3) => Some(Command::QuickLoad),
         Key::Named(NamedKey::F5) => Some(Command::Save),
+        Key::Named(NamedKey::F6) => Some(Command::CycleSlot),
+        Key::Named(NamedKey::F8) => Some(Command::ToggleAutosave),
         Key::Named(NamedKey::F9) => Some(Command::Load),
         Key::Named(NamedKey::PageUp) => Some(Command::PageUp),
         Key::Named(NamedKey::PageDown) => Some(Command::PageDown),
@@ -382,8 +412,7 @@ impl ApplicationHandler for App {
                 let size = gpu.window.inner_size();
                 if let Some((x, y)) = Canvas::new(size.width, size.height)
                     .and_then(|c| c.to_logical(self.cursor.0, self.cursor.1))
-                    && let Some(Command::Choose(i)) =
-                        Layout::for_engine(self.host.engine()).hit(x, y)
+                    && let Some(Command::Choose(i)) = Layout::for_host(&self.host).hit(x, y)
                     && self.host.focus_choice(i)
                 {
                     gpu.window.request_redraw();
@@ -397,7 +426,7 @@ impl ApplicationHandler for App {
                 let size = self.gpu.as_ref().unwrap().window.inner_size();
                 if let Some((x, y)) = Canvas::new(size.width, size.height)
                     .and_then(|c| c.to_logical(self.cursor.0, self.cursor.1))
-                    && let Some(cmd) = Layout::for_engine(self.host.engine()).hit(x, y)
+                    && let Some(cmd) = Layout::for_host(&self.host).hit(x, y)
                 {
                     self.command(cmd);
                 }

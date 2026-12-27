@@ -368,3 +368,49 @@ fn compact_anchored_selector_keeps_both_hit_targets() {
     assert_eq!(l.buttons.len(), 6);
     assert_eq!(l.buttons[4].rect.y, l.ui_cells[0].rect.y);
 }
+
+#[test]
+fn independent_slots_quick_and_autosave_preserve_other_journals() {
+    let base = path();
+    let mut h = Host::new(SOURCE).unwrap();
+    h.dispatch(Command::Save, &base).unwrap();
+    let start = h.engine().save();
+    h.dispatch(Command::CycleSlot, &base).unwrap();
+    assert_eq!(h.slot_label(), "Slot 1");
+    let layout = Layout::for_host(&h);
+    for cmd in [Command::CycleSlot, Command::ToggleAutosave] {
+        let b = layout.buttons.iter().find(|b| b.command == cmd).unwrap();
+        assert_eq!(layout.hit(b.rect.x + 1., b.rect.y + 1.), Some(cmd));
+    }
+    h.dispatch(Command::Advance, &base).unwrap();
+    h.dispatch(Command::Save, &base).unwrap();
+    let choice = h.engine().save();
+    h.dispatch(Command::Choose(0), &base).unwrap();
+    h.dispatch(Command::QuickSave, &base).unwrap();
+    let branch = h.engine().save();
+    h.dispatch(Command::ToggleAutosave, &base).unwrap();
+    assert!(h.autosave_enabled());
+    h.dispatch(Command::Advance, &base).unwrap();
+    h.dispatch(Command::SaveAuto, &base).unwrap();
+    let end = h.engine().save();
+    h.dispatch(Command::Load, &base).unwrap();
+    assert_eq!(h.engine().save(), choice);
+    h.dispatch(Command::QuickLoad, &base).unwrap();
+    assert_eq!(h.engine().save(), branch);
+    for _ in 0..7 {
+        h.dispatch(Command::CycleSlot, &base).unwrap();
+    }
+    assert_eq!(h.slot_label(), "Auto");
+    assert!(h.dispatch(Command::Save, &base).is_err());
+    h.dispatch(Command::Load, &base).unwrap();
+    assert_eq!(h.engine().save(), end);
+    h.dispatch(Command::CycleSlot, &base).unwrap();
+    assert_eq!(h.slot_label(), "Default");
+    h.dispatch(Command::Load, &base).unwrap();
+    assert_eq!(h.engine().save(), start);
+    for suffix in ["", ".slot-1.save", ".quick.save", ".auto.save"] {
+        let mut p = base.as_os_str().to_os_string();
+        p.push(suffix);
+        fs::remove_file(std::path::PathBuf::from(p)).unwrap();
+    }
+}
