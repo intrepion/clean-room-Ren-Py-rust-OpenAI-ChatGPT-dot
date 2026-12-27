@@ -17,6 +17,8 @@ mutations = [
     ("conditional widget inverted", "self.variables.get(key) == Some(expected)", "self.variables.get(key) != Some(expected)"),
     ("script discards state", "self.variables = vars;", "let _ = vars;"),
     ("locale renders untranslated text", "self.translate(&self.locale, text)", 'self.translate("default", text)'),
+    ("call returns to wrong interaction", "self.pc = pc;", "self.pc = pc.saturating_add(1);"),
+    ("reusable panel omitted", "self.ui = Some(story.ui_templates[name].clone());", "let _ = name; self.ui = None;"),
 ]
 with tempfile.TemporaryDirectory(prefix="storyloom-mutation-") as directory:
     path = Path(directory)
