@@ -314,6 +314,7 @@ function render(output:string,forward=false) {
  $('stage').dataset.theme=theme;
  $('stage').dataset.panel=panel;
  $('stage').dataset.scene=scene;
+ $('stage').dataset.storyScene=currentView.position.split('\t')[0];
  const dialogue=readDialogue(call(28));
  $('stage').dataset.dialogueMode=dialogue.mode;
  lineSpans=kind==='dialogue'?dialogue.spans:[];
