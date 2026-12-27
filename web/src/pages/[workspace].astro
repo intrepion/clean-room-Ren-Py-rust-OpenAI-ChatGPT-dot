@@ -1,0 +1,7 @@
+---
+import StoryStudio from "../components/StoryStudio.astro";
+export function getStaticPaths(){
+ return process.env.STORYLOOM_GAME?[]:[{params:{workspace:"studio"}}];
+}
+---
+<StoryStudio />
