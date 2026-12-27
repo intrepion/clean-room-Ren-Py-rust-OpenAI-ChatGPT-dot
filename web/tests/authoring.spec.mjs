@@ -1,0 +1,77 @@
+import {test,expect} from '@playwright/test';
+import {readFile} from 'node:fs/promises';
+
+test('draft map uses the validated graph, flags unreachable scenes, and navigates exact files', async({page})=>{
+ await page.setViewportSize({width:390,height:844});
+ await page.goto('./');
+ await expect(page.locator('#next')).toBeEnabled();
+ const playing=await page.locator('#line').textContent();
+ await page.getByText('Edit story script').click();
+ await page.locator('#script').fill('scene start|harbor\nsay A|Hello\nwhen flag|yes|conditional\nchoice Go|ending\n');
+ await page.locator('#add-file').click();
+ await page.locator('#file-name').fill('routes.loom');await page.locator('#rename-file').click();
+ await page.locator('#script').fill('# Other routes\nscene conditional|room\ngo ending\nscene ending|dock\nend\nscene unreachable|room\ngo unreachable');
+ await page.getByText('Story map and translations').click();
+ await page.locator('#analyze-draft').click();
+ await expect(page.locator('#author-analysis-status')).toContainText('Draft structure validated');
+ await expect(page.locator('#author-map-summary')).toHaveText('4 scenes · 1 unreachable · 1 ending scenes');
+ await expect(page.locator('#author-route-conditional')).toHaveAttribute('data-unreachable','false');
+ await expect(page.locator('#author-route-unreachable')).toHaveAttribute('data-unreachable','true');
+ await page.locator('#author-route-start').getByRole('button',{name:/conditional: flag = yes/}).click();
+ await expect(page.locator('#author-route-conditional')).toBeFocused();
+ await page.locator('#author-route-conditional').getByRole('button',{name:'Edit routes.loom:2'}).click();
+ await expect(page.locator('#file-select')).toHaveValue('routes.loom');
+ expect(await page.locator('#script').evaluate(el=>el.value.slice(el.selectionStart,el.selectionEnd))).toBe('scene conditional|room');
+ await page.locator('#author-map-filter').selectOption('unreachable');
+ await expect(page.locator('#author-map article')).toHaveCount(1);
+ await expect(page.locator('#author-map article')).toHaveAttribute('id','author-route-unreachable');
+ await page.locator('#author-map-filter').selectOption('ending');
+ await expect(page.locator('#author-map article')).toHaveAttribute('id','author-route-ending');
+ await expect(page.locator('#line')).toHaveText(playing);
+ expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
+});
+
+test('translation template extracts exact missing text and refuses stale or malformed drafts',async({page})=>{
+ await page.goto('./');await expect(page.locator('#next')).toBeEnabled();
+ await page.getByText('Edit story script').click();
+ await page.locator('#script').fill('translate es-MX|Hello|Hola\nscene start|room\nsay A|Hello\nsay A|<b>未翻訳</b>\nscreen Menu|Prompt\nchoice Yes|next\nscene next|room\nend');
+ const original=await page.locator('#line').textContent();
+ await page.getByText('Story map and translations').click();await page.locator('#analyze-draft').click();
+ await expect(page.locator('#author-translation-summary')).toHaveText('1 of 6 unique keys translated · 5 missing');
+ await expect(page.locator('#author-missing-text')).toContainText('<b>未翻訳</b>');
+ await expect(page.locator('#author-missing-text b')).toHaveCount(0);
+ const download=page.waitForEvent('download');await page.locator('#author-export-translations').click();
+ const file=await download;
+ expect(file.suggestedFilename()).toBe('translations-es-MX.loom');
+ const template=await readFile(await file.path(),'utf8');
+ expect(template).toContain('# translate es-MX|<b>未翻訳</b>|TODO');
+ expect(template).not.toContain('translate es-MX|Hello|');
+ expect(template.match(/# translate es-MX\|A\|TODO/g)).toHaveLength(1);
+ await page.locator('#author-locale').fill('wrong|locale');
+ await expect(page.locator('#author-export-translations')).toBeDisabled();
+ await page.locator('#author-locale').fill('fr');
+ await expect(page.locator('#author-translation-summary')).toContainText('0 of 6');
+ await page.locator('#script').fill('scene start|room\nbroken\nend');
+ await expect(page.locator('#author-analysis-results')).toBeHidden();
+ await expect(page.locator('#author-analysis-status')).toContainText('Draft changed');
+ await page.locator('#analyze-draft').click();
+ await expect(page.locator('#author-analysis-status')).toContainText('story.loom:2: unknown or invalid command');
+ await expect(page.locator('#line')).toHaveText(original);
+});
+
+test('large map paginates and an edge can jump across pages without executing the draft',async({page})=>{
+ await page.goto('./');await expect(page.locator('#next')).toBeEnabled();
+ await page.getByText('Edit story script').click();
+ await page.locator('#script').fill('scene start|room\nchoice Jump to end|scene20\n'+Array.from({length:20},(_,i)=>'scene scene'+(i+1)+'|room\nend').join('\n'));
+ await page.getByText('Story map and translations').click();await page.locator('#analyze-draft').click();
+ await expect(page.locator('#author-map article')).toHaveCount(16);
+ await page.locator('#author-route-start').getByRole('button',{name:/scene20/}).click();
+ await expect(page.locator('#author-route-scene20')).toBeFocused();
+ await expect(page.locator('#author-map-page')).toContainText('17–21 of 21');
+ await page.locator('#author-map-prev').click();
+ await expect(page.locator('#author-map-page')).toContainText('1–16 of 21');
+ await page.locator('#author-map-search').fill('scene20');
+ await expect(page.locator('#author-map article')).toHaveCount(1);
+ await page.locator('#author-map-search').fill('nonexistent');
+ await expect(page.locator('#author-map-page')).toHaveText('No matching scenes.');
+});

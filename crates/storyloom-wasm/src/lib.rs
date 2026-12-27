@@ -241,6 +241,12 @@ impl Bridge {
                     .into_bytes();
                 return Ok(());
             }
+            24 => {
+                let source = std::str::from_utf8(&self.input).map_err(|e| e.to_string())?;
+                let story = Story::parse(source).map_err(|e| e.to_string())?;
+                self.output = story.authoring_wire().into_bytes();
+                return Ok(());
+            }
             _ => return Err("unknown operation".into()),
         }
         self.render()
@@ -582,5 +588,29 @@ mod tests {
         assert!(b.output.ends_with(b"Hola"));
         b.execute(6, 0).unwrap();
         assert!(b.output.ends_with(b"Hola"));
+    }
+}
+
+#[cfg(test)]
+mod authoring_tests {
+    use super::*;
+    #[test]
+    fn validated_authoring_summary_does_not_replace_active_story() {
+        let mut bridge = Bridge {
+            input: b"scene start|harbor\nsay A|Original\nend".to_vec(),
+            ..Bridge::default()
+        };
+        bridge.execute(0, 0).unwrap();
+        bridge.execute(4, 0).unwrap();
+        let previous = bridge.output.clone();
+        bridge.input = b"scene start|room\ngo ending\nscene ending|room\nend".to_vec();
+        bridge.execute(24, 0).unwrap();
+        assert!(String::from_utf8_lossy(&bridge.output).contains("S\tending\troom\t3\t1\t1"));
+        bridge.input = b"scene start|room\ngo missing".to_vec();
+        assert!(bridge.execute(24, 0).is_err());
+        bridge.input = vec![255];
+        assert!(bridge.execute(24, 0).is_err());
+        bridge.execute(4, 0).unwrap();
+        assert_eq!(bridge.output, previous);
     }
 }
