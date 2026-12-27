@@ -190,6 +190,27 @@ struct CheckpointDocument: FileDocument {
         }
     }
     private func save() throws { try engine.save().write(to: localSave, options: .atomic) }
+    // The existing checkpoint remains the automatic resume slot. Named slots
+    // never replace it or one another. All selected files are app-private.
+    private func slotFile(_ slot: Int) -> URL {
+        let label = slot == 0 ? "quick" : "slot-\(slot)"
+        return URL.documentsDirectory.appendingPathComponent("storyloom-\(label).json")
+    }
+    private func slotLabel(_ slot: Int) -> String { slot == 0 ? "Quick save" : "Slot \(slot)" }
+    private func saveSlot(_ slot: Int) {
+        do {
+            try engine.save().write(to: slotFile(slot), options: .atomic)
+            status = "\(slotLabel(slot)) saved."
+        } catch { status = error.localizedDescription }
+    }
+    private func loadSlot(_ slot: Int) {
+        do {
+            try restoreSaved(readBounded(slotFile(slot)))
+            try save()
+            status = "\(slotLabel(slot)) restored."
+        } catch { status = error.localizedDescription }
+    }
+
     private func act(_ op: UInt32, argument: UInt32 = 0) {
         do {
             let next = try engine.state(op, argument: argument)
@@ -280,6 +301,20 @@ struct CheckpointDocument: FileDocument {
                     .tint(stage.theme == "rose" ? .pink : .blue)
                 }
                 if stage.panel == "top" { stageView(stage) }
+                Menu("Save slots") {
+                    Menu("Save") {
+                        ForEach(0...6, id: \.self) { slot in
+                            Button(slotLabel(slot)) { saveSlot(slot) }
+                        }
+                    }
+                    Menu("Load") {
+                        ForEach(0...6, id: \.self) { slot in
+                            Button(slotLabel(slot)) { loadSlot(slot) }
+                                .disabled(!FileManager.default.fileExists(atPath: slotFile(slot).path))
+                        }
+                    }
+                }.buttonStyle(.bordered)
+
                 HStack {
                     Button("Back") { act(3) }.disabled(!stage.canRollback)
                     Button("Restart") { act(6) }
