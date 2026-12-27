@@ -1,0 +1,12 @@
+[
+ {"id":"iris_memory","title":"Ada's photograph","description":"Iris finds something real to remember her sister by.","background":"office","unlock":"unlock_iris_memory","scene":"iris_memory"},
+ {"id":"jonah_memory","title":"The wrong van","description":"Jonah plays a message whose source he knows.","background":"exchange","unlock":"unlock_jonah_memory","scene":"jonah_memory"},
+ {"id":"rhea_memory","title":"The birthday candles","description":"Rhea holds on to an ordinary, happy memory.","background":"service","unlock":"unlock_rhea_memory","scene":"rhea_memory"},
+ {"id":"dawn","title":"Four in the morning","description":"All four witnesses leave the hotel before dawn.","background":"dawn","unlock":"unlock_dawn","scene":"ending_dawn"},
+ {"id":"witness","title":"The witness statement","description":"Carry verifiable evidence outside, without naming an unseen person.","background":"dawn","unlock":"unlock_witness","scene":"ending_witness"},
+ {"id":"unverified","title":"A question in the margin","description":"The report leaves a question that none of the witnesses can answer.","background":"facade","unlock":"unlock_unverified","scene":"ending_unverified"},
+ {"id":"closed","title":"The door closes","description":"The opening falls silent without an answer.","background":"corridor","unlock":"unlock_closed","scene":"ending_closed"},
+ {"id":"echo","title":"One ring","description":"A sound follows the last shift home.","background":"corridor","unlock":"unlock_echo","scene":"ending_echo"},
+ {"id":"hidden","title":"The lights go out","description":"The room reveals what it is made from.","background":"quietroom","unlock":"unlock_hidden","scene":"ending_hidden"},
+ {"id":"guest","title":"No departure time","description":"A hotel receipt appears somewhere it should not be.","background":"quietroom","unlock":"unlock_guest","scene":"ending_guest"}
+]

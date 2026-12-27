@@ -1,0 +1,28 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="640" height="360" viewBox="0 0 640 360">
+<defs><linearGradient id="atmos" x2="0" y2="1"><stop stop-color="#57535d"/><stop offset="1" stop-color="#3e3a46"/></linearGradient><radialGradient id="vignette"><stop offset=".35" stop-color="#080b13" stop-opacity="0"/><stop offset="1" stop-color="#090b14" stop-opacity=".45"/></radialGradient></defs>
+<rect x="0" y="0" width="640" height="360" fill="url(#atmos)" />
+<rect x="0" y="243" width="640" height="117" fill="#6c6063" />
+<rect x="49" y="39" width="186" height="136" fill="#252933" />
+<rect x="53" y="43" width="178" height="128" fill="#526673" />
+<path d="M142.0 43L142.0 171" fill="none" stroke="#817e79" stroke-width="3" stroke-linecap="round"/>
+<path d="M53 107.0L231 107.0" fill="none" stroke="#817e79" stroke-width="3" stroke-linecap="round"/>
+<rect x="382" y="61" width="196" height="105" fill="#71665e" />
+<rect x="391" y="70" width="178" height="87" fill="#9e927e" />
+<text x="480" y="100" fill="#4e444b" font-size="13" font-family="serif" text-anchor="middle">NIGHT STAFF</text>
+<path d="M412 114L549 114" fill="none" stroke="#817363" stroke-width="2" stroke-linecap="round"/>
+<path d="M412 126L549 126" fill="none" stroke="#817363" stroke-width="2" stroke-linecap="round"/>
+<path d="M83 277L177 216H464L554 277Z" fill="#aa9380" />
+<rect x="83" y="277" width="471" height="12" fill="#69565a" />
+<rect x="204" y="238" width="23" height="19" fill="#d4c4aa" rx="4"/>
+<ellipse cx="229" cy="246" rx="8" ry="7" fill="none" stroke="#d4c4aa" stroke-width="3"/>
+<rect x="263" y="245" width="23" height="19" fill="#d4c4aa" rx="4"/>
+<ellipse cx="288" cy="253" rx="8" ry="7" fill="none" stroke="#d4c4aa" stroke-width="3"/>
+<rect x="344" y="238" width="23" height="19" fill="#d4c4aa" rx="4"/>
+<ellipse cx="369" cy="246" rx="8" ry="7" fill="none" stroke="#d4c4aa" stroke-width="3"/>
+<rect x="401" y="245" width="23" height="19" fill="#d4c4aa" rx="4"/>
+<ellipse cx="426" cy="253" rx="8" ry="7" fill="none" stroke="#d4c4aa" stroke-width="3"/>
+<rect x="445" y="197" width="32" height="22" fill="#757985" rx="6"/>
+<ellipse cx="490" cy="211" rx="8" ry="8" fill="#a8987e" />
+<path d="M491 211L518 214" fill="none" stroke="#b6a489" stroke-width="4" stroke-linecap="round"/>
+<rect x="0" y="0" width="640" height="360" fill="url(#vignette)" />
+</svg>

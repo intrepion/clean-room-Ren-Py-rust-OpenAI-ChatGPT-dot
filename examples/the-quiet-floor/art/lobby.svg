@@ -1,0 +1,44 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="640" height="360" viewBox="0 0 640 360">
+<defs><linearGradient id="atmos" x2="0" y2="1"><stop stop-color="#35404c"/><stop offset="1" stop-color="#2a2634"/></linearGradient><radialGradient id="vignette"><stop offset=".35" stop-color="#080b13" stop-opacity="0"/><stop offset="1" stop-color="#090b14" stop-opacity=".45"/></radialGradient></defs>
+<rect x="0" y="0" width="640" height="360" fill="url(#atmos)" />
+<path d="M0 220L247 168L640 222V360H0Z" fill="#685c60" />
+<path d="M0 220L247 168L640 222V230L247 178L0 231Z" fill="#a18e7f" />
+<path d="M-150 360L-112 360L247 168L237 168Z" fill="#9c7b6f" opacity=".16"/>
+<path d="M-70 360L-32 360L247 168L237 168Z" fill="#9c7b6f" opacity=".16"/>
+<path d="M10 360L48 360L247 168L237 168Z" fill="#9c7b6f" opacity=".16"/>
+<path d="M90 360L128 360L247 168L237 168Z" fill="#9c7b6f" opacity=".16"/>
+<path d="M170 360L208 360L247 168L237 168Z" fill="#9c7b6f" opacity=".16"/>
+<path d="M250 360L288 360L247 168L237 168Z" fill="#9c7b6f" opacity=".16"/>
+<path d="M330 360L368 360L247 168L237 168Z" fill="#9c7b6f" opacity=".16"/>
+<path d="M410 360L448 360L247 168L237 168Z" fill="#9c7b6f" opacity=".16"/>
+<path d="M490 360L528 360L247 168L237 168Z" fill="#9c7b6f" opacity=".16"/>
+<path d="M570 360L608 360L247 168L237 168Z" fill="#9c7b6f" opacity=".16"/>
+<path d="M650 360L688 360L247 168L237 168Z" fill="#9c7b6f" opacity=".16"/>
+<path d="M730 360L768 360L247 168L237 168Z" fill="#9c7b6f" opacity=".16"/>
+<rect x="28" y="52" width="175" height="177" fill="#484454" />
+<path d="M44 229V99Q118 36 187 99V229Z" fill="#232a38" />
+<rect x="48" y="199" width="135" height="29" fill="#373747" />
+<rect x="218" y="81" width="390" height="147" fill="#6d5655" />
+<rect x="209" y="132" width="411" height="106" fill="#70575a" />
+<rect x="209" y="124" width="411" height="10" fill="#a18977" />
+<rect x="229" y="156" width="372" height="54" fill="#886b63" />
+<rect x="245" y="213" width="134" height="18" fill="#5a454e" />
+<rect x="398" y="213" width="185" height="18" fill="#5a454e" />
+<rect x="280" y="57" width="93" height="59" fill="#443943" />
+<rect x="286" y="63" width="81" height="47" fill="#87796e" />
+<text x="327" y="91" fill="#e0c5a1" font-size="10" font-family="serif" text-anchor="middle">RECEPTION</text>
+<g transform="translate(534 120) scale(0.95)">
+<ellipse cx="0" cy="0" rx="64" ry="64" fill="#eec89b" opacity=".07"/>
+<ellipse cx="0" cy="0" rx="37" ry="37" fill="#efceab" opacity=".08"/>
+<path d="M-28 0L-16 -31H16L28 0Z" fill="#d5b188" />
+<rect x="-2" y="0" width="4" height="28" fill="#aa9581" />
+<ellipse cx="0" cy="29" rx="15" ry="3" fill="#9e8371" />
+</g>
+<rect x="382" y="110" width="56" height="17" fill="#333440" rx="4"/>
+<ellipse cx="409" cy="116" rx="8" ry="8" fill="#4d4e58" />
+<path d="M378 111Q400 98 441 111L437 117H382Z" fill="#1b202d" />
+<rect x="339" y="113" width="28" height="12" fill="#d6c4a5" />
+<path d="M440 122L454 139" fill="none" stroke="#302f38" stroke-width="2" stroke-linecap="round"/>
+<path d="M454 139L467 127" fill="none" stroke="#302f38" stroke-width="2" stroke-linecap="round"/>
+<rect x="0" y="0" width="640" height="360" fill="url(#vignette)" />
+</svg>

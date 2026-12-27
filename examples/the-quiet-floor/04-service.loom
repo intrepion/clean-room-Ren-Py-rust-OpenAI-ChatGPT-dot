@@ -1,0 +1,106 @@
+scene rhea_n1|service
+set first|rhea
+add rhea|1
+add stairs|1
+show rhea|neutral|right
+play music|quiet
+transition fade|500
+say Narrator|Rhea walks faster than I do, but stops every time she turns a corner so I can catch up. The first service level is one flight below the lobby. The walls have been painted cream and the pipes are colour-coded with peeling tape.
+say Rhea|It used to be quite lively down here, before the hotel closed. Mostly people arguing with trolleys.
+say Casey|Did you work here when it was open?
+say Rhea|For fourteen years. Left for a bit when my daughter was little, came back. There are worse places to work.
+say Narrator|She hands me a flat box of cardboard door labels. We are cataloguing the cupboards in the accessible service wing. We aren't entering any locked room. One wall at the far end has been blank since a refurbishment long before Rhea joined.
+say Casey|Why is everything different colours?
+say Rhea|The old caretaker loved lists, didn't like words. You could tell how far along the corridor you were by what colour the door was painted. Copper, then ash-grey, then pale green. And if you were in the cellar and somebody said go and get something from the red cupboard, you had a chance of coming back with the right thing.
+say Narrator|We pass a silver door, a green one, and a window set into a wall too thick for it to open. On the windowsill is a pot of plastic flowers covered with a thin layer of dust.
+say Rhea|Somebody put those there for me. I didn't have the heart to move them.
+say Casey|They're quite cheerful.
+say Rhea|They were initially. The dust has rather taken over.
+say Narrator|She wipes a leaf with her thumb. I notice that she's wearing two different socks; one bright yellow, one blue. She catches me looking and grins.
+say Rhea|I let my daughter pick them this morning. There were some fairly difficult negotiations.
+say Casey|She's little?
+say Rhea|Eleven now. I'm under strict instructions to leave my phone where I can hear it. Her dad's doing the school run tomorrow and she's not convinced he'll know what to pack.
+say Narrator|We come to the far end of the corridor. The door labels Rhea has given me are copied from a floor plan. They are simple symbols rather than real maintenance instructions. Circle, square, leaf.
+say Rhea|See if you can match the labels to what's on the map. Then we know we've ticked off every cupboard.
+go rhea_n1_puzzle
+scene rhea_n1_puzzle|service
+play music|unease
+screen Service map · locate the outlier|From reception, the map shows a circle at the near door, a square in the middle, a leaf at the far door. The old list has a triangle. Which mapped position uses a triangle?
+ui anchor
+ui-style #29263a|#fff0d7|#b3a48b|100
+widget label|map|Entrance → CIRCLE · SQUARE · LEAF
+place map|0|0|1000|250
+widget hotspot|none|1|Not on the map
+place none|0|300|460|650
+widget hotspot|far|2|The far door
+place far|540|300|460|650
+choice No mapped position|rhea_n1_right
+choice At the far door|rhea_n1_wrong
+scene rhea_n1_right|service
+add proof|1
+play sound|click
+say Rhea|Exactly. The triangle doesn't appear in this wing.
+go rhea_n1_puzzle2
+scene rhea_n1_wrong|service
+say Rhea|The far door has a leaf. The triangle isn't on this map at all.
+go rhea_n1_puzzle2
+scene rhea_n1_puzzle2|service
+screen Service map · place the label|The square belongs to the middle of the three accessible cupboards.
+ui anchor
+ui-style #29263a|#fff0d7|#b3a48b|100
+widget label|map|Near: circle · Middle: square · Far: leaf
+place map|0|0|1000|210
+widget slider|square|1|3|Select the cupboard for SQUARE
+place square|0|210|1000|790
+choice Middle cupboard|rhea_n1_right2
+choice Near cupboard|rhea_n1_wrong2
+choice Far cupboard|rhea_n1_wrong2
+scene rhea_n1_right2|service
+add proof|1
+play sound|click
+say Rhea|There. All three accounted for.
+go rhea_n1_after
+scene rhea_n1_wrong2|service
+say Rhea|Square goes in the middle. The circular and leaf labels are already in place.
+go rhea_n1_after
+scene rhea_n1_after|service
+set place_clue|yes
+play music|quiet
+say Narrator|She ticks the last box. There is still one loose card, the triangle. It has come from somewhere, and we don't know where.
+say Casey|What was behind that wall before the refurbishment?
+say Rhea|Good question. I asked the man who used to do this job. He said there had always been a cupboard at the end of it.
+say Casey|There's not a cupboard now.
+say Rhea|That's what I said.
+say Narrator|She puts the card in her pocket. On the way back towards reception, we walk past the pot of plastic flowers again.
+say Narrator|They are sitting on a different windowsill.
+say Casey|Rhea.
+say Rhea|What?
+say Casey|Those flowers.
+say Narrator|She turns. The flowers are on the right-hand wall. I distinctly remember them being on the left. I take a few steps backwards and the carpet creaks under my shoes.
+show rhea|uneasy|right
+say Rhea|Did you move those?
+say Casey|No.
+say Rhea|Neither did I.
+say Narrator|We look down the corridor. The blank wall is there, and all three cupboard labels are where we put them. The distance between the doors is the same. There is no good explanation for the other windowsill.
+say Narrator|Rhea presses the button on her torch but doesn't shine it anywhere in particular. Her other hand is on the keys.
+screen A change in the corridor|Rhea has seen the same thing. Will you tell her how certain you are?
+choice Tell Rhea you remember exactly where the flowers were.|rhea_n1_trust
+choice Suggest taking a break and documenting the uncertainty.|rhea_n1_private
+scene rhea_n1_trust|service
+add rhea|1
+say Casey|They were by the silver door. You wiped a leaf with your thumb.
+play voice|low
+say Rhea|Mm. I did.
+say Casey|I'm not kidding. I don't know what's happened, but I remember.
+say Rhea|Neither do I. Let's write it down. Then we can talk about it when we're upstairs, where there's a window that actually opens.
+say Narrator|I nod, feeling unexpectedly grateful that she hasn't tried to make the account sound less strange.
+go rhea_n1_finish
+scene rhea_n1_private|service
+say Casey|Could we put it down as something to check tomorrow? I don't trust my memory when I'm tired.
+say Rhea|Good idea. I'm not doing any more down here tonight.
+go rhea_n1_finish
+scene rhea_n1_finish|service
+say Narrator|We return to the staircase. I do not look at the flowers again. As we reach the first step, I can hear a faint clicking sound behind us.
+say Narrator|It is the sound of a door label tapping against a cupboard in a breeze, except there isn't a breeze.
+hide rhea
+go first_end

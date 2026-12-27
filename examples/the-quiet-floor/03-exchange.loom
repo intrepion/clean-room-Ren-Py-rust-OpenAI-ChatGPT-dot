@@ -1,0 +1,111 @@
+scene jonah_n1|exchange
+set first|jonah
+add jonah|1
+add calls|1
+play music|quiet
+show jonah|neutral|right
+transition fade|500
+say Narrator|Jonah's room is in the basement, down a staircase that smells very strongly of damp coats. The telephone exchange is a grey cabinet with little numbered sockets. Most of them have pieces of tape stuck over them.
+say Jonah|That's not the thing the hotel used in the seventies. They put the new system in when I was twenty. Everybody was very excited about it for about a fortnight.
+say Casey|Have you been here that long?
+say Jonah|Not continuously. Went to university, worked in a theatre, got made redundant, came back. I'm spectacularly good at living in the same postcode.
+say Narrator|He shows me three old speaker units he found in a cupboard and explains which labels belong to which. Our work is simply matching the old records to the remaining boxes; all of the live hotel lines have been disconnected by the contractor. A small battery-powered demonstration panel on the desk plays audio clips he recorded for training.
+say Jonah|No opening anything up. No touching that cabinet. We're just checking the cards against recordings.
+say Casey|Good. I was thinking how little I know about telephones.
+say Jonah|You and the entire younger generation. I once tried to explain a dial phone to my nephew and he asked why there were so many ways to dial the same number.
+say Narrator|The first recording is somebody announcing that a guest's taxi has arrived. The second is a dial tone. The third begins with the sound of three short rings, then a pause, then one short ring.
+say Jonah|That one.
+say Casey|What about it?
+say Jonah|It's the only one I didn't make on purpose. It appeared in the test log yesterday. I thought I'd left the recording button running.
+say Narrator|He plays it again. Three rings, silence, one ring.
+say Casey|Does that mean anything?
+say Jonah|It matches something in the old guest handbook. You used to ring the porter three times for luggage. One ring was the acknowledgment. I was going to ask Iris about it.
+say Narrator|The sound is very faint. I listen a little more closely and hear a second sound under it. A chair or a shoe dragging across carpet.
+say Jonah|Do you hear that?
+say Casey|Yes.
+say Jonah|It's too quiet to identify. I wouldn't put it in the report.
+say Narrator|He says that with the tone of somebody who has repeated it to himself.
+go jonah_n1_puzzle
+scene jonah_n1_puzzle|exchange
+play music|unease
+screen Training recording · sequence|The recording has three short rings, a pause, and one short ring. The handbook says the porter request is three and the acknowledgment is one. Type or select the pattern.
+ui anchor
+ui-style #29263a|#fff0d7|#b3a48b|100
+widget label|note|3 rings · silence · 1 ring
+place note|0|0|1000|250
+widget entry|pattern|1|3|Ring sequence, as two digits
+place pattern|0|250|1000|750
+choice 31|jonah_n1_right
+choice 13|jonah_n1_wrong
+choice 33|jonah_n1_wrong
+scene jonah_n1_right|exchange
+add proof|1
+play sound|click
+say Jonah|Three, then one. That's the old luggage exchange.
+go jonah_n1_puzzle2
+scene jonah_n1_wrong|exchange
+say Jonah|Listen to its written pattern: three first, then the single acknowledgment.
+go jonah_n1_puzzle2
+scene jonah_n1_puzzle2|exchange
+screen Training recording · attribution|The sample log lists Porter test: 31. Taxi announcement: 11. Dial tone: continuous. Match the observed pattern to its documented label.
+ui anchor
+ui-style #29263a|#fff0d7|#b3a48b|100
+widget label|record|Observed: 31
+place record|0|0|1000|210
+widget match|clip|1|3|Three rings, one reply
+place clip|0|210|1000|790
+choice Porter test|jonah_n1_right2
+choice Taxi announcement|jonah_n1_wrong2
+choice Dial tone|jonah_n1_wrong2
+scene jonah_n1_right2|exchange
+add proof|1
+play sound|click
+say Jonah|Correct. That identifies the pattern, not its source.
+go jonah_n1_after
+scene jonah_n1_wrong2|exchange
+say Jonah|The handbook calls 31 the porter test. We still don't know where this recording came from.
+go jonah_n1_after
+scene jonah_n1_after|exchange
+set voice_clue|yes
+play music|quiet
+say Narrator|He opens the log attached to the recording. The time is 11:43 PM. Last night that would have been shortly before the hotel shut down for the evening.
+say Jonah|Except I was home by eleven. Iris left at eleven fifteen. There weren't any guests.
+say Casey|Maybe something else recorded it, then.
+say Jonah|Maybe.
+say Narrator|He clicks on a waveform near the very end. The sound is so low at first that I think he has turned the machine off.
+play sound|whisper
+say Narrator|A voice says, Is it just the two of us?
+say Narrator|It sounds very much like me. The words are exactly the ones I said to Iris in reception earlier tonight.
+show jonah|uneasy|right
+say Casey|Play that again.
+say Jonah|What?
+say Casey|The end.
+say Narrator|He does. I listen to a person ask the same question in the same uncertain way. Right down to a little catch on the word two.
+say Jonah|That's odd.
+say Casey|That's me.
+say Jonah|It does sound a bit like you.
+say Casey|No, I said that upstairs.
+say Narrator|He watches me for a moment. He does not laugh or tell me it is my imagination. I can tell he is deciding how seriously to take me.
+screen An unfamiliar recording|The exchange log predates your arrival. Do you tell Jonah exactly what you heard?
+choice Tell him those were your words tonight.|jonah_n1_trust
+choice Ask him to retain the clip without discussing your personal reaction.|jonah_n1_private
+scene jonah_n1_trust|exchange
+add jonah|1
+say Casey|I asked Iris that question tonight. Just before you came through the door. I don't know how to explain it, but that is exactly how I remember saying it.
+play voice|low
+say Jonah|Mm. All right. We'll write down what we know, including that.
+say Casey|You believe me?
+say Jonah|I believe you said it tonight. That's different from believing we've worked out what this is.
+say Narrator|He writes the time of my shift on a sheet of paper. He is treating me as someone who has noticed something, rather than someone who has caused a problem.
+go jonah_n1_finish
+scene jonah_n1_private|exchange
+say Casey|Could you keep a copy of it? I'm not sure it's useful, but I'd rather it wasn't deleted.
+say Jonah|Of course.
+say Narrator|He writes down the file name and puts a little star beside it. I am grateful he doesn't ask for a better reason.
+go jonah_n1_finish
+scene jonah_n1_finish|exchange
+say Narrator|We finish checking the boxes and switch the battery panel off. I help Jonah collect the cups. The basement is a very ordinary room until you have to leave it.
+say Jonah|Come on. We'll go up together.
+say Narrator|At the bottom of the stairs somebody makes a soft sound like a receiver being lifted. Neither of us turns round.
+hide jonah
+go first_end

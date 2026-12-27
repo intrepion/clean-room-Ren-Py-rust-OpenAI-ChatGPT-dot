@@ -1,0 +1,202 @@
+scene ending_dawn|dawn
+set ending|dawn
+set unlock_dawn|yes
+hide iris
+hide jonah
+hide rhea
+play music|dawn
+transition dissolve|800
+say Narrator|I leave the cards on the table. We get out through the side door, one at a time, until all four of us are standing on the pavement.
+say Narrator|The air is suddenly very cold and very clean. There is a streetlight over the entrance, and when I look up into it, I can see a great many tiny drops of water falling out of the sky.
+say Narrator|The hotel door closes behind us.
+show rhea|neutral|right
+say Rhea|That's it. That's us done.
+say Narrator|She sounds completely exhausted. Iris sits on the low wall beside the planter. Jonah goes round to the front of the building and looks up at the third floor.
+say Jonah|Eleven, twelve, then the stairwell. Nothing else.
+say Narrator|Nobody asks him to count it a second time.
+say Iris|There's a café at the bus station. It opens at six.
+say Rhea|I'm going home. I'll fetch the car in a minute.
+say Narrator|The rest of us walk to the bus station a little later. The town is just beginning to wake up. Two street cleaners are having a conversation outside a bakery, and a cyclist stops at the lights.
+say Narrator|We wait for the café to open. I call the agency and say we have finished the shift. I am beginning to be able to speak in a normal voice.
+say Narrator|When I get home I find my mother's old cardigan at the bottom of the wardrobe. I put it on and sit at the kitchen table. I cry for a little while.
+say Narrator|I think leaving was the right thing to do. I do not think I owed the building anything more than that.
+say Narrator|At ten in the morning I fall asleep.
+end
+
+scene ending_witness|dawn
+set ending|witness
+set unlock_witness|yes
+hide iris
+hide jonah
+hide rhea
+play music|dawn
+transition fade|800
+say Narrator|I take the register copy out of my coat and put it beside the three cards. The unmatched 314 line is there exactly as we saw it on the first night. Between us we have notes from different parts of the building and enough independent details to describe what changed.
+say Narrator|I do not write my mother's name. I do not write Iris's sister's name or Jonah's father's name or Rhea's daughter's name. Those people are not here, whatever we thought we heard.
+say Narrator|We mark the page with the time, the things we can confirm, and the things we cannot. Then we take the whole bundle out through the side door.
+say Narrator|It is lightening a little over the roofs when we get outside. Iris reads through the page without speaking. Jonah asks if he can make a copy. Rhea takes a photograph of us standing beside the entrance.
+show iris|neutral|right
+say Iris|That's good. We have something to give them.
+say Casey|Do you think they'll believe us?
+say Iris|They can believe there's a discrepancy in the records. They can believe the layout needs checking. I don't think we have to do more than that.
+say Narrator|A week later, the building is closed off until the council archive has looked at the reports. Nobody calls us to tell us that there is a room 314. Nobody calls us to say that the room doesn't exist, either.
+say Narrator|When I receive the copy of our report, I keep it in a drawer. I know exactly which parts I wrote and which parts Rhea added and where Jonah put the small star next to his telephone note.
+say Narrator|The last line is my own handwriting.
+say Narrator|All four witnesses left the building together.
+say Narrator|I am happy to be able to prove at least that much.
+end
+
+scene ending_unverified|facade
+set ending|unverified
+set unlock_unverified|yes
+hide iris
+hide jonah
+hide rhea
+play music|arrival
+transition fade|700
+say Narrator|We take the notes from the little table and go outside. None of us is sure what we will be able to establish from them. But it feels important not to leave everything in that room.
+say Narrator|Iris folds the sheets into an envelope. She asks Jonah and Rhea to write down what they remember before they go to sleep. We will try to put it together tomorrow.
+say Narrator|The next evening we meet at a café. We have four accounts of what happened. They are similar in some places, and quite different in others.
+say Rhea|My notes say the door was already open when we got to the corridor.
+say Jonah|I thought it opened when we got near it.
+say Iris|And the time was...
+say Narrator|She stops. None of us looked at a clock.
+say Narrator|We write a short report and state clearly that several details are uncertain. We ask the company to retain the old records and look at the service wing's layout. It is the best we can do.
+say Narrator|A few weeks later, I get a photocopy of the report back. Somebody has added a handwritten question next to the date of our first shift.
+say Narrator|Could the witness have already been a resident?
+say Narrator|I set the page on the table. My name appears only once in the report, as a member of staff. I have never lived at the Alder House.
+say Narrator|I turn the sheet over to see if there is anything on the back.
+say Narrator|There is nothing.
+say Narrator|But later, when I go to bed, I have a sudden uncomfortable feeling that I have left something behind in a hotel room.
+end
+
+scene ending_closed|corridor
+set ending|closed
+set unlock_closed|yes
+play music|threshold
+say Narrator|I stand at the threshold, not inside it. My companion stays next to me.
+say Narrator|The room makes a noise like a person settling down into a chair.
+say Narrator|The voice says my name again. I am not going to say it back. I am not going to tell it who I am waiting for.
+say Narrator|I can see the little arrow on the table pointing behind me, and I can see the people I came here with. The room is not one of the places I have to go tonight.
+play sound|latch
+say Narrator|The door begins to close, very slowly. I do not touch the handle. Neither does anyone else.
+say Narrator|There is a strip of light between the door and its frame. The voice behind it doesn't speak again. Just before the door shuts completely I smell something briefly and painfully familiar, like the soap my mother kept beside the kitchen sink.
+say Narrator|Then it is gone.
+hide iris
+hide jonah
+hide rhea
+stop music
+say Narrator|We stand there in silence. The door has disappeared. There is only the cream-painted wall and three little cupboard labels. Circle, square, leaf.
+say Narrator|Rhea asks whether we are ready to leave. I say yes.
+go closed_epilogue
+scene closed_epilogue|dawn
+play music|dawn
+transition fade|650
+say Narrator|Iris makes a point of putting the key envelope into the hand of the person from the renovation company, not leaving it behind the desk. We sign the last inventory sheet together.
+say Narrator|On the drive home I have one very clear memory of a conversation which did not take place. I imagine Mum saying, You're doing all right, love. I can hear what her voice would have sounded like if she had said it.
+say Narrator|But I know that it is me remembering her. Not the hotel.
+say Narrator|I have a shower, eat breakfast, and go to sleep.
+say Narrator|There is no missed call when I wake up.
+end
+
+scene ending_echo|corridor
+set ending|echo
+set unlock_echo|yes
+play music|threshold
+say Narrator|I stand near the door for a little too long. The cards are on the table, one of them no longer pointing where I think it should point.
+say Narrator|The voice has stopped saying my name. Now it is saying something I don't understand. A few words, gradually repeated, always in the same tone.
+say Narrator|I try to close the door. It is already closing, very slowly.
+say Narrator|In the narrow strip of light left between the frame and the door, I see a person standing far away. The outline is familiar. I tell myself to look at the floor.
+play sound|latch
+say Narrator|There is a click.
+say Narrator|The person disappears. The light disappears. The door is gone.
+say Narrator|My companion says something very close to my ear. We go outside with Iris, Jonah and Rhea. I do not try to make what happened sound tidier than it was.
+hide iris
+hide jonah
+hide rhea
+go echo_epilogue
+scene echo_epilogue|apartment
+play music|quiet
+transition fade|650
+say Narrator|When I get home I don't undress. I sit at the kitchen table until it is light. By then the building seems very far away, and I am almost able to stop thinking about the tiny space between the door and the frame.
+say Narrator|At ten thirty my phone rings.
+say Narrator|One ring.
+say Narrator|It stops. I put it in a drawer.
+say Narrator|I ring Iris from a different phone in the afternoon. We talk for half an hour. She tells me that the hotel is gone from her work list and that she has had a proper lunch for the first time in a week.
+say Narrator|I tell her I am going to visit a friend tomorrow. She says that sounds good.
+say Narrator|We don't talk about the phone. I don't think either of us needs to.
+say Narrator|Before I go to bed I look at the empty call log. It says there has been no incoming call.
+end
+
+scene ending_hidden|quietroom
+set ending|hidden
+set unlock_hidden|yes
+play music|threshold
+transition dissolve|800
+say Narrator|I take the spare brass tag out of my pocket. My companion is beside me. I hold up the tag so we can both see that it has no room number on it. I don't name the person in the room; I don't ask what it wants.
+say Narrator|I lean towards the opening, far enough to see inside without stepping through the frame.
+say Narrator|The room is full of light.
+say Narrator|Not bright light. The light from hundreds of little household lamps. One on a sideboard, another beside an armchair, another on a narrow table next to a bed. The spaces between them remind me of the way you can see people's living rooms from a night bus, one after another.
+say Narrator|There is a kitchen table, close to the opening. On it is the mug my mother used to drink from. The blue one with the chipped edge. And there is a woman sitting beside it.
+say Narrator|She doesn't have a face.
+say Narrator|I know that is not quite right. There is a place for a face, and something is trying to work out what should be there. If I look at it, I remember her. If I look away, it changes into somebody else.
+say Narrator|She calls my name in my mother's voice.
+say Narrator|I don't answer.
+say Narrator|The other rooms begin to make noises. A radio. A cupboard door. Somebody looking for their keys. A child laughing in another part of the house.
+say Narrator|I understand that this is not where the people I love have gone. It is a place which has learned what a person hopes they will find if they open a door.
+say Narrator|I put the blank tag on the threshold. It does not belong to a person or a numbered room. It just sits there reflecting the little lights.
+say Narrator|For a few seconds I can hear nothing at all. The woman at the table stands up and moves away. The lights begin to go out, one at a time, from the farthest end of the room towards the doorway.
+say Narrator|My companion says my name. I turn towards the voice I can actually locate.
+say Narrator|The light from the doorway is gone. The tag is lying on the floor where there was a door.
+go hidden_epilogue
+scene hidden_epilogue|dawn
+hide iris
+hide jonah
+hide rhea
+play music|dawn
+transition fade|800
+say Narrator|I leave the tag where it is. We walk out into the pale morning. Nobody tries to go back for it.
+say Narrator|Some time later I go to the hotel archive. The council has kept a short list of the people who worked there, and a photograph of the lobby. Iris is in the photograph, and I can see Jonah standing near the telephone. Rhea is slightly blurred because she is turning away from the camera.
+say Narrator|I have no photograph of the room. I do not think I could make a useful photograph of it if I tried.
+say Narrator|I do have the memory of the little lights going out.
+say Narrator|I think about the people who have sat in empty rooms all over the world and hoped someone would come through a door. And I think that there is nothing wrong with having hoped for that.
+say Narrator|When I get home I open the kitchen window and put two cups on the table. A friend is coming round later.
+say Narrator|There is enough daylight. I don't need to switch the lamp on.
+end
+
+scene ending_guest|quietroom
+set ending|guest
+set unlock_guest|yes
+play music|threshold
+transition dissolve|800
+say Narrator|I look into the room.
+say Narrator|It is a very ordinary room. A table beside a window, four chairs, a carpet that I know. I can smell tea and the faint sweetness of biscuits. The wallpaper is the wallpaper we had in the kitchen when I was eleven.
+say Narrator|It looks so exactly right that for a moment I don't think about the hotel. I don't think about the corridor. I have the feeling I have arrived a little late, but not too late.
+say Narrator|The person sitting at the table doesn't turn round.
+say Narrator|She says, Could you put the kettle on, love?
+say Narrator|I take a step nearer.
+say Narrator|Then I realise that there is no kettle. There is no plug socket. The window is dark on both sides, and the handle on the cupboard door is painted on.
+say Narrator|The woman turns towards me. There is a little pause before I can see her face, as though somebody is trying to remember it.
+say Narrator|My companion calls my name from the corridor.
+say Narrator|The woman speaks at the same time, in the same voice, from much nearer.
+say Narrator|I step backwards. Behind the table, there is a row of chairs facing the wall.
+say Narrator|I don't remember how we get out.
+go guest_epilogue
+scene guest_epilogue|apartment
+hide iris
+hide jonah
+hide rhea
+play music|quiet
+transition fade|650
+say Narrator|I wake in my own flat in daylight. There is a message from Rhea saying everybody got home. There is a voicemail from the agency telling me where to collect my final wages.
+say Narrator|I make some breakfast and wash the mug. Then I sit at the kitchen table for a while and watch people going past the window.
+say Narrator|There is a piece of paper under the mug I haven't seen before.
+say Narrator|It is an old hotel receipt, slightly crumpled at the corners. My name is printed at the top, and underneath it is the room number, 314.
+say Narrator|The arrival time is yesterday at one forty-five in the morning.
+say Narrator|There is no departure time.
+say Narrator|I put it in the bin and take the bin outside.
+say Narrator|When I come back the kitchen looks perfectly normal.
+say Narrator|The mug is sitting exactly where I left it.
+play sound|ring
+say Narrator|From the other room, a telephone begins to ring.
+end

@@ -1,0 +1,122 @@
+# THE QUIET FLOOR
+# Original psychological supernatural horror. All named principal characters adults.
+character casey|Casey
+character iris|Iris
+character jonah|Jonah
+character rhea|Rhea
+
+ui-template night_notes|column
+template-widget night_notes|label-format|night|Night ${night} · 11 PM
+template-widget night_notes|progress|iris|iris|4|Time with Iris
+template-widget night_notes|progress|jonah|jonah|4|Time with Jonah
+template-widget night_notes|progress|rhea|rhea|4|Time with Rhea
+template-widget night_notes|label-format|evidence|Documented details: ${proof}
+
+ui-template second_shift|anchor
+template-style second_shift|#25283c|#e7dece|#b7a388|100
+template-embed second_shift|night_notes|notes|0|0|1000|560
+template-widget second_shift|choice|iris|1|Return to the register with Iris
+template-place second_shift|iris|0|560|1000|145
+template-widget second_shift|choice|jonah|2|Listen to the exchange with Jonah
+template-place second_shift|jonah|0|705|1000|145
+template-widget second_shift|choice|rhea|3|Inspect the service floor with Rhea
+template-place second_shift|rhea|0|850|1000|150
+
+scene start|facade
+set night|1
+set proof|0
+set final_score|0
+set iris|0
+set jonah|0
+set rhea|0
+set paper|0
+set calls|0
+set stairs|0
+set supply|none
+set ending|unresolved
+theme midnight
+play music|arrival
+screen The Quiet Floor|A closed hotel. Three overnight shifts. A call nobody remembers making. Contains supernatural dread, grief and psychological horror.
+choice Clock in for the first night|arrival
+
+scene arrival|facade
+transition fade|750
+dialogue-mode novel
+say Narrator|At ten minutes to eleven I get off the bus at the bottom of Mercer Street. It is raining hard enough to make the buildings across the road look like reflections.
+say Narrator|I have three nights of work at the Alder House Hotel. The company doing the renovation wants someone to inventory the furniture and sign for deliveries. The hotel closed six months ago. Some of the old staff are still here, dealing with things the new owners don't understand and the old owners don't want to pay for.
+say Narrator|I haven't had a regular shift since the library reduced its hours. Three nights at a hotel is not what I would have chosen, but the pay covers the rent, and I have never minded being awake while other people are asleep.
+page-break
+say Narrator|The Alder House is a narrow red-brick building with five floors above the lobby. A pale rectangle over the entrance shows where someone took the illuminated sign down. The brass letter H is still lying face-down in a planter.
+say Narrator|At the entrance there is a piece of paper: NIGHT STAFF — USE SIDE DOOR. The words have been printed on the back of a hotel menu. I turn the paper over. Breakfast is served until ten thirty. Coffee £2.40.
+dialogue-mode standard
+play sound|latch
+say Narrator|The side door opens onto a small carpeted corridor smelling of rainwater and old polish.
+go lobby_intro
+
+scene lobby_intro|lobby
+show iris|neutral|left
+transition slide|400
+say Iris|Casey?
+speak casey|That's me.
+say Iris|You're early. Come in. Let me find the other pen.
+say Narrator|Iris is the former night manager, still wearing a jacket with the hotel logo on the pocket. She finds the sign-in sheet without looking, then searches for a pen in four separate places.
+say Casey|I'm sorry. The agency didn't tell me much about the job.
+say Iris|That sounds about right. Mostly we check the old records against the inventory. No paying guests, no deliveries after two. You can pick a different job tomorrow if you want.
+say Casey|Is it just the two of us?
+show jonah|neutral|center
+say Jonah|Not unless they've finally decided I'm furniture.
+say Iris|Jonah runs the telephone exchange. He has been trying to make the old system shut up since Monday.
+say Jonah|It refuses to retire.
+say Narrator|He is carrying a long grey cable wound neatly around his forearm. A pair of reading glasses hangs from the neck of his shirt.
+show rhea|neutral|right
+say Rhea|Has someone seen my torch?
+say Iris|On the counter.
+say Rhea|Oh.
+say Narrator|Rhea, the caretaker, takes her torch and looks at me for a moment. There is a little scar over her left eyebrow and a bunch of keys on a woven blue lanyard.
+say Rhea|Hello. You going up with me tonight or staying down here?
+say Casey|I don't know yet.
+say Rhea|Fine. If you're taking anything from the service corridor, write it down. It's the only room in the building I ever managed to get tidy.
+say Narrator|There are three jobs. Iris needs a second person to check the old guest register. Jonah is sorting records of calls made from rooms which should have been disconnected. Rhea needs someone to walk the service level and help label the storage cupboards.
+say Iris|You only have time for one thing. I don't want you climbing the stairs after two if you've been in the office all night.
+dialogue-mode bubble
+speak jonah|Excellent. A sensible policy. Somebody ought to tell the telephone.
+play sound|ring
+say Narrator|It rings. The little black phone on the reception desk, the one with the white strip where somebody used to write room numbers.
+dialogue-mode standard
+say Jonah|Of course.
+say Iris|Don't.
+say Narrator|His hand stops halfway towards the receiver.
+show iris|uneasy|left
+say Iris|It's not on the list of lines we're testing tonight.
+say Jonah|It was disconnected.
+say Rhea|Then leave it disconnected.
+say Narrator|Nobody touches it. After three rings, it stops. Iris goes back to looking through the paperwork. Rhea puts the torch in her coat pocket. Jonah unwraps the cable from his arm.
+say Casey|Does that happen often?
+say Jonah|The system's old. You should see the wiring downstairs.
+say Iris|The phone isn't connected to anything.
+say Jonah|Iris.
+say Iris|I'm only telling them what I know.
+say Narrator|For a couple of seconds none of us speaks. Then Iris asks if I want tea, and things become ordinary again in an extremely deliberate way.
+hide iris
+hide jonah
+hide rhea
+go first_schedule
+
+scene first_schedule|lobby
+theme midnight
+play music|arrival
+screen Night one · choose a duty|Each shift lasts until two. Pick one person to work with tonight.
+ui column
+ui-style #25283c|#e7dece|#b7a388|100
+widget label|time|11 PM — 2 AM
+widget choice|iris|1|Check the old register
+widget choice|jonah|2|Listen to the telephone exchange
+widget choice|rhea|3|Walk the service level
+choice Check the old register|iris_n1
+choice Listen to the telephone exchange|jonah_n1
+choice Walk the service level|rhea_n1
+
+scene quiet_break|staffroom
+play sound|kettle
+say Narrator|I pour hot water into the thick white mug everybody has apparently been calling mine. For a little while, the only sound is the water hitting the bottom.
+return

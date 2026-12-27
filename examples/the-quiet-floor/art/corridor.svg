@@ -1,0 +1,38 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="640" height="360" viewBox="0 0 640 360">
+<defs><linearGradient id="atmos" x2="0" y2="1"><stop stop-color="#323646"/><stop offset="1" stop-color="#1d2635"/></linearGradient><radialGradient id="vignette"><stop offset=".35" stop-color="#080b13" stop-opacity="0"/><stop offset="1" stop-color="#090b14" stop-opacity=".45"/></radialGradient></defs>
+<rect x="0" y="0" width="640" height="360" fill="url(#atmos)" />
+<path d="M0 0L250 118H400L640 0Z" fill="#363444" />
+<path d="M0 360L250 238H400L640 360Z" fill="#5a505d" />
+<path d="M0 0L250 118V238L0 360Z" fill="#484453" />
+<path d="M640 0L400 118V238L640 360Z" fill="#454252" />
+<rect x="250" y="118" width="150" height="120" fill="#30313e" />
+<path d="M40 360L325 238" fill="none" stroke="#8d746b" stroke-width="1" stroke-linecap="round"/>
+<path d="M126 360L325 238" fill="none" stroke="#8d746b" stroke-width="1" stroke-linecap="round"/>
+<path d="M212 360L325 238" fill="none" stroke="#8d746b" stroke-width="1" stroke-linecap="round"/>
+<path d="M298 360L325 238" fill="none" stroke="#8d746b" stroke-width="1" stroke-linecap="round"/>
+<path d="M384 360L325 238" fill="none" stroke="#8d746b" stroke-width="1" stroke-linecap="round"/>
+<path d="M470 360L325 238" fill="none" stroke="#8d746b" stroke-width="1" stroke-linecap="round"/>
+<path d="M556 360L325 238" fill="none" stroke="#8d746b" stroke-width="1" stroke-linecap="round"/>
+<path d="M32 65L126 82V281L32 298Z" fill="#544d59" />
+<ellipse cx="110" cy="195.48000000000002" rx="4" ry="4" fill="#ae927a" />
+<path d="M156 109L215 126V239L156 256Z" fill="#544d59" />
+<ellipse cx="199" cy="191.32" rx="4" ry="4" fill="#ae927a" />
+<path d="M455 102L543 119V275L455 292Z" fill="#544d59" />
+<ellipse cx="527" cy="208.4" rx="4" ry="4" fill="#ae927a" />
+<ellipse cx="81" cy="131" rx="8" ry="8" fill="#aeb3a2" />
+<rect x="179" y="146" width="13" height="13" fill="#aeb3a2" />
+<path d="M491 153Q511 126 524 153Q512 166 491 153Z" fill="#aeb3a2" />
+<rect x="292" y="131" width="66" height="105" fill="#3d3544" />
+<path d="M298 134H356V236H298Z" fill="#2b2436" />
+<path d="M356 136L361 236H353V136Z" fill="#dfc297" />
+<rect x="300" y="139" width="53" height="5" fill="#87758b" />
+<text x="328" y="154" fill="#cbab8f" font-size="10" font-family="serif" text-anchor="middle">314</text>
+<path d="M353 236L361 236L405 330L343 330Z" fill="#d2b28e" opacity=".15"/>
+<ellipse cx="325" cy="72" rx="48" ry="13" fill="#dfc9a9" opacity=".08"/>
+<ellipse cx="325" cy="72" rx="22" ry="5" fill="#a59c95" />
+<path d="M35 265L87 232H146L175 266Z" fill="#978170" />
+<rect x="35" y="266" width="140" height="8" fill="#5e4d55" />
+<path d="M45 274L45 318" fill="none" stroke="#53464d" stroke-width="5" stroke-linecap="round"/>
+<path d="M99 251L127 242L146 254L118 262Z" fill="#c3aa91" />
+<rect x="0" y="0" width="640" height="360" fill="url(#vignette)" />
+</svg>
