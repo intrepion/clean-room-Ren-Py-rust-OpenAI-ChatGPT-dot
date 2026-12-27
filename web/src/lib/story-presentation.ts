@@ -37,6 +37,7 @@ type Action = (choice:number)=>void;
 // text, drag events nor elapsed time can introduce an unvalidated action.
 export function renderInputPuzzle(wrapper:HTMLElement,id:string,caption:string,labels:string[],first:number,count:number,choose:Action){
  const options=labels.slice(first,first+count);
+ const normalized=options.map(text=>text.trim().toLowerCase());
  const label=document.createElement('label'),input=document.createElement('input'),list=document.createElement('datalist'),status=document.createElement('p'),submit=document.createElement('button');
  input.id='ui-entry-'+id;label.textContent=caption;label.htmlFor=input.id;
  input.type='text';input.maxLength=256;input.autocomplete='off';input.spellcheck=false;
@@ -51,6 +52,14 @@ export function renderInputPuzzle(wrapper:HTMLElement,id:string,caption:string,l
  };
  submit.addEventListener('click',accept);input.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();e.stopPropagation();accept();}});
  wrapper.append(label,input,list,submit,status);
+ // Translations can collapse distinct authored choices to identical labels.
+ // Always preserve an explicit numbered path to each such choice.
+ if(new Set(normalized).size<normalized.length){
+  const alternatives=document.createElement('div');alternatives.className='match-targets';
+  options.forEach((answer,index)=>{const button=document.createElement('button');button.type='button';button.textContent=(index+1)+'. '+answer;button.addEventListener('click',()=>choose(first+index));alternatives.append(button);});
+  wrapper.append(alternatives);
+ }
+
 }
 export function renderMatchingPuzzle(wrapper:HTMLElement,caption:string,labels:string[],first:number,count:number,choose:Action){
  const token=document.createElement('div'),targets=document.createElement('div');

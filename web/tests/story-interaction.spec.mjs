@@ -48,3 +48,13 @@ test('text entry validates finite choice, supports keyboard submission and narro
  await expect(page.locator('#line')).toHaveText('Try another route.');
  expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
 });
+
+test('duplicate localized answer labels remain independently selectable',async({page})=>{
+ const source='translate es|Red|Color\ntranslate es|Blue|Color\nscene start|harbor\nui column\nwidget entry|answer|1|2|Type a color\nchoice Red|red\nchoice Blue|blue\nscene red|harbor\nsay Iri|Red result.\nend\nscene blue|harbor\nsay Iri|Blue result.\nend';
+ await run(page,source);
+ await page.getByText('Reading preferences').click();await page.locator('#story-language').selectOption('es');
+ await page.getByLabel('Type a color',{exact:true}).fill('Color');await page.getByRole('button',{name:'Submit answer'}).click();
+ await expect(page.locator('#ui-entry-answer-status')).toContainText('Choose exactly one');
+ await page.getByRole('button',{name:'2. Color',exact:true}).click();
+ await expect(page.locator('#line')).toHaveText('Blue result.');
+});
