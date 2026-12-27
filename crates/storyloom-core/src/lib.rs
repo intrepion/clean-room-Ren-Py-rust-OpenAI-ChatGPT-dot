@@ -4,6 +4,9 @@ mod scripting;
 use std::collections::BTreeMap;
 use std::fmt;
 mod authoring;
+mod dialogue;
+use dialogue::FormatText;
+pub use dialogue::{DialogueMode, TextEffect};
 mod rig;
 mod ui;
 pub use rig::RigMesh;
@@ -326,6 +329,13 @@ impl VideoCue {
 #[derive(Debug, Clone)]
 enum Command {
     Say(String, String),
+    SayFormat(String, FormatText),
+    SayRich(String, String, Vec<TextEffect>),
+    DialogueMode(DialogueMode),
+    PageBreak,
+    Call(String),
+    Return,
+    UseUi(String),
     Choices(Vec<Choice>),
     Set(String, String),
     Add(String, i64),
@@ -370,6 +380,7 @@ pub struct Story {
     fingerprint: u64,
     translations: BTreeMap<String, BTreeMap<String, String>>,
     rig_library: RigLibrary,
+    ui_templates: BTreeMap<String, UiScreen>,
 }
 fn identifier(s: &str) -> bool {
     !s.is_empty()
@@ -394,7 +405,10 @@ fn fields<const N: usize>(s: &str) -> Result<[&str; N], Error> {
 }
 
 fn terminal(command: &Command) -> bool {
-    matches!(command, Command::Go(_) | Command::Choices(_) | Command::End)
+    matches!(
+        command,
+        Command::Go(_) | Command::Choices(_) | Command::End | Command::Return
+    )
 }
 impl Story {
     /// Sorted, unique dialogue speakers in the validated source.
@@ -402,7 +416,10 @@ impl Story {
         let mut speakers = std::collections::BTreeSet::new();
         for scene in self.scenes.values() {
             for command in &scene.commands {
-                if let Command::Say(speaker, _) = command {
+                if let Command::Say(speaker, _)
+                | Command::SayFormat(speaker, _)
+                | Command::SayRich(speaker, _, _) = command
+                {
                     speakers.insert(speaker.as_str());
                 }
             }
@@ -427,6 +444,8 @@ impl Story {
         let mut current = None::<String>;
         let mut translations = BTreeMap::<String, BTreeMap<String, String>>::new();
         let mut rig_library = RigLibrary::default();
+        let mut characters = BTreeMap::<String, String>::new();
+        let mut ui_templates = BTreeMap::<String, UiScreen>::new();
         let mut lines = source.lines().enumerate();
         while let Some((index, line)) = lines.next() {
             let mut block = String::new();
@@ -461,6 +480,28 @@ impl Story {
                     "rig" | "rig-layer" | "rig-clip" | "rig-key" | "rig-opacity"
                 ) {
                     return rig_library.define(verb, rest);
+                }
+                if verb == "character" {
+                    let [id, display] = fields(rest)?;
+                    if !identifier(id)
+                        || display.len() > 80
+                        || characters.len() >= 128
+                        || characters.contains_key(id)
+                    {
+                        return Err(error("invalid or duplicate character"));
+                    }
+                    characters.insert(id.into(), display.into());
+                    return Ok(());
+                }
+                if matches!(
+                    verb,
+                    "ui-template"
+                        | "template-style"
+                        | "template-widget"
+                        | "template-place"
+                        | "template-embed"
+                ) {
+                    return ui::define_template(&mut ui_templates, verb, rest);
                 }
                 if verb == "translate" {
                     let [locale, original, translated] = fields(rest)?;
@@ -528,6 +569,27 @@ impl Story {
                         let [speaker, text] = fields(rest)?;
                         Command::Say(speaker.into(), text.into())
                     }
+                    "speak" => {
+                        let [id, text] = fields(rest)?;
+                        let display = characters
+                            .get(id)
+                            .ok_or_else(|| error("unknown character"))?;
+                        Command::Say(display.clone(), text.into())
+                    }
+                    "say-format" => {
+                        let [speaker, text] = fields(rest)?;
+                        Command::SayFormat(speaker.into(), FormatText::parse(text)?)
+                    }
+                    "say-rich" => {
+                        let [speaker, text] = fields(rest)?;
+                        let (line, effects) = dialogue::rich_text(text)?;
+                        Command::SayRich(speaker.into(), line, effects)
+                    }
+                    "dialogue-mode" => Command::DialogueMode(DialogueMode::parse(rest)?),
+                    "page-break" if rest.is_empty() => Command::PageBreak,
+                    "call" if identifier(rest) => Command::Call(rest.into()),
+                    "return" if rest.is_empty() => Command::Return,
+                    "ui-use" if ui_templates.contains_key(rest) => Command::UseUi(rest.into()),
                     "set" => {
                         let [key, value] = fields(rest)?;
                         if !identifier(key) {
@@ -709,6 +771,7 @@ impl Story {
             for command in &scene.commands {
                 match command {
                     Command::Go(target)
+                    | Command::Call(target)
                     | Command::When(_, _, target)
                     | Command::WhenNum(_, _, _, target) => validate(target)?,
                     Command::Choices(items) => {
@@ -728,6 +791,7 @@ impl Story {
             fingerprint,
             translations,
             rig_library,
+            ui_templates,
         })
     }
 }
@@ -751,6 +815,7 @@ pub enum HistoryEntry<'a> {
 #[derive(Debug, Clone)]
 struct RecordedAction {
     action: Action,
+    formatted: Option<String>,
     scene: String,
     pc: usize,
 }
@@ -773,6 +838,10 @@ struct State {
     ui: Option<UiScreen>,
     rigs: BTreeMap<Slot, RigInstance>,
     video: Option<VideoCue>,
+    returns: Vec<(String, usize)>,
+    dialogue_mode: DialogueMode,
+    novel_page: Vec<(String, String)>,
+    formatted: Option<String>,
 }
 // SplitMix64: shared deterministic random stream, never security or real gambling.
 fn roll_seed(state: &mut u64, sides: u32) -> u64 {
@@ -809,17 +878,59 @@ impl State {
         let start_calls = self.script_calls;
         for _ in 0..MAX_AUTO {
             match self.command(story) {
-                Command::Say(..) | Command::Choices(_) | Command::End => {
-                    if let Some(ui) = &self.ui {
-                        let choices = match self.command(story) {
-                            Command::Choices(c) => c.len(),
-                            _ => 0,
-                        };
-                        ui.validate(choices, matches!(self.command(story), Command::Say(..)))?;
+                Command::Say(..)
+                | Command::SayFormat(..)
+                | Command::SayRich(..)
+                | Command::Choices(_)
+                | Command::End => {
+                    if let Command::SayFormat(_, template) = self.command(story) {
+                        self.formatted = Some(template.render(&self.variables)?);
+                    }
+
+                    let advance = matches!(
+                        self.command(story),
+                        Command::Say(..) | Command::SayFormat(..) | Command::SayRich(..)
+                    );
+                    let choices = match self.command(story) {
+                        Command::Choices(c) => c.len(),
+                        _ => 0,
+                    };
+                    if let Some(ui) = &mut self.ui {
+                        ui.resolve_text(&self.variables)?;
+                        ui.validate(choices, advance)?;
                     }
                     return Ok(());
                 }
                 Command::Go(target) => self.jump(story, target),
+                Command::Call(target) => {
+                    if self.returns.len() >= 32 {
+                        return Err(error("scene call depth exceeded"));
+                    }
+                    self.returns.push((self.scene.clone(), self.pc + 1));
+                    self.jump(story, target);
+                }
+                Command::Return => {
+                    let (scene, pc) = self
+                        .returns
+                        .pop()
+                        .ok_or_else(|| error("return without a caller"))?;
+                    self.jump(story, &scene);
+                    self.pc = pc;
+                }
+                Command::DialogueMode(mode) => {
+                    self.dialogue_mode = *mode;
+                    self.novel_page.clear();
+                    self.pc += 1;
+                }
+                Command::PageBreak => {
+                    self.novel_page.clear();
+                    self.pc += 1;
+                }
+                Command::UseUi(name) => {
+                    self.ui = Some(story.ui_templates[name].clone());
+                    self.pc += 1;
+                }
+
                 Command::Show(slot, sprite) => {
                     self.sprites
                         .retain(|_, old| old.character != sprite.character);
@@ -1017,6 +1128,10 @@ impl Engine {
             ui: None,
             rigs: BTreeMap::new(),
             video: None,
+            returns: Vec::new(),
+            dialogue_mode: DialogueMode::default(),
+            novel_page: Vec::new(),
+            formatted: None,
         };
         state.settle(&story)?;
         Ok(Self {
@@ -1054,14 +1169,56 @@ impl Engine {
     }
     pub fn view(&self) -> View<'_> {
         match self.state.command(&self.story) {
-            Command::Say(speaker, text) => View::Dialogue {
+            Command::Say(speaker, text) | Command::SayRich(speaker, text, _) => View::Dialogue {
                 speaker: self.translated(speaker),
                 text: self.translated(text),
+            },
+            Command::SayFormat(speaker, _) => View::Dialogue {
+                speaker: self.translated(speaker),
+                text: self.translated(
+                    self.state
+                        .formatted
+                        .as_deref()
+                        .expect("settled formatted line"),
+                ),
             },
             Command::Choices(items) => View::Choices(items),
             Command::End => View::End,
             _ => unreachable!("settled state"),
         }
+    }
+    pub fn dialogue_mode(&self) -> DialogueMode {
+        self.state.dialogue_mode
+    }
+    pub fn text_effects(&self) -> &[TextEffect] {
+        match self.state.command(&self.story) {
+            Command::SayRich(_, text, effects) if self.translated(text) == text => effects,
+            _ => &[],
+        }
+    }
+    /// Previous paragraphs on the current authored page (bounded, deterministic).
+    pub fn novel_page(&self) -> impl Iterator<Item = (&str, &str)> {
+        self.state
+            .novel_page
+            .iter()
+            .map(|(s, t)| (self.translated(s), self.translated(t)))
+    }
+    /// Header (mode), effect spans, then alternating previous speaker/text fields.
+    pub fn dialogue_wire(&self) -> String {
+        let mut wire = self.dialogue_mode().as_str().to_owned();
+        wire.push('\n');
+        let mut spans = Vec::new();
+        for effect in self.text_effects() {
+            spans.push(format!("{},{},{}", effect.start, effect.end, effect.style));
+        }
+        wire.push_str(&spans.join(";"));
+        for (speaker, text) in self.novel_page() {
+            wire.push('\n');
+            wire.push_str(speaker);
+            wire.push('\n');
+            wire.push_str(text);
+        }
+        wire
     }
     /// Exact settled interaction position, independent of locale and visual background.
     pub fn interaction_position(&self) -> (&str, usize) {
@@ -1145,9 +1302,21 @@ impl Engine {
                     &self.story.scenes[&record.scene].commands[record.pc],
                     record.action,
                 ) {
-                    (Command::Say(speaker, text), Action::Advance) => HistoryEntry::Dialogue {
+                    (
+                        Command::Say(speaker, text) | Command::SayRich(speaker, text, _),
+                        Action::Advance,
+                    ) => HistoryEntry::Dialogue {
                         speaker: self.translated(speaker),
                         text: self.translated(text),
+                    },
+                    (Command::SayFormat(speaker, _), Action::Advance) => HistoryEntry::Dialogue {
+                        speaker: self.translated(speaker),
+                        text: self.translated(
+                            record
+                                .formatted
+                                .as_deref()
+                                .expect("accepted formatted line"),
+                        ),
                     },
                     (Command::Choices(items), Action::Choose(index)) => HistoryEntry::Choice {
                         text: self.translated(&items[index].text),
@@ -1169,13 +1338,35 @@ impl Engine {
         next.screen = None;
         next.ui = None;
         next.video = None;
+        next.formatted = None;
         for rig in next.rigs.values_mut() {
             rig.cue = false;
         }
         next.audio.sound = None;
         next.audio.voice = None;
         match (self.view(), action) {
-            (View::Dialogue { .. }, Action::Advance) => next.pc += 1,
+            (View::Dialogue { .. }, Action::Advance) => {
+                if next.dialogue_mode == DialogueMode::Novel {
+                    let (speaker, text) = match self.state.command(&self.story) {
+                        Command::Say(speaker, text) | Command::SayRich(speaker, text, _) => {
+                            (speaker.as_str(), text.as_str())
+                        }
+                        Command::SayFormat(speaker, _) => (
+                            speaker.as_str(),
+                            self.state
+                                .formatted
+                                .as_deref()
+                                .expect("settled formatted line"),
+                        ),
+                        _ => unreachable!("dialogue"),
+                    };
+                    if next.novel_page.len() == 6 {
+                        next.novel_page.remove(0);
+                    }
+                    next.novel_page.push((speaker.into(), text.into()));
+                }
+                next.pc += 1;
+            }
             (View::Choices(items), Action::Choose(index)) => {
                 let item = items
                     .get(index)
@@ -1187,6 +1378,7 @@ impl Engine {
         next.settle(&self.story)?;
         self.actions.push(RecordedAction {
             action,
+            formatted: self.state.formatted.clone(),
             scene: self.state.scene.clone(),
             pc: self.state.pc,
         });

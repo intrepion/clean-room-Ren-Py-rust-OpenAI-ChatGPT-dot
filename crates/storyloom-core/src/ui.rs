@@ -1,5 +1,7 @@
 //! Bounded declarative screen composition. Coordinates are integer thousandths.
 use super::{Engine, Error, error, fields, identifier};
+use crate::dialogue::FormatText;
+use std::collections::BTreeMap;
 const MAX_WIDGETS: usize = 16;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -133,6 +135,8 @@ pub struct UiWidget {
     pub text: String,
     pub kind: UiKind,
     rect: Option<UiRect>,
+    interaction: Option<&'static str>,
+    formatted: Option<FormatText>,
 }
 fn choice_index(s: &str) -> Result<usize, Error> {
     let n: usize = s.parse().map_err(|_| error("invalid UI choice number"))?;
@@ -146,13 +150,20 @@ impl UiWidget {
         let (kind, rest) = s
             .split_once('|')
             .ok_or_else(|| error("missing widget fields"))?;
+        let interaction = match kind {
+            "hotspot" => Some("hotspot"),
+            "entry" => Some("entry"),
+            "match" => Some("match"),
+            _ => None,
+        };
+        let format = kind == "label-format";
         let (id, text, kind) = match kind {
-            "label" | "advance" => {
+            "label" | "label-format" | "advance" => {
                 let [id, text] = fields(rest)?;
                 (
                     id,
                     text,
-                    if kind == "label" {
+                    if kind != "advance" {
                         UiKind::Label
                     } else {
                         UiKind::Advance
@@ -176,11 +187,11 @@ impl UiWidget {
                 }
                 (id, text, UiKind::Progress(var.into(), max))
             }
-            "choice" => {
+            "choice" | "hotspot" => {
                 let [id, n, text] = fields(rest)?;
                 (id, text, UiKind::Choice(choice_index(n)?))
             }
-            "slider" => {
+            "slider" | "entry" | "match" => {
                 let [id, first, count, text] = fields(rest)?;
                 let first = choice_index(first)?;
                 let count: usize = count
@@ -201,6 +212,12 @@ impl UiWidget {
             text: text.into(),
             kind,
             rect: None,
+            interaction,
+            formatted: if format {
+                Some(FormatText::parse(text)?)
+            } else {
+                None
+            },
         })
     }
 }
@@ -240,7 +257,7 @@ impl UiScreen {
         w.rect = Some(rect);
         Ok(())
     }
-    pub(super) fn validate(&self, choices: usize, advance: bool) -> Result<(), Error> {
+    fn validate_structure(&self) -> Result<(), Error> {
         let n = self.widgets.len();
         if n == 0
             || (self.layout == UiLayout::Row && n > 4)
@@ -260,6 +277,21 @@ impl UiScreen {
                 }
             }
         }
+        Ok(())
+    }
+    pub(super) fn resolve_text(&mut self, vars: &BTreeMap<String, String>) -> Result<(), Error> {
+        for widget in &mut self.widgets {
+            if let Some(template) = &widget.formatted {
+                widget.text = template.render(vars)?;
+                if widget.text.len() > 256 {
+                    return Err(error("formatted UI text exceeds bounds"));
+                }
+            }
+        }
+        Ok(())
+    }
+    pub(super) fn validate(&self, choices: usize, advance: bool) -> Result<(), Error> {
+        self.validate_structure()?;
         let mut actions = vec![false; choices + usize::from(advance)];
         let mut mark = |i: usize| -> Result<(), Error> {
             let done = actions
@@ -305,6 +337,41 @@ impl UiScreen {
         }
         Ok(())
     }
+    fn embed(&mut self, child: &Self, prefix: &str, region: UiRect) -> Result<(), Error> {
+        if self.layout != UiLayout::Anchor || !identifier(prefix) {
+            return Err(error(
+                "template embedding needs an anchor parent and prefix",
+            ));
+        }
+        child.validate_structure()?;
+        for (i, widget) in child.widgets.iter().enumerate() {
+            let mut item = widget.clone();
+            item.id = format!("{prefix}-{}", item.id);
+            if !identifier(&item.id) {
+                return Err(error("embedded widget ID exceeds bounds"));
+            }
+            let r = child.rect(i);
+            let scale = |n: u16, span: u16| ((u32::from(n) * u32::from(span)) / 1000) as u16;
+            let rect = UiRect {
+                x: region.x + scale(r.x, region.w),
+                y: region.y + scale(r.y, region.h),
+                w: scale(r.w, region.w),
+                h: scale(r.h, region.h),
+            };
+            if rect.w < 80 || rect.h < 80 {
+                return Err(error("embedded widget is too small"));
+            }
+            item.rect = Some(rect);
+            self.add(item)?;
+        }
+        Ok(())
+    }
+    pub(super) fn translatable_labels(&self) -> impl Iterator<Item = &str> {
+        self.widgets
+            .iter()
+            .filter(|w| w.formatted.is_none())
+            .map(|w| w.text.as_str())
+    }
     fn rect(&self, i: usize) -> UiRect {
         if self.layout == UiLayout::Anchor {
             return self.widgets[i].rect.expect("validated anchor");
@@ -323,6 +390,56 @@ impl UiScreen {
         }
     }
 }
+/// Definitions are resolved in source order, so nested components can never cycle.
+pub(super) fn define_template(
+    templates: &mut BTreeMap<String, UiScreen>,
+    verb: &str,
+    rest: &str,
+) -> Result<(), Error> {
+    let (name, rest) = rest
+        .split_once('|')
+        .ok_or_else(|| error("missing UI template fields"))?;
+    if !identifier(name) {
+        return Err(error("invalid UI template ID"));
+    }
+    if verb == "ui-template" {
+        if templates.len() >= 64 || templates.contains_key(name) {
+            return Err(error("duplicate or too many UI templates"));
+        }
+        templates.insert(name.into(), UiScreen::new(UiLayout::parse(rest)?));
+        return Ok(());
+    }
+    if verb == "template-embed" {
+        let [child, prefix, x, y, w, h] = fields(rest)?;
+        if child == name {
+            return Err(error("template cannot embed itself"));
+        }
+        let child = templates
+            .get(child)
+            .ok_or_else(|| error("unknown child template"))?
+            .clone();
+        let parent = templates
+            .get_mut(name)
+            .ok_or_else(|| error("unknown UI template"))?;
+        return parent.embed(&child, prefix, UiRect::parse(x, y, w, h)?);
+    }
+    let template = templates
+        .get_mut(name)
+        .ok_or_else(|| error("unknown UI template"))?;
+    match verb {
+        "template-style" => {
+            template.style = UiStyle::parse(rest)?;
+            Ok(())
+        }
+        "template-widget" => template.add(UiWidget::parse(rest)?),
+        "template-place" => {
+            let [id, x, y, w, h] = fields(rest)?;
+            template.place(id, UiRect::parse(x, y, w, h)?)
+        }
+        _ => Err(error("invalid template definition")),
+    }
+}
+
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct UiItem {
     pub id: String,
@@ -361,6 +478,22 @@ impl Engine {
                 }
             })
             .collect()
+    }
+    /// Optional browser affordances; all hosts still have portable choice controls.
+    pub fn ui_interactions_wire(&self) -> String {
+        self.ui()
+            .map(|ui| {
+                ui.widgets
+                    .iter()
+                    .filter_map(|widget| {
+                        widget
+                            .interaction
+                            .map(|kind| format!("{}|{kind}", widget.id))
+                    })
+                    .collect::<Vec<_>>()
+                    .join("\n")
+            })
+            .unwrap_or_default()
     }
     /// Ordered bounded wire records; text uses existing pipe-free authored fields.
     pub fn ui_wire(&self) -> String {

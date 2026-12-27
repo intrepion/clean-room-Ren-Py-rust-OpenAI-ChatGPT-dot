@@ -269,6 +269,16 @@ impl Bridge {
                 self.output = story.author_asset_wire().into_bytes();
                 return Ok(());
             }
+            28 | 29 => {
+                let engine = self.engine.as_ref().ok_or("no story loaded")?;
+                self.output = if op == 28 {
+                    engine.dialogue_wire()
+                } else {
+                    engine.ui_interactions_wire()
+                }
+                .into_bytes();
+                return Ok(());
+            }
             _ => return Err("unknown operation".into()),
         }
         self.render()
@@ -312,6 +322,25 @@ pub extern "C" fn output_len() -> usize {
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn dialogue_and_interaction_wires_are_read_only() {
+        let mut b = Bridge::default();
+        assert!(b.execute(28, 0).is_err());
+        assert!(b.execute(29, 0).is_err());
+        b.input = b"scene start|room\ndialogue-mode novel\nsay-rich A|Hello [em]there[/em]\nui anchor\nwidget hotspot|door|1|Exit\nplace door|0|0|1000|1000\nchoice Exit|next\nscene next|room\nend".to_vec();
+        b.execute(0, 0).unwrap();
+        b.execute(28, 0).unwrap();
+        assert_eq!(b.output, b"novel\n6,11,em");
+        b.execute(1, 0).unwrap();
+        b.execute(4, 0).unwrap();
+        let saved = b.output.clone();
+        b.execute(29, 0).unwrap();
+        assert_eq!(b.output, b"door|hotspot");
+        b.execute(28, 0).unwrap();
+        assert_eq!(b.output, b"novel\n\nA\nHello there");
+        b.execute(4, 0).unwrap();
+        assert_eq!(b.output, saved);
+    }
     #[test]
     fn rig_wire_is_read_only_and_replayable() {
         let mut b = Bridge::default();

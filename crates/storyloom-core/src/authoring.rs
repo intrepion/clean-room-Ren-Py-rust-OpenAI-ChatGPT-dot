@@ -79,6 +79,11 @@ impl Story {
                         kind: "jump",
                         label: "Continue".into(),
                     }),
+                    Command::Call(target) => outgoing.push(Edge {
+                        target,
+                        kind: "call",
+                        label: "Call scene".into(),
+                    }),
                     Command::When(key, value, target) => outgoing.push(Edge {
                         target,
                         kind: "conditional",
@@ -99,8 +104,16 @@ impl Story {
                             text.insert(choice.text.as_str());
                         }
                     }
-                    Command::Say(speaker, line) | Command::Screen(speaker, line) => {
+                    Command::Say(speaker, line)
+                    | Command::SayRich(speaker, line, _)
+                    | Command::Screen(speaker, line) => {
                         text.extend([speaker.as_str(), line.as_str()]);
+                    }
+                    Command::SayFormat(speaker, _) => {
+                        text.insert(speaker.as_str());
+                    }
+                    Command::UseUi(name) => {
+                        text.extend(self.ui_templates[name].translatable_labels());
                     }
                     Command::Widget(widget) | Command::WidgetIf(_, _, widget) => {
                         text.insert(widget.text.as_str());
