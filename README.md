@@ -20,6 +20,20 @@ same ordered source and assets. The advanced source editor and existing
 workbench are available for features outside the visual controls; larger
 SLB1 media libraries stay in the workbench. [Studio design and limits](docs/adr/0019-dedicated-studio.md).
 
+## Horror sample: The Quiet Floor
+
+**[Play The Quiet Floor](https://intrepion.github.io/clean-room-Ren-Py-rust-OpenAI-ChatGPT-dot/samples/the-quiet-floor/).**
+An original psychological horror story with three night shifts in a shuttered
+hotel. Choose between nine duty combinations, gather reliable evidence,
+build trust with three colleagues, and solve interactive text, matching
+and spatial puzzles. The final confrontation depends on earlier choices.
+Seven endings and three optional relationship memories can be collected
+and replayed. The shared runtime verifies 8,640 representative complete
+paths. Five original mood tracks, six sound effects and two synthetic
+nonverbal voice cues are opt-in. Approximately 25–40 minutes per route
+(estimated, not a timed playthrough); works offline and in Studio as an
+editable portable project. [Adventure source and authoring notes](examples/the-quiet-floor/README.md).
+
 ## Dating-sim sample: A Place at the Table
 
 **[Play A Place at the Table](https://intrepion.github.io/clean-room-Ren-Py-rust-OpenAI-ChatGPT-dot/samples/a-place-at-the-table/).**
