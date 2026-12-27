@@ -3,7 +3,7 @@ import StoryPlayer from "../../components/StoryPlayer.astro";
 import { resolve } from "node:path";
 // Standalone game exports contain only the selected project, never public samples.
 export function getStaticPaths() {
-  return process.env.STORYLOOM_GAME ? [] : [{params:{slug:"winter-signal"},props:{gamePath:resolve("public/generated/winter-signal.json"),download:"winter-signal.json"}},{params:{slug:"tide-archive"},props:{gamePath:resolve("public/generated/tide-archive.slb"),download:"tide-archive.slb"}}];
+  return process.env.STORYLOOM_GAME ? [] : [{params:{slug:"winter-signal"},props:{gamePath:resolve("public/generated/winter-signal.json"),download:"winter-signal.json"}},{params:{slug:"tide-archive"},props:{gamePath:resolve("public/generated/tide-archive.slb"),download:"tide-archive.slb"}},{params:{slug:"a-seat-in-the-dark"},props:{gamePath:resolve("public/generated/a-seat-in-the-dark.json"),download:"a-seat-in-the-dark.json"}}];
 }
 const { gamePath,download } = Astro.props;
 ---

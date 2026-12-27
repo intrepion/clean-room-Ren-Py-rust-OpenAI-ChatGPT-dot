@@ -12,6 +12,8 @@ test('second sample is complete, illustrated, localized, audible on opt-in, and 
   await page.getByText('Edit story script').click();
   await page.locator('#draft-title').fill('My original work');
   const oldDraft=await page.evaluate(()=>localStorage.getItem('storyloom-v1-draft'));
+  await expect(page.locator('#offline')).toHaveText('Offline ready');
+  await expect.poll(()=>page.evaluate(()=>Boolean(navigator.serviceWorker.controller)),{timeout:30000}).toBe(true);
   await page.getByRole('link',{name:'Play The Winter Signal'}).click();
   await expect(page).toHaveTitle('The Winter Signal');
   await expect(page.locator('#speaker')).toHaveText('The Winter Signal');
@@ -35,7 +37,7 @@ test('second sample is complete, illustrated, localized, audible on opt-in, and 
   await expect(page.locator('#notice')).toContainText('Saved');
   expect(await page.evaluate(()=>[localStorage.getItem('storyloom-v1-save'),localStorage.getItem('storyloom-v1-draft')])).toEqual([oldSave,oldDraft]);
   await expect(page.locator('#offline')).toHaveText('Offline ready');
-  await page.evaluate(async()=>{await navigator.serviceWorker.ready;if(!navigator.serviceWorker.controller)await new Promise(resolve=>navigator.serviceWorker.addEventListener('controllerchange',resolve,{once:true}));});
+  await expect.poll(()=>page.evaluate(()=>Boolean(navigator.serviceWorker.controller)),{timeout:30000}).toBe(true);
   await context.setOffline(true);
   await page.reload();
   await expect(page).toHaveTitle('The Winter Signal');
