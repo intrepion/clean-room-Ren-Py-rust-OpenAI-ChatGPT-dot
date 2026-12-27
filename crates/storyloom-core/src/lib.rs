@@ -3,6 +3,7 @@
 mod scripting;
 use std::collections::BTreeMap;
 use std::fmt;
+mod authoring;
 mod rig;
 mod ui;
 pub use rig::RigMesh;
@@ -358,6 +359,7 @@ enum Command {
 }
 #[derive(Debug, Clone)]
 struct Scene {
+    line: usize,
     bg: String,
     commands: Vec<Command>,
 }
@@ -485,6 +487,7 @@ impl Story {
                     scenes.insert(
                         id.into(),
                         Scene {
+                            line: index + 1,
                             bg: bg.into(),
                             commands: Vec::new(),
                         },

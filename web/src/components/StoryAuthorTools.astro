@@ -1,0 +1,43 @@
+<details id="author-tools">
+  <summary>Story map and translations</summary>
+  <p class="hint">Analyze the current draft without changing the active playthrough. Jump to scenes and find missing translations.</p>
+  <button id="analyze-draft" disabled>Analyze current draft</button>
+  <p id="author-analysis-status" class="notice" role="status">Waiting for the draft.</p>
+  <div id="author-analysis-results" hidden>
+    <h2 class="eyebrow">Scene routes</h2>
+    <p id="author-map-summary" class="hint"></p>
+    <p class="hint">Every conditional and choice is considered possible. Unreachable means no structural path from start, not an evaluated condition.</p>
+    <label for="author-map-filter">Show scenes</label>
+    <select id="author-map-filter"><option value="all">All scenes</option><option value="unreachable">Unreachable scenes</option><option value="ending">Ending scenes</option></select>
+    <label for="author-map-search">Find a scene</label>
+    <input id="author-map-search" type="search" maxlength="64" placeholder="Scene or background" />
+    <div id="author-map" aria-label="Directed scene map"></div>
+    <div class="editor-actions">
+      <button type="button" id="author-map-prev">Previous scenes</button>
+      <button type="button" id="author-map-next">More scenes</button>
+    </div>
+    <p id="author-map-page" class="hint" role="status"></p>
+    <h2 class="eyebrow">Translation catalog</h2>
+    <label for="author-locale">Target language (for example, es-MX)</label>
+    <input id="author-locale" type="text" maxlength="64" value="es-MX" list="author-languages" />
+    <datalist id="author-languages"></datalist>
+    <p id="author-translation-summary" class="hint" role="status"></p>
+    <ul id="author-missing-text" aria-label="Preview of missing translation keys"></ul>
+    <button id="author-export-translations">Download missing translations template</button>
+    <p class="hint">Fill in the commented entries, remove the comment markers, then add the .loom file to your project. Existing translations are not duplicated.</p>
+  </div>
+</details>
+<style>
+#author-map{display:grid;gap:.6rem;margin-top:1rem}
+#author-map :global(.route-card){border:1px solid #607774;border-left:4px solid #80aaa1;border-radius:.6rem;padding:.65rem;background:#10242d;min-width:0}
+#author-map :global(.route-card[data-unreachable=true]){border-left-color:#e2a16e}
+#author-map :global(.route-heading){display:flex;align-items:baseline;flex-wrap:wrap;justify-content:space-between;gap:.35rem}
+#author-map :global(.route-heading h3){font:600 1.05rem system-ui,sans-serif;color:var(--paper);margin:0;overflow-wrap:anywhere}
+#author-map :global(.route-label),#author-map :global(.route-subtitle){display:block;color:var(--muted);font-size:.78rem;overflow-wrap:anywhere;margin:.4rem 0}
+#author-map :global(.route-edge){display:block;width:100%;text-align:left;margin:.4rem 0;overflow-wrap:anywhere;border-left:3px solid #80aaa1}
+#author-map :global(.route-edge[data-kind=conditional]){border-left-style:dashed;border-left-color:#eacb90}
+#author-map :global(.route-edge strong){display:block}
+#author-tools input,#author-tools select{background:#0d212b;color:var(--ink);width:100%;font:inherit;border:1px solid #607774;padding:.65rem;border-radius:6px}
+#author-tools,#author-analysis-results{min-width:0;overflow-wrap:anywhere}
+#author-missing-text{list-style:disc;margin:.65rem 0;padding-left:1.5rem;max-height:10rem;overflow:auto;font-size:.85rem}
+</style>
