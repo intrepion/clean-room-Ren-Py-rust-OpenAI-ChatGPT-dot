@@ -74,6 +74,10 @@ jobs:
           node examples/tide-archive/build-bundle.mjs target/tide-archive.slb
           cargo run --locked --release -p storyloom-desktop --features native -- --bundle target/tide-archive.slb --render-replay | tee target/tide-render.txt
           grep -E 'ADVENTURE RENDER PASS: interactions=[0-9]+ rig_changes=[1-9][0-9]* video_changes=[1-9][0-9]* authored=[1-9][0-9]*' target/tide-render.txt
+          node examples/a-place-at-the-table/build-project.mjs target/table-native.json
+          cargo run --locked --release -p storyloom-desktop --features native -- --project target/table-native.json --render-replay | tee target/table-render.txt
+          grep -E 'GALLERY RENDER PASS:' target/table-render.txt
+          grep -E 'ADVENTURE RENDER PASS: interactions=[0-9]+ .*authored=[1-9][0-9]*' target/table-render.txt
           python3 scripts/desktop-smoke.py
         env:
           WGPU_BACKEND: gl
