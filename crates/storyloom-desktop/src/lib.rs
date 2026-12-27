@@ -19,6 +19,11 @@ pub enum Command {
     Back,
     Save,
     Load,
+    CycleSlot,
+    QuickSave,
+    QuickLoad,
+    ToggleAutosave,
+    SaveAuto,
     Restart,
     PageUp,
     PageDown,
@@ -263,6 +268,50 @@ impl Layout {
         }
         layout
     }
+    /// Native controls use the same hit-test rectangles as the raw-wgpu renderer.
+    pub fn for_host(host: &Host) -> Self {
+        let mut layout = Self::for_engine(host.engine());
+        for (i, button) in layout
+            .buttons
+            .iter_mut()
+            .filter(|b| {
+                matches!(
+                    b.command,
+                    Command::Back | Command::Save | Command::Load | Command::Restart
+                )
+            })
+            .enumerate()
+        {
+            button.rect.x = 20. + i as f32 * 120.;
+            button.rect.w = 110.;
+        }
+        for (i, (command, label)) in [
+            (Command::CycleSlot, format!("{} F6", host.slot_label())),
+            (
+                Command::ToggleAutosave,
+                if host.autosave {
+                    "Auto on F8".into()
+                } else {
+                    "Auto off F8".into()
+                },
+            ),
+        ]
+        .into_iter()
+        .enumerate()
+        {
+            layout.buttons.push(Button {
+                command,
+                label,
+                rect: Rect {
+                    x: 500. + i as f32 * 120.,
+                    y: 493.,
+                    w: 110.,
+                    h: 36.,
+                },
+            });
+        }
+        layout
+    }
     pub fn hit(&self, x: f32, y: f32) -> Option<Command> {
         self.buttons
             .iter()
@@ -277,6 +326,8 @@ pub struct Host {
     engine: Engine,
     scroll: usize,
     selected: usize,
+    slot: u8,
+    autosave: bool,
 }
 impl Host {
     pub fn new(source: &str) -> Result<Self, String> {
@@ -308,6 +359,8 @@ impl Host {
             engine,
             scroll: 0,
             selected: 0,
+            slot: 0,
+            autosave: false,
         })
     }
     pub fn assets(&self) -> &[Asset] {
@@ -358,6 +411,43 @@ impl Host {
         self.scroll = 0;
         self.engine.locale()
     }
+    pub fn slot_label(&self) -> String {
+        match self.slot {
+            0 => "Default".into(),
+            7 => "Quick".into(),
+            8 => "Auto".into(),
+            n => format!("Slot {n}"),
+        }
+    }
+    pub fn autosave_enabled(&self) -> bool {
+        self.autosave
+    }
+    fn save_path(&self, base: &Path, command: Command) -> std::path::PathBuf {
+        let slot = match command {
+            Command::QuickSave | Command::QuickLoad => 7,
+            Command::SaveAuto => 8,
+            _ => self.slot,
+        };
+        if slot == 0 {
+            return base.to_owned();
+        }
+        let suffix = match slot {
+            7 => "quick".into(),
+            8 => "auto".into(),
+            n => format!("slot-{n}"),
+        };
+        let mut name = base.as_os_str().to_os_string();
+        // Retain JSON checkpoint format for bundled games even with a suffix.
+        name.push(format!(
+            ".{suffix}.{}",
+            if base.extension().is_some_and(|ext| ext == "json") {
+                "json"
+            } else {
+                "save"
+            }
+        ));
+        name.into()
+    }
     pub fn dispatch(&mut self, command: Command, save: &Path) -> Result<(), String> {
         match command {
             Command::FocusNext | Command::FocusPrevious => {
@@ -381,7 +471,20 @@ impl Host {
                 .apply(Action::Choose(i))
                 .map_err(|e| e.to_string())?,
             Command::Back => self.engine.rollback().map_err(|e| e.to_string())?,
-            Command::Save => {
+            Command::CycleSlot => {
+                self.slot = (self.slot + 1) % 9;
+                return Ok(());
+            }
+            Command::ToggleAutosave => {
+                self.autosave = !self.autosave;
+                return Ok(());
+            }
+            Command::Save | Command::QuickSave | Command::SaveAuto => {
+                if command == Command::Save && self.slot == 8 {
+                    return Err("Autosave is reserved; select a manual slot".into());
+                }
+                let path = self.save_path(save, command);
+                let save = path.as_path();
                 let token = if let Some(revision) = &self.bundle_revision {
                     MediaCheckpoint::for_revision(revision, &self.engine.save())?.json()
                 } else if save.extension().is_some_and(|ext| ext == "json") {
@@ -392,8 +495,9 @@ impl Host {
                 write_save(save, &token).map_err(|e| e.to_string())?;
                 return Ok(());
             }
-            Command::Load => {
-                let token = read_text(save, FILE_LIMIT)?;
+            Command::Load | Command::QuickLoad => {
+                let path = self.save_path(save, command);
+                let token = read_text(&path, FILE_LIMIT)?;
                 if let Some(revision) = &self.bundle_revision {
                     let checkpoint = MediaCheckpoint::parse(&token)?;
                     self.engine
