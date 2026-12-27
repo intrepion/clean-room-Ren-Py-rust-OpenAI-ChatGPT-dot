@@ -9,6 +9,8 @@ use std::{
 };
 
 mod media;
+pub mod progress;
+pub use progress::GalleryEntry;
 mod video;
 pub use media::{BUNDLE_LIMIT, MediaBundle, MediaCheckpoint};
 pub use video::VideoIndex;
@@ -106,11 +108,14 @@ pub struct Image {
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Project {
     pub title: String,
+    pub gallery: Vec<GalleryEntry>,
     pub source: String,
     pub assets: Vec<Asset>,
 }
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Checkpoint {
+    pub title: Option<String>,
+    pub gallery: Vec<GalleryEntry>,
     pub source: String,
     pub save: String,
     pub assets: Vec<Asset>,
@@ -328,6 +333,7 @@ impl Project {
         }
         Ok(Self {
             title: title.into(),
+            gallery: GalleryEntry::parse(data.get("gallery"))?,
             source,
             assets,
         })
@@ -357,13 +363,36 @@ impl Checkpoint {
         if source.len() > SOURCE_LIMIT || !valid_save(save) {
             return Err("invalid checkpoint format".into());
         }
+        let title = data
+            .get("title")
+            .map(|v| {
+                v.as_str()
+                    .filter(|t| t.encode_utf16().count() <= 120)
+                    .ok_or("invalid title")
+            })
+            .transpose()?
+            .map(str::to_owned);
         Ok(Self {
+            title,
+            gallery: GalleryEntry::parse(data.get("gallery"))?,
             source: source.into(),
             save: save.into(),
             assets: assets(data.get("assets"))?,
         })
     }
     pub fn json(&self) -> String {
-        json!({"format":"storyloom-checkpoint-v1","source":self.source,"save":self.save,"assets":self.assets.iter().map(Asset::json).collect::<Vec<_>>()}).to_string()
+        let mut value = json!({"format":"storyloom-checkpoint-v1","source":self.source,"save":self.save,"assets":self.assets.iter().map(Asset::json).collect::<Vec<_>>()});
+        if let Some(title) = &self.title {
+            value["title"] = json!(title);
+        }
+        if !self.gallery.is_empty() {
+            value["gallery"] = json!(
+                self.gallery
+                    .iter()
+                    .map(GalleryEntry::json)
+                    .collect::<Vec<_>>()
+            );
+        }
+        value.to_string()
     }
 }

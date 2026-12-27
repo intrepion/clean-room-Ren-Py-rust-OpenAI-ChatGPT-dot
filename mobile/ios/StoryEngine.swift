@@ -66,7 +66,18 @@ struct RigFrame:Equatable {
     }
 }
 struct VideoInfo: Decodable {let width:Int, height:Int, duration:Int, frames:Int}
+struct GalleryMemory: Decodable, Equatable {
+    let unlocked:Bool
+    let id:String?
+    let title:String?
+    let description:String?
+    let background:String?
+}
 struct StoryState: Decodable, Equatable {
+    let gallery:[GalleryMemory]
+    let profileScope:String
+    let read:Bool
+    let replaying:Bool
     let typographyWire:String
     let videoWire:String
     let rigWire:String
@@ -147,6 +158,8 @@ struct StoryFailure: LocalizedError {
     }
     func videoInfo() throws -> VideoInfo {try JSONDecoder().decode(VideoInfo.self,from:exchange(19))}
     func videoFrame(_ position: UInt32) throws -> Data {try exchange(20,position)}
+    func profile() throws -> Data { try exchange(23) }
+    func restoreProfile(_ input:Data) throws -> StoryState {try state(24,input:input)}
     func save() throws -> Data { try exchange(4) }
     func asset(_ key: String) throws -> Data { try exchange(8, 0, Data(key.utf8)) }
 }

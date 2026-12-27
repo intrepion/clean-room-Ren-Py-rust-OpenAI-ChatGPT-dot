@@ -564,6 +564,83 @@ impl Mesh {
         self.data.clear();
         self.batches.clear();
         self.batched = 0;
+        if host.gallery_open() {
+            self.rect(0., 0., WIDTH, HEIGHT, [0.012, 0.032, 0.044, 1.]);
+            let entries = host.progress().gallery();
+            self.text(
+                atlas,
+                &format!(
+                    "MEMORIES  {} / {} unlocked",
+                    entries
+                        .iter()
+                        .filter(|e| host.progress().unlocked(&e.id))
+                        .count(),
+                    entries.len()
+                ),
+                [40., 36.],
+                (26., GOLD, 880.),
+            );
+            if let Some(entry) = entries.get(host.gallery_index()) {
+                if host.progress().unlocked(&entry.id) {
+                    if let Some(image) = image_index(host, "background", &entry.background, "")
+                        .and_then(|i| images.iter().find(|m| m.index == i))
+                    {
+                        let ratio = (440. / image.width as f32).min(250. / image.height as f32);
+                        self.image(
+                            image.index,
+                            [
+                                40.,
+                                105.,
+                                image.width as f32 * ratio,
+                                image.height as f32 * ratio,
+                            ],
+                            [0., 0., 1., 1.],
+                        );
+                    }
+                    self.text(atlas, &entry.title, [500., 110.], (25., GOLD, 410.));
+                    for (i, line) in Self::wrap(atlas, &entry.description, 20., 410.)
+                        .iter()
+                        .take(10)
+                        .enumerate()
+                    {
+                        self.text(atlas, line, [500., 155. + 24. * i as f32], (20., INK, 410.));
+                    }
+                } else {
+                    self.text(
+                        atlas,
+                        &format!("Locked memory {}", host.gallery_index() + 1),
+                        [40., 130.],
+                        (26., INK, 880.),
+                    );
+                    self.text(
+                        atlas,
+                        "Explore different routes to discover this scene.",
+                        [40., 184.],
+                        (20., INK, 880.),
+                    );
+                }
+            } else {
+                self.text(
+                    atlas,
+                    "This story has no gallery.",
+                    [40., 140.],
+                    (25., INK, 880.),
+                );
+            }
+            for b in Layout::for_host(host).buttons {
+                let r = b.rect;
+                self.rect(r.x, r.y, r.w, r.h, [0.07, 0.16, 0.19, 1.]);
+                self.text(
+                    atlas,
+                    &b.label,
+                    [r.x + 12., r.y + 10.],
+                    (20., INK, r.w - 24.),
+                );
+            }
+            self.text(atlas, notice, [40., 480.], (16., GOLD, 880.));
+            self.finish_geometry();
+            return;
+        }
         self.stage(host, images, rig_time);
         self.animate_stage(effect);
         if let Some(cue) = host.engine().video() {
@@ -633,7 +710,7 @@ impl Mesh {
         self.rect(p.x, p.y, p.w, p.h, panel);
         if !layout.ui_cells.is_empty() {
             let (title, body) = match host.engine().view() {
-                View::Dialogue { speaker, text } => (speaker, text),
+                View::Dialogue { speaker, text } => (speaker, host.shown_text(text)),
                 View::Choices(_) => screen.unwrap_or(("YOUR CHOICE", "")),
                 View::End => ("THE END", ""),
             };
@@ -722,7 +799,7 @@ impl Mesh {
                     let size = 23. * scale;
                     let spacing = 27. * scale;
                     let visible = (81. / spacing + 0.0001).floor().max(1.) as usize;
-                    let lines = Self::wrap(atlas, text, size, 735.);
+                    let lines = Self::wrap(atlas, host.shown_text(text), size, 735.);
                     let offset = host.scroll().min(lines.len().saturating_sub(visible));
                     for (i, line) in lines.iter().skip(offset).take(visible).enumerate() {
                         self.text(
@@ -798,10 +875,28 @@ impl Mesh {
                 atlas,
                 &b.label,
                 [r.x + 9., r.y + 6.],
-                ((18. * scale).min((r.h - 10.).max(9.)), ink, r.w - 18.),
+                (
+                    (18. * scale).min((r.h - 10.).max(9.)).min(
+                        ((r.w - 18.) / (b.label.chars().count().max(1) as f32 * 0.58)).max(10.),
+                    ),
+                    ink,
+                    r.w - 18.,
+                ),
             );
         }
-        self.text(atlas, notice, [740., 500.], (14., accent, 200.));
+        if !notice.is_empty() || host.progress().replaying() {
+            self.rect(20., 5., 920., 28., panel);
+            self.text(
+                atlas,
+                if host.progress().replaying() {
+                    "Replaying memory — saves and progress unchanged"
+                } else {
+                    notice
+                },
+                [30., 9.],
+                (14., accent, 900.),
+            );
+        }
         self.finish_geometry();
     }
 }
@@ -996,6 +1091,13 @@ impl Renderer {
         video_ms: Option<u32>,
     ) -> Result<Vec<ImageMeta>, String> {
         let mut needed = Vec::with_capacity(4);
+        if host.gallery_open()
+            && let Some(entry) = host.progress().gallery().get(host.gallery_index())
+            && host.progress().unlocked(&entry.id)
+            && let Some(i) = image_index(host, "background", &entry.background, "")
+        {
+            needed.push(i);
+        }
         if let Some(i) = image_index(host, "background", host.engine().background(), "") {
             needed.push(i);
         }

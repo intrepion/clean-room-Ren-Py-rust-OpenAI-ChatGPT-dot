@@ -15,11 +15,12 @@ fun main(args: Array<String>) {
     check(runCatching { engine.state(2, 99) }.isFailure)
     check(engine.state() == choices)
     check(engine.state(5, input = saved) == choices)
-    check(engine.state(6) == initial)
+    val initialSeen=initial.replace("\"read\":false","\"read\":true")
+    check(engine.state(6) == initialSeen)
     File(args[0]).writeBytes(saved)
     val library = File(args[1])
     val rev = library.inputStream().use { engine.prepareMedia(it) }
-    check(rev.length == 64 && engine.state() == initial)
+    check(rev.length == 64 && engine.state() == initialSeen)
     check(engine.activateMedia().contains("Media library"))
     check(engine.state(1).contains("Second"))
     val compact = engine.save()
@@ -76,5 +77,17 @@ fun main(args: Array<String>) {
     File(mediaDir,mediaName).inputStream().use{engine.prepareMedia(it)}
     check(engine.activateMedia().contains("Ready"))
     File(args[0]+".packaged-media").writeBytes(engine.save())
+    val memoryProject="""{"format":"storyloom-project-v1","title":"Profile fixture","source":"scene start|room\nsay A|Hello\ngo memory\nscene memory|room\nset unlock_m|yes\nsay A|Memory\ngo home\nscene home|room\nsay A|Home\nend","gallery":[{"id":"m","title":"Memory","description":"Recall","background":"room","unlock":"unlock_m","scene":"memory"}]}"""
+    check(engine.state(7,input=memoryProject.toByteArray()).contains("\"unlocked\":false"))
+    check(engine.state(1).contains("\"unlocked\":true"))
+    engine.state(1)
+    val live=engine.save();val profile=engine.exchange(23)
+    val replay=engine.state(25,0);check(replay.contains("\"replaying\":true") && replay.contains("\"canRollback\":false"))
+    check(runCatching{engine.save()}.isFailure)
+    val returned=engine.state(1);check(returned.contains("\"replaying\":false")&&returned.contains("Home"))
+    check(engine.save().contentEquals(live))
+    engine.state(5,input=live);engine.state(24,input=profile)
+    val repeated=engine.state(6);check(repeated.contains("\"read\":true")&&repeated.contains("\"unlocked\":true"))
+    File(args[0]+".memory").writeBytes(live);File(args[0]+".profile").writeBytes(profile)
     println("Kotlin JNI host: replay, rollback, rejected choice and checkpoint passed")
 }

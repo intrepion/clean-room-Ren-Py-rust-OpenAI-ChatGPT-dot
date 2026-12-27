@@ -38,6 +38,8 @@ async fn real_connect_service_requires_token_and_checks_revisions() {
     let source = "scene start|room\nsay A|hello\nend";
     let engine = Engine::new(Story::parse(source).unwrap()).unwrap();
     let checkpoint = Checkpoint {
+        title: None,
+        gallery: Vec::new(),
         source: source.into(),
         save: engine.save(),
         assets: vec![],
@@ -77,6 +79,8 @@ async fn invalid_token_and_full_slots_have_bounded_errors() {
     let source = "scene start|room\nend";
     let engine = Engine::new(Story::parse(source).unwrap()).unwrap();
     let checkpoint = Checkpoint {
+        title: None,
+        gallery: Vec::new(),
         source: source.into(),
         save: engine.save(),
         assets: vec![],
@@ -147,6 +151,8 @@ async fn long_checkpoint_roundtrip() {
         engine.apply(storyloom_core::Action::Advance).unwrap();
     }
     let checkpoint = Checkpoint {
+        title: None,
+        gallery: Vec::new(),
         source,
         save: engine.save(),
         assets: vec![],

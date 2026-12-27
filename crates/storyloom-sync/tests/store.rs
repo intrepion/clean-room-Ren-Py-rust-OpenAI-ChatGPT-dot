@@ -9,6 +9,8 @@ fn checkpoint(advance: bool) -> String {
         engine.apply(Action::Advance).unwrap();
     }
     Checkpoint {
+        title: None,
+        gallery: Vec::new(),
         source: source.into(),
         save: engine.save(),
         assets: vec![],

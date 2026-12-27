@@ -4,33 +4,61 @@ use sha2::{Digest, Sha256};
 use std::cell::RefCell;
 use storyloom_core::{Action, Engine, Story, View};
 use storyloom_project::{
-    Asset, BUNDLE_LIMIT, Checkpoint, FILE_LIMIT, MediaBundle, MediaCheckpoint, Project, VideoIndex,
+    Asset, BUNDLE_LIMIT, Checkpoint, FILE_LIMIT, GalleryEntry, MediaBundle, MediaCheckpoint,
+    Project, VideoIndex,
+    progress::{Progress, read_key},
 };
 
 pub const DEMO: &str = include_str!("../../../examples/glass-lantern-stage.loom");
 
 struct Loaded {
     revision: Option<String>,
+    title: Option<String>,
+    progress: Progress,
     source: String,
     engine: Engine,
     assets: Vec<Asset>,
     video_index: Option<(usize, VideoIndex)>,
 }
 impl Loaded {
-    fn new(source: String, assets: Vec<Asset>, saved: Option<&str>) -> Result<Self, String> {
+    fn new(
+        source: String,
+        assets: Vec<Asset>,
+        saved: Option<&str>,
+        title: Option<String>,
+        gallery: Vec<GalleryEntry>,
+    ) -> Result<Self, String> {
         let story = Story::parse(&source).map_err(|err| err.to_string())?;
         let engine = match saved {
             Some(save) => Engine::load(story, save),
             None => Engine::new(story),
         }
         .map_err(|err| err.to_string())?;
+        let progress = Progress::new(
+            title.as_deref().unwrap_or_default(),
+            &source,
+            &assets,
+            gallery,
+        );
         Ok(Self {
             revision: None,
+            title,
+            progress,
             source,
             engine,
             assets,
             video_index: None,
         })
+    }
+    fn forward(&mut self, action: Action) -> Result<(), String> {
+        let read = if action == Action::Advance {
+            read_key(&self.engine)
+        } else {
+            None
+        };
+        self.engine.apply(action).map_err(|e| e.to_string())?;
+        self.progress.record(read, &self.engine);
+        self.progress.after_replay_action(&mut self.engine)
     }
     fn video(&mut self) -> Result<(&Asset, &VideoIndex), String> {
         let cue = self.engine.video().ok_or("no active video cue")?;
@@ -69,7 +97,8 @@ impl Loaded {
         let audio = self.engine.audio();
         let (title, prompt) = self.engine.screen().unwrap_or(("", ""));
         json!({"typographyWire":self.engine.typography_wire(),"videoWire":self.engine.video_wire(),"rigWire":self.engine.rig_wire(None),"uiWire":self.engine.ui_wire(),"locale":self.engine.locale(),"locales":self.engine.locales(),"theme":self.engine.theme().as_str(),"panel":self.engine.panel().as_str(),"screenTitle":title,"screenPrompt":prompt,"audio":{"music":audio.music,"sound":audio.sound,"voice":audio.voice},"kind":kind,"speaker":speaker,"text":text,"choices":choices,
-            "background":self.engine.background(),"canRollback":self.engine.can_rollback(),
+            "background":self.engine.background(),"canRollback":self.progress.can_rollback(&self.engine),
+            "profileScope":self.progress.scope(),"gallery":self.progress.gallery_json(),"read":self.progress.seen(&self.engine),"replaying":self.progress.replaying(),
             "transition":self.engine.transition().as_str(),"transitionDurationMs":self.engine.transition_duration_ms(),"sprites":sprites,
             "assetKeys":self.assets.iter().map(Asset::key).collect::<Vec<_>>()})
         .to_string()
@@ -132,28 +161,41 @@ impl Session {
     fn loaded(&mut self) -> Result<&mut Loaded, String> {
         self.loaded.as_mut().ok_or_else(|| "no story loaded".into())
     }
+    fn replace(&mut self, mut next: Loaded) {
+        if let Some(current) = &mut self.loaded
+            && current.progress.scope() == next.progress.scope()
+        {
+            std::mem::swap(&mut current.progress, &mut next.progress);
+        }
+        self.loaded = Some(next);
+    }
     pub fn execute(&mut self, op: u32, arg: u32, input: &[u8]) -> Result<Vec<u8>, String> {
         if input.len() > FILE_LIMIT {
             return Err("input exceeds size limit".into());
         }
         let utf8 = || std::str::from_utf8(input).map_err(|e| e.to_string());
+        if self.loaded.as_ref().is_some_and(|l| l.progress.replaying())
+            && !matches!(op, 1 | 2 | 3 | 8 | 9 | 10 | 18 | 19 | 20 | 26)
+        {
+            return Err("Return to your story first".into());
+        }
         match op {
-            0 => self.loaded = Some(Loaded::new(DEMO.into(), Vec::new(), None)?),
-            1 => self
-                .loaded()?
-                .engine
-                .apply(Action::Advance)
-                .map_err(|e| e.to_string())?,
-            2 => self
-                .loaded()?
-                .engine
-                .apply(Action::Choose(arg as usize))
-                .map_err(|e| e.to_string())?,
-            3 => self
-                .loaded()?
-                .engine
-                .rollback()
-                .map_err(|e| e.to_string())?,
+            0 => self.replace(Loaded::new(
+                DEMO.into(),
+                Vec::new(),
+                None,
+                None,
+                Vec::new(),
+            )?),
+            1 => self.loaded()?.forward(Action::Advance)?,
+            2 => self.loaded()?.forward(Action::Choose(arg as usize))?,
+            3 => {
+                let loaded = self.loaded()?;
+                if !loaded.progress.can_rollback(&loaded.engine) {
+                    return Err("No earlier interaction".into());
+                }
+                loaded.engine.rollback().map_err(|e| e.to_string())?;
+            }
             4 => {
                 let l = self.loaded()?;
                 if let Some(revision) = &l.revision {
@@ -162,6 +204,8 @@ impl Session {
                         .into_bytes());
                 }
                 return Ok(Checkpoint {
+                    title: l.title.clone(),
+                    gallery: l.progress.gallery().to_vec(),
                     source: l.source.clone(),
                     save: l.engine.save(),
                     assets: l.assets.clone(),
@@ -171,16 +215,22 @@ impl Session {
             }
             5 => {
                 let c = Checkpoint::parse(utf8()?)?;
-                let mut next = Loaded::new(c.source, c.assets, Some(&c.save))?;
+                let mut next = Loaded::new(c.source, c.assets, Some(&c.save), c.title, c.gallery)?;
                 if let Some(old) = &self.loaded {
                     let _ = next.engine.set_locale(old.engine.locale());
                 }
-                self.loaded = Some(next);
+                self.replace(next);
             }
             6 => self.loaded()?.engine.restart().map_err(|e| e.to_string())?,
             7 => {
                 let p = Project::parse(utf8()?)?;
-                self.loaded = Some(Loaded::new(p.source, p.assets, None)?);
+                self.replace(Loaded::new(
+                    p.source,
+                    p.assets,
+                    None,
+                    Some(p.title),
+                    p.gallery,
+                )?);
             }
             8 => {
                 let key = utf8()?;
@@ -223,13 +273,16 @@ impl Session {
                 let bundle = MediaBundle::parse(&raw)?;
                 let revision = bundle.revision().to_owned();
                 let p = bundle.into_project();
-                let mut next = Loaded::new(p.source, p.assets, None)?;
+                let mut next = Loaded::new(p.source, p.assets, None, Some(p.title), p.gallery)?;
                 next.revision = Some(revision.clone());
                 self.pending = Some(next);
                 self.packaged = None;
                 return Ok(revision.into_bytes());
             }
-            14 => self.loaded = Some(self.pending.take().ok_or("no verified media import")?),
+            14 => {
+                let next = self.pending.take().ok_or("no verified media import")?;
+                self.replace(next);
+            }
             15 => {
                 self.pending_bytes = None;
                 self.pending = None;
@@ -289,8 +342,27 @@ impl Session {
                 let game = self.packaged.as_ref().ok_or("no packaged metadata")?;
                 game.verify("game.json", input)?;
                 let p = Project::parse(utf8()?)?;
-                self.loaded = Some(Loaded::new(p.source, p.assets, None)?);
+                self.replace(Loaded::new(
+                    p.source,
+                    p.assets,
+                    None,
+                    Some(p.title),
+                    p.gallery,
+                )?);
                 self.packaged = None;
+            }
+            23 => return Ok(self.loaded()?.progress.json().into_bytes()),
+            24 => {
+                let l = self.loaded()?;
+                l.progress.restore(utf8()?, &l.engine)?;
+            }
+            25 => {
+                let l = self.loaded()?;
+                l.progress.start_replay(arg as usize, &mut l.engine)?;
+            }
+            26 => {
+                let l = self.loaded()?;
+                l.progress.return_replay(&mut l.engine)?;
             }
             _ => return Err("unknown operation".into()),
         }

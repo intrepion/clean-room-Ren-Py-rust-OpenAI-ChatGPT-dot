@@ -10,6 +10,8 @@ import android.graphics.Canvas
 import android.graphics.Color
 import android.graphics.Paint
 import android.os.Bundle
+import android.os.Handler
+import android.os.Looper
 import android.util.AtomicFile
 import android.view.View
 import android.widget.Button
@@ -71,6 +73,17 @@ class StoryActivity : Activity() {
     private var latest: JSONObject? = null
     private lateinit var audioStatus: TextView
     private var video: StoryVideoPanel? = null
+    private val reading=Handler(Looper.getMainLooper())
+    private var playback="Manual"
+    private var pacing="Instant"
+    private var readingText:TextView?=null
+    private var typing=false
+    private var playbackActive=false
+    private val protectedControls=mutableListOf<Button>()
+    private lateinit var playbackButton:Button
+    private lateinit var pacingButton:Button
+    private lateinit var galleryButton:Button
+    private lateinit var returnButton:Button
     private val packaged by lazy { assets.list("")?.contains("game-info.json") == true }
     private fun updateAudio(forward: Boolean) {
         try {
@@ -94,21 +107,38 @@ class StoryActivity : Activity() {
         val controls = LinearLayout(this)
         back = button("Back") { act(3) }
         controls.addView(back)
-        controls.addView(button("Restart") { act(6) })
+        controls.addView(button("Restart") { act(6) }.also{protectedControls.add(it)})
         if(!packaged) controls.addView(button("Open") {
-            startActivityForResult(Intent(Intent.ACTION_OPEN_DOCUMENT).apply { type = "*/*"; addCategory(Intent.CATEGORY_OPENABLE) }, 1)
-        })
+            stopReading();startActivityForResult(Intent(Intent.ACTION_OPEN_DOCUMENT).apply { type = "*/*"; addCategory(Intent.CATEGORY_OPENABLE) }, 1)
+        }.also{protectedControls.add(it)})
         controls.addView(button("Export") {
-            try {
+            stopReading();try {
                 pendingExport = engine.save()
                 startActivityForResult(Intent(Intent.ACTION_CREATE_DOCUMENT).apply {
                     type = "application/json"; addCategory(Intent.CATEGORY_OPENABLE)
                     putExtra(Intent.EXTRA_TITLE, "storyloom-checkpoint.json")
                 }, 2)
             } catch (e: Exception) { status.text = e.message }
-        })
+        }.also{protectedControls.add(it)})
         root.addView(controls)
-        root.addView(button("Save slots") { showSlots() })
+        root.addView(button("Save slots") { stopReading();showSlots() }.also{protectedControls.add(it)})
+        val readingControls=LinearLayout(this)
+        playbackButton=button("Manual"){
+            stopReading();AlertDialog.Builder(this).setTitle("Reading mode").setItems(arrayOf("Manual","Auto-forward","Skip-read")){_,index->
+                playback=arrayOf("Manual","Auto-forward","Skip-read")[index];playbackButton.text=playback;scheduleReading(true)
+            }.show()
+        }
+        pacingButton=button("Instant"){
+            stopReading();AlertDialog.Builder(this).setTitle("Text speed").setItems(arrayOf("Instant","Readable","Slow")){_,index->
+                pacing=arrayOf("Instant","Readable","Slow")[index];pacingButton.text=pacing;scheduleReading()
+            }.show()
+        }
+        readingControls.addView(playbackButton);readingControls.addView(pacingButton)
+        galleryButton=button("Gallery"){stopReading();showGallery()}
+        readingControls.addView(galleryButton);root.addView(readingControls)
+        returnButton=button("Return to story"){act(26)}
+        returnButton.visibility=View.GONE
+        root.addView(returnButton)
         val audioToggle=Button(this).apply { text="Enable audio"; setOnClickListener {
             audio.enabled=!audio.enabled
             text=if(audio.enabled) "Disable audio" else "Enable audio"
@@ -144,10 +174,80 @@ class StoryActivity : Activity() {
     private fun replace(op: Int, input: ByteArray = byteArrayOf()) {
         showReplacement(JSONObject(engine.state(op, input = input)), op == 0 || op == 7 || op == 22)
     }
+    private fun profileFile(scope:String):AtomicFile{
+        require(scope.matches(Regex("[0-9a-f]{64}"))){"Invalid profile scope"}
+        return AtomicFile(File(filesDir,"storyloom-profile-$scope.json"))
+    }
+    private fun restoreProgress(state:JSONObject):JSONObject{
+        return try {
+            val file=profileFile(state.getString("profileScope"))
+            if(file.baseFile.exists())JSONObject(engine.state(24,input=file.openRead().use{boundedRead(it)})) else state
+        }catch(e:Exception){status.text="Progress could not be restored: ${e.message}";state}
+    }
+    private fun persistProgress(state:JSONObject){
+        val file=profileFile(state.getString("profileScope"))
+        val out=file.startWrite()
+        try{out.write(engine.exchange(23));file.finishWrite(out)}catch(e:Exception){file.failWrite(out);throw e}
+    }
+    private fun stopReading(){
+        reading.removeCallbacksAndMessages(null);typing=false;playback="Manual"
+        if(::playbackButton.isInitialized)playbackButton.text=playback
+        latest?.let{readingText?.text=it.getString("text")}
+    }
+    private fun scheduleReading(immediate:Boolean=false){
+        reading.removeCallbacksAndMessages(null);typing=false
+        val state=latest?:return
+        if(!playbackActive || state.getString("kind")!="dialogue"){stopReading();return}
+        val full=state.getString("text")
+        if(state.getString("videoWire").isNotEmpty()){playback="Manual";playbackButton.text=playback}
+        if(playback=="Skip-read"){
+            if(!state.getBoolean("read") || state.getBoolean("replaying")){stopReading();return}
+            readingText?.text=full
+            reading.postDelayed({act(1,fromTimer=true)},130);return
+        }
+        val interval=if(!android.animation.ValueAnimator.areAnimatorsEnabled() || immediate)0L else when(pacing){"Readable"->28L;"Slow"->65L;else->0L}
+        fun afterText(){
+            typing=false
+            if(playback=="Auto-forward" && !state.getBoolean("replaying"))
+                reading.postDelayed({act(1,fromTimer=true)},(900L+full.codePointCount(0,full.length)*55L).coerceIn(1200L,20000L))
+        }
+        if(interval==0L){readingText?.text=full;afterText();return}
+        typing=true
+        var offset=0
+        readingText?.text=""
+        val reveal=object:Runnable{
+            override fun run(){
+                if(offset>=full.length){afterText();return}
+                offset=full.offsetByCodePoints(offset,1)
+                readingText?.text=full.substring(0,offset)
+                reading.postDelayed(this,interval)
+            }
+        }
+        reading.postDelayed(reveal,interval)
+    }
+    private fun showGallery(){
+        val entries=latest?.getJSONArray("gallery")?:return
+        val labels=(0 until entries.length()).map{i->
+            val row=entries.getJSONObject(i)
+            if(row.getBoolean("unlocked"))row.getString("title") else "Locked memory ${i+1}"
+        }.toTypedArray()
+        AlertDialog.Builder(this).setTitle("Gallery").setItems(labels){_,index->
+            val item=entries.getJSONObject(index)
+            if(!item.getBoolean("unlocked")){status.text="Explore other routes to discover this memory.";return@setItems}
+            val content=LinearLayout(this).apply{orientation=LinearLayout.VERTICAL;setPadding(dp(16),dp(12),dp(16),dp(12))}
+            try{
+                val bytes=engine.asset("background|${item.getString("background")}|")
+                val bitmap=BitmapFactory.decodeByteArray(bytes,0,bytes.size)
+                if(bitmap!=null)content.addView(ImageView(this).apply{setImageBitmap(bitmap);scaleType=ImageView.ScaleType.FIT_CENTER;contentDescription=item.getString("title")},LinearLayout.LayoutParams(-1,dp(180)))
+            }catch(_:Exception){}
+            content.addView(TextView(this).apply{text=item.getString("description");textSize=16f})
+            AlertDialog.Builder(this).setTitle(labels[index]).setView(content).setPositiveButton("Replay memory"){_,_->act(25,index)}.setNegativeButton("Cancel",null).show()
+        }.setNegativeButton("Close",null).show()
+    }
     private fun showReplacement(value: JSONObject, forward: Boolean) {
-        stage.clear()
+        stopReading();stage.clear()
         audio.clear()
-        render(value)
+        render(restoreProgress(value))
         animateStage(value, forward)
         updateAudio(forward)
     }
@@ -254,18 +354,31 @@ class StoryActivity : Activity() {
             throw e
         }
     }
-    private fun act(op: Int, arg: Int = 0) {
+    private fun act(op: Int, arg: Int = 0,fromTimer:Boolean=false) {
+        if(op==1 && typing && !fromTimer){stopReading();return}
+        val wasReplay=latest?.optBoolean("replaying")==true
+        reading.removeCallbacksAndMessages(null);typing=false
         try {
             val value = JSONObject(engine.state(op, arg))
             render(value)
-            animateStage(value, op == 1 || op == 2 || op == 6)
-            save()
-            updateAudio(op == 1 || op == 2 || op == 6)
+            val replay=value.getBoolean("replaying")
+            val forward=(op==1||op==2||op==6) && !(wasReplay && !replay)
+            animateStage(value,forward)
+            if(!wasReplay && !replay){save();if(op==1||op==2)persistProgress(value)}
+            if(value.getString("kind")!="dialogue" || op==3 || op==6 || op==25 || op==26 || (wasReplay && !replay))stopReading()
+            else scheduleReading()
+            updateAudio(forward)
             status.text = ""
         } catch (e: Exception) { status.text = e.message }
     }
     private fun render(value: JSONObject) {
         latest = value
+        readingText=null
+        val replay=value.getBoolean("replaying")
+        protectedControls.forEach{it.isEnabled=!replay}
+        playbackButton.isEnabled=!replay && value.getString("kind")=="dialogue"
+        galleryButton.isEnabled=!replay && value.getJSONArray("gallery").length()>0
+        returnButton.visibility=if(replay)View.VISIBLE else View.GONE
         val storyFirst = value.getString("panel") == "top"
         val desiredStageIndex = if (storyFirst) 2 else 1
         if (root.indexOfChild(stage) != desiredStageIndex) {
@@ -287,7 +400,7 @@ class StoryActivity : Activity() {
             val names = Array(locales.length()) { locales.getString(it) }
             story.addView(button("Language: " + value.getString("locale")) {
                 android.app.AlertDialog.Builder(this).setTitle("Story language").setItems(names) { _, index ->
-                    try { render(JSONObject(engine.state(10, input = names[index].toByteArray(Charsets.UTF_8)))) }
+                    try { stopReading();render(JSONObject(engine.state(10, input = names[index].toByteArray(Charsets.UTF_8)))) }
                     catch (e: Exception) { status.text = e.message }
                 }.show()
             })
@@ -312,7 +425,7 @@ class StoryActivity : Activity() {
         val custom=AuthoredUI.parse(value.optString("uiWire"))
         if(custom!=null){
             if(value.getString("kind")=="dialogue"){
-                story.addView(label(value.getString("speaker"),20f));story.addView(narrative(value.getString("text")))
+                story.addView(label(value.getString("speaker"),20f));story.addView(narrative(value.getString("text")).also{readingText=it})
             }else{
                 if(value.getString("screenTitle").isNotEmpty())story.addView(label(value.getString("screenTitle"),20f))
                 if(value.getString("screenPrompt").isNotEmpty())story.addView(narrative(value.getString("screenPrompt")))
@@ -321,7 +434,7 @@ class StoryActivity : Activity() {
         }else when (value.getString("kind")) {
             "dialogue" -> {
                 story.addView(label(value.getString("speaker"), 20f))
-                story.addView(narrative(value.getString("text")))
+                story.addView(narrative(value.getString("text")).also{readingText=it})
                 story.addView(button("Continue") { act(1) })
             }
             "choices" -> {
@@ -412,9 +525,9 @@ class StoryActivity : Activity() {
             }else for(w in ui.widgets)addView(cell(w),LinearLayout.LayoutParams(-1,-2))
         }
     }
-    override fun onPause() { video?.pause(); audio.clear(); animateStage(null, false); super.onPause() }
-    override fun onResume() { super.onResume(); if (::audioStatus.isInitialized) updateAudio(false) }
-    override fun onDestroy() { video?.stop(); audio.clear(); super.onDestroy() }
+    override fun onPause() { playbackActive=false;stopReading();video?.pause(); audio.clear(); animateStage(null, false); super.onPause() }
+    override fun onResume() { super.onResume();playbackActive=true; if (::audioStatus.isInitialized) updateAudio(false) }
+    override fun onDestroy() { stopReading();video?.stop(); audio.clear(); super.onDestroy() }
     @Deprecated("Uses the platform document picker without external dependencies")
     override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
         super.onActivityResult(requestCode, resultCode, data)

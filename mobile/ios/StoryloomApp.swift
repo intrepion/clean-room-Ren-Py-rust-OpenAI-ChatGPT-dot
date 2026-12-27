@@ -60,6 +60,12 @@ struct CheckpointDocument: FileDocument {
     @State private var uiGeneration=0
     @State private var rigGeneration=0
     @State private var rigForward=false
+    @State private var showGallery=false
+    @State private var playback="Manual"
+    @State private var pacing="Instant"
+    @State private var visibleText:String?
+    @State private var readingGeneration=0
+    @State private var revealImmediately=false
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.scenePhase) private var scenePhase
     private func updateAudio(forward: Bool) {
@@ -124,11 +130,59 @@ struct CheckpointDocument: FileDocument {
     private func replace(_ op: UInt32, input: Data = Data()) throws {
         try showReplacement(engine.state(op, input: input), forward: op == 0 || op == 7 || op == 22)
     }
+    private func profileURL(_ scope:String)throws->URL {
+        guard scope.utf8.count==64 && scope.utf8.allSatisfy({(48...57).contains($0)||(97...102).contains($0)}) else{throw StoryFailure(message:"Invalid profile scope")}
+        return URL.documentsDirectory.appendingPathComponent("storyloom-profile-\(scope).json")
+    }
+    private func restoreProgress(_ state:StoryState)->StoryState {
+        do {
+            let url=try profileURL(state.profileScope)
+            guard FileManager.default.fileExists(atPath:url.path) else{return state}
+            return try engine.restoreProfile(readBounded(url))
+        }catch{status="Progress could not be restored: \(error.localizedDescription)";return state}
+    }
+    private func persistProgress(_ state:StoryState)throws{
+        try engine.profile().write(to:profileURL(state.profileScope),options:.atomic)
+    }
+    private func resetReading(immediate:Bool=false){
+        visibleText=nil;revealImmediately=immediate;readingGeneration &+= 1
+    }
+    private func stopReading(){
+        playback="Manual";resetReading(immediate:true)
+    }
+    private func runReading() async {
+        guard scenePhase == .active, !showGallery, let current=stage,current.kind=="dialogue" else{return}
+        let generation=readingGeneration
+        if !current.videoWire.isEmpty{playback="Manual"}
+        if playback=="Skip-read" {
+            guard current.read, !current.replaying else{playback="Manual";return}
+            try? await Task.sleep(for:.milliseconds(130))
+            if !Task.isCancelled && generation==readingGeneration{act(1,fromTimer:true)}
+            return
+        }
+        let interval=pacing=="Slow" ? 65 : pacing=="Readable" ? 28 : 0
+        if interval>0 && !reduceMotion && !revealImmediately {
+            visibleText=""
+            var partial=""
+            for character in current.text {
+                try? await Task.sleep(for:.milliseconds(interval))
+                guard !Task.isCancelled,generation==readingGeneration else{return}
+                partial.append(character);visibleText=partial
+            }
+            visibleText=nil
+        }
+        if playback=="Auto-forward" && !current.replaying {
+            let delay=max(1200,min(20000,900+current.text.count*55))
+            try? await Task.sleep(for:.milliseconds(delay))
+            if !Task.isCancelled && generation==readingGeneration{act(1,fromTimer:true)}
+        }
+    }
     private func showReplacement(_ next: StoryState, forward: Bool) throws {
         audio.clear()
         assets = [:]
         try refreshAssets(next)
-        stage = next
+        stage = restoreProgress(next)
+        stopReading()
         uiGeneration &+= 1
         animateStage(forward: forward)
         updateAudio(forward: forward)
@@ -198,12 +252,14 @@ struct CheckpointDocument: FileDocument {
     }
     private func slotLabel(_ slot: Int) -> String { slot == 0 ? "Quick save" : "Slot \(slot)" }
     private func saveSlot(_ slot: Int) {
+        stopReading()
         do {
             try engine.save().write(to: slotFile(slot), options: .atomic)
             status = "\(slotLabel(slot)) saved."
         } catch { status = error.localizedDescription }
     }
     private func loadSlot(_ slot: Int) {
+        stopReading()
         do {
             try restoreSaved(readBounded(slotFile(slot)))
             try save()
@@ -211,15 +267,23 @@ struct CheckpointDocument: FileDocument {
         } catch { status = error.localizedDescription }
     }
 
-    private func act(_ op: UInt32, argument: UInt32 = 0) {
+    private func act(_ op: UInt32, argument: UInt32 = 0,fromTimer:Bool=false) {
+        if op==1 && visibleText != nil && !fromTimer {stopReading();return}
+        let wasReplay=stage?.replaying ?? false
         do {
             let next = try engine.state(op, argument: argument)
             try refreshAssets(next)
             stage = next
             uiGeneration &+= 1
-            animateStage(forward: op == 1 || op == 2 || op == 6)
-            try save()
-            updateAudio(forward: op == 1 || op == 2 || op == 6)
+            let forward=(op==1||op==2||op==6) && !(wasReplay && !next.replaying)
+            animateStage(forward:forward)
+            if !wasReplay && !next.replaying{
+                try save()
+                if op==1||op==2{try persistProgress(next)}
+            }
+            if next.kind != "dialogue" || op==3 || op==6 || op==25 || op==26 || (wasReplay && !next.replaying){stopReading()}
+            else{resetReading()}
+            updateAudio(forward:forward)
             status = ""
         } catch { status = error.localizedDescription }
     }
@@ -267,6 +331,7 @@ struct CheckpointDocument: FileDocument {
                             Button(locale == "default" ? "Original" : locale) {
                                 do {
                                     self.stage = try engine.state(10, input: Data(locale.utf8))
+                                    stopReading()
                                     status = ""
                                 } catch { status = error.localizedDescription }
                             }
@@ -279,12 +344,12 @@ struct CheckpointDocument: FileDocument {
                             StoryVideoView(wire:stage.videoWire,assets:assets,engine:engine).id(uiGeneration)
                         }
                         if let ui=stage.authoredUI {
-                            if stage.kind=="dialogue"{Text(stage.speaker).font(.headline);NarrativeText(text:stage.text,wire:stage.typographyWire)}
+                            if stage.kind=="dialogue"{Text(stage.speaker).font(.headline);NarrativeText(text:visibleText ?? stage.text,wire:stage.typographyWire)}
                             else if !stage.screenTitle.isEmpty{Text(stage.screenTitle).font(.headline);NarrativeText(text:stage.screenPrompt,wire:stage.typographyWire)}
                             AuthoredControls(ui:ui,choices:stage.choices,assets:assets,typography:stage.typographyWire,act:{op,arg in act(op,argument:arg)}).id(uiGeneration)
                         } else if stage.kind == "dialogue" {
                             Text(stage.speaker).font(.headline)
-                            NarrativeText(text:stage.text,wire:stage.typographyWire)
+                            NarrativeText(text:visibleText ?? stage.text,wire:stage.typographyWire)
                             Button("Continue") { act(1) }.buttonStyle(.borderedProminent)
                         } else if stage.kind == "choices" {
                             Text(stage.screenTitle.isEmpty ? "Choose a path" : stage.screenTitle).font(.headline)
@@ -313,33 +378,73 @@ struct CheckpointDocument: FileDocument {
                                 .disabled(!FileManager.default.fileExists(atPath: slotFile(slot).path))
                         }
                     }
+                }.buttonStyle(.bordered).disabled(stage.replaying)
+                HStack {
+                    Menu(playback) {
+                        ForEach(["Manual","Auto-forward","Skip-read"],id:\.self){mode in
+                            Button(mode){playback=mode;resetReading(immediate:true)}
+                        }
+                    }.disabled(stage.replaying || stage.kind != "dialogue")
+                    Menu(pacing){
+                        ForEach(["Instant","Readable","Slow"],id:\.self){speed in
+                            Button(speed){pacing=speed;resetReading()}
+                        }
+                    }
+                    if !stage.gallery.isEmpty{
+                        Button("Gallery"){stopReading();showGallery=true}.disabled(stage.replaying)
+                    }
                 }.buttonStyle(.bordered)
-
+                if stage.replaying {
+                    Text("Replaying a memory. Progress and saves are unchanged.").font(.footnote)
+                    Button("Return to story"){act(26)}.buttonStyle(.borderedProminent)
+                }
                 HStack {
                     Button("Back") { act(3) }.disabled(!stage.canRollback)
-                    Button("Restart") { act(6) }
+                    Button("Restart") { act(6) }.disabled(stage.replaying)
                     Button(audioEnabled ? "Audio off" : "Audio on") {
                         audioEnabled.toggle()
                         audio.enabled = audioEnabled
                         if audioEnabled { updateAudio(forward: false) } else { audio.clear(); audioStatus = "" }
                     }
                     Spacer()
-                    if packagedInfo == nil {Button("Open") { importing = true }}
+                    if packagedInfo == nil {Button("Open") { stopReading();importing = true }.disabled(stage.replaying)}
                     Button("Export") {
+                        stopReading()
                         do { document = CheckpointDocument(bytes: try engine.save()); exporting = true }
                         catch { status = error.localizedDescription }
-                    }
+                    }.disabled(stage.replaying)
                 }.buttonStyle(.bordered)
             }
             if !audioStatus.isEmpty { Text(audioStatus).font(.footnote) }
             if !status.isEmpty { Text(status).font(.footnote).foregroundStyle(.red).accessibilityLabel(status) }
         }.padding()
         .task { launch() }
-        .onChange(of: scenePhase) { _, phase in
-            if phase == .active { updateAudio(forward: false) } else { audio.clear(); animateStage(forward: false) }
+        .task(id:readingGeneration){await runReading()}
+        .sheet(isPresented:$showGallery){
+            NavigationStack{
+                ScrollView{
+                    VStack(alignment:.leading,spacing:16){
+                        ForEach(Array((stage?.gallery ?? []).enumerated()),id:\.offset){index,memory in
+                            if memory.unlocked{
+                                Text(memory.title ?? "Memory").font(.headline)
+                                if let bg=memory.background,let data=try? engine.asset("background|\(bg)|"),let image=UIImage(data:data){
+                                    Image(uiImage:image).resizable().scaledToFit().accessibilityLabel(memory.title ?? "Memory artwork")
+                                }
+                                Text(memory.description ?? "")
+                                Button("Replay memory"){showGallery=false;act(25,argument:UInt32(index))}
+                                    .accessibilityLabel("Replay "+(memory.title ?? "memory"))
+                            }else{Text("Locked memory \(index+1)").font(.headline)}
+                        }
+                    }.padding()
+                }.navigationTitle("Gallery")
+                .toolbar{Button("Close"){showGallery=false}}
+            }
         }
-        .onChange(of: reduceMotion) { _, reduced in if reduced { animateStage(forward: false) } }
-        .onDisappear { audio.clear() }
+        .onChange(of: scenePhase) { _, phase in
+            if phase == .active { updateAudio(forward: false) } else { stopReading(); audio.clear(); animateStage(forward: false) }
+        }
+        .onChange(of: reduceMotion) { _, reduced in if reduced { stopReading();animateStage(forward: false) } }
+        .onDisappear { stopReading();audio.clear() }
         .fileImporter(isPresented: $importing, allowedContentTypes: [.json, .data]) { result in
             do {
                 let url = try result.get()
